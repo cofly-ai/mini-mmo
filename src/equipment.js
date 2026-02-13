@@ -1,0 +1,109 @@
+// 装备系统模块
+
+import { generateEquipment, QUALITY_COLORS, QUALITY_NAMES, loadData, saveData } from './utils';
+
+const INVENTORY_KEY = 'wuxia_inventory_data';
+
+// 装备槽位配置
+export const EQUIP_SLOTS = {
+  weapon: { name: '兵器', icon: '⚔' },
+  fist: { name: '拳掌', icon: '👊' },
+  hidden: { name: '暗器', icon: '🗡' },
+  armor: { name: '防具', icon: '🛡' },
+  accessory: { name: '饰品', icon: '💍' }
+};
+
+// 装备背包最大容量
+const MAX_INVENTORY_SIZE = 50;
+
+export class EquipmentSystem {
+  constructor() {
+    this.inventory = this.loadInventory();
+  }
+
+  // 加载背包数据
+  loadInventory() {
+    const saved = loadData(INVENTORY_KEY);
+    return saved || [];
+  }
+
+  // 保存背包数据
+  saveInventory() {
+    saveData(INVENTORY_KEY, this.inventory);
+  }
+
+  // 获取背包
+  getInventory() {
+    return [...this.inventory];
+  }
+
+  // 获取背包大小
+  getInventorySize() {
+    return this.inventory.length;
+  }
+
+  // 获取背包最大容量
+  getMaxInventorySize() {
+    return MAX_INVENTORY_SIZE;
+  }
+
+  // 背包是否已满
+  isInventoryFull() {
+    return this.inventory.length >= MAX_INVENTORY_SIZE;
+  }
+
+  // 添加物品到背包
+  addItem(item) {
+    if (this.isInventoryFull()) {
+      return false;
+    }
+    this.inventory.push(item);
+    this.saveInventory();
+    return true;
+  }
+
+  // 从背包移除物品
+  removeItem(itemId) {
+    const index = this.inventory.findIndex(item => item.id === itemId);
+    if (index !== -1) {
+      const item = this.inventory.splice(index, 1)[0];
+      this.saveInventory();
+      return item;
+    }
+    return null;
+  }
+
+  // 获取背包中指定物品
+  getItem(itemId) {
+    return this.inventory.find(item => item.id === itemId) || null;
+  }
+
+  // 生成新装备（根据槽位和品质）
+  generateNewEquipment(slot, quality) {
+    const equipment = generateEquipment(slot, quality);
+    return equipment;
+  }
+
+  // 尝试添加新装备到背包
+  tryAddEquipment(slot, quality) {
+    const equipment = this.generateNewEquipment(slot, quality);
+    const added = this.addItem(equipment);
+    return { equipment, added };
+  }
+
+  // 生成初始装备
+  generateStarterEquipment() {
+    // 生成一套白装
+    const slots = ['weapon', 'fist', 'hidden', 'armor', 'accessory'];
+    const results = [];
+
+    slots.forEach(slot => {
+      const { equipment, added } = this.tryAddEquipment(slot, 'white');
+      if (added) {
+        results.push(equipment);
+      }
+    });
+
+    return results;
+  }
+}

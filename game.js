@@ -1,36 +1,27 @@
-console.log('使用抖音开发者工具开发过程中可以参考以下文档:');
-console.log(
-  'https://developer.open-douyin.com/docs/resource/zh-CN/mini-game/guide/minigame/introduction',
-);
+// 游戏入口文件
+import { Game } from './src/main';
 
-let systemInfo = tt.getSystemInfoSync();
-let canvas = tt.createCanvas(),
-  ctx = canvas.getContext('2d');
-canvas.width = systemInfo.windowWidth;
-canvas.height = systemInfo.windowHeight;
+// 创建游戏实例
+let game = null;
 
-function draw() {
-  ctx.fillStyle = '#E5EBF6';
-  ctx.fillRect(0, 0, systemInfo.windowWidth, systemInfo.windowHeight);
+// 初始化游戏
+function initGame() {
+  game = new Game();
+  game.init();
 
-  ctx.fillStyle = '#000000';
-  ctx.font = `${parseInt(systemInfo.windowWidth / 20)}px Arial`;
-  ctx.fillText('抖音小游戏空白模板', 110, 200);
-  const image = tt.createImage();
-  image.src = 'icon.png';
-  image.onload = () => {
-    ctx.drawImage(
-      image,
-      0,
-      0,
-      image.width,
-      image.height,
-      (systemInfo.windowWidth - 100) / 2,
-      60,
-      100,
-      100,
-    );
-  };
+  // 监听页面显示/隐藏
+  tt.onShow(() => {
+    if (game) game.onResume();
+  });
+
+  tt.onHide(() => {
+    if (game) game.onPause();
+  });
 }
 
-draw();
+// 页面加载完成后初始化
+if (typeof document !== 'undefined' && document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initGame);
+} else {
+  initGame();
+}

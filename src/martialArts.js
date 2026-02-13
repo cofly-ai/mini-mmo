@@ -1,0 +1,117 @@
+// 武学系统模块
+
+import { generateMartialArt, getMartialArtMainAttr, calcUpgradeCost, getUpgradeIncrease, QUALITY_COLORS, QUALITY_NAMES, loadData, saveData } from './utils';
+
+const MARTIAL_ARTS_KEY = 'wuxia_martial_arts_data';
+
+// 武学分类配置
+export const MARTIAL_ART_CATEGORIES = {
+  weapon: { name: '兵器', mainAttr: 'attack' },
+  fist: { name: '拳脚', mainAttr: 'attack' },
+  hidden: { name: '暗器', mainAttr: 'attack' },
+  internal: { name: '内功', mainAttr: 'defense' },
+  lightness: { name: '轻功', mainAttr: 'dodge' }
+};
+
+export class MartialArtsSystem {
+  constructor() {
+    this.martialArts = this.loadMartialArts();
+  }
+
+  // 加载武学数据
+  loadMartialArts() {
+    const saved = loadData(MARTIAL_ARTS_KEY);
+    return saved || [];
+  }
+
+  // 保存武学数据
+  saveMartialArts() {
+    saveData(MARTIAL_ARTS_KEY, this.martialArts);
+  }
+
+  // 获取所有武学
+  getMartialArts() {
+    return [...this.martialArts];
+  }
+
+  // 获取指定分类的武学
+  getMartialArtsByCategory(category) {
+    return this.martialArts.filter(ma => ma.category === category);
+  }
+
+  // 获取指定武学
+  getMartialArt(id) {
+    return this.martialArts.find(ma => ma.id === id) || null;
+  }
+
+  // 添加武学
+  addMartialArt(martialArt) {
+    this.martialArts.push(martialArt);
+    this.saveMartialArts();
+    return true;
+  }
+
+  // 移除武学
+  removeMartialArt(id) {
+    const index = this.martialArts.findIndex(ma => ma.id === id);
+    if (index !== -1) {
+      this.martialArts.splice(index, 1);
+      this.saveMartialArts();
+      return true;
+    }
+    return false;
+  }
+
+  // 生成新武学
+  generateNewMartialArt(category, quality) {
+    return generateMartialArt(category, quality);
+  }
+
+  // 尝试添加新武学到背包
+  tryAddMartialArt(category, quality) {
+    const martialArt = this.generateNewMartialArt(category, quality);
+    this.addMartialArt(martialArt);
+    return martialArt;
+  }
+
+  // 生成初始武学
+  generateStarterMartialArts() {
+    // 每个分类生成一本白色武学
+    const categories = ['weapon', 'fist', 'hidden', 'internal', 'lightness'];
+    const results = [];
+
+    categories.forEach(category => {
+      const martialArt = this.tryAddMartialArt(category, 'white');
+      results.push(martialArt);
+    });
+
+    return results;
+  }
+
+  // 升级武学
+  upgradeMartialArt(martialArtId) {
+    const martialArt = this.getMartialArt(martialArtId);
+    if (!martialArt) return null;
+
+    const currentLevel = martialArt.level || 1;
+    const mainAttr = getMartialArtMainAttr(martialArt.category);
+    const increase = getUpgradeIncrease(martialArt.quality);
+
+    // 增加主属性和根骨
+    martialArt.attrs[mainAttr] += increase;
+    martialArt.attrs.physique += increase;
+    martialArt.level = currentLevel + 1;
+
+    this.saveMartialArts();
+    return martialArt;
+  }
+
+  // 获取武学升级费用
+  getUpgradeCost(martialArtId) {
+    const martialArt = this.getMartialArt(martialArtId);
+    if (!martialArt) return 0;
+
+    const currentLevel = martialArt.level || 1;
+    return calcUpgradeCost(currentLevel, martialArt.quality);
+  }
+}

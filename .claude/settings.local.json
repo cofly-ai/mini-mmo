@@ -3,7 +3,10 @@
     "allow": [
       "WebSearch",
       "WebFetch(domain:developer.open-douyin.com)",
-      "WebFetch(domain:microapp.bytedance.com)"
+      "WebFetch(domain:microapp.bytedance.com)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:littlejsengine.com)",
+      "Bash(del:*)"
     ]
   }
 }
