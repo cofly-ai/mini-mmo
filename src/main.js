@@ -174,6 +174,18 @@ export class Game {
     // 更新动画
     this.uiManager.updateAnimation(deltaTime);
 
+    // 更新战斗
+    this.playerManager.updateBattle(deltaTime);
+
+    // 自动开始战斗：战力足够且当前空闲
+    const combatPower = this.playerManager.getCombatPower();
+    const battle = this.playerManager.getBattle();
+    const levelRequirement = this.playerManager.getLevelRequirement();
+
+    if (battle.state === 'idle' && combatPower.total >= levelRequirement) {
+      this.playerManager.startBattle();
+    }
+
     // 自动保存
     const now = Date.now();
     if (now - this.lastSaveTime > this.saveInterval) {
@@ -190,6 +202,8 @@ export class Game {
     const inventory = this.equipmentSystem.getInventory();
     const martialArtsList = this.martialArtsSystem.getMartialArts();
     const combatPower = this.playerManager.getCombatPower();
+    const battle = this.playerManager.getBattle();
+    const levelRequirement = this.playerManager.getLevelRequirement();
 
     // 准备渲染数据
     const viewData = {
@@ -202,7 +216,9 @@ export class Game {
       inventorySize: this.equipmentSystem.getInventorySize(),
       maxInventorySize: this.equipmentSystem.getMaxInventorySize(),
       combatPower: combatPower,
-      rankData: this.rankManager.getLocalRank()
+      rankData: this.rankManager.getLocalRank(),
+      battle: battle,
+      levelRequirement: levelRequirement
     };
 
     this.uiManager.render(viewData);

@@ -23,8 +23,30 @@ function createDefaultPlayer() {
       internal: null,        // 内功
       lightness: null         // 轻功
     },
+    // 战斗系统数据
+    battle: {
+      level: 1,              // 当前关卡
+      bossHp: 300,          // BOSS当前血量
+      maxBossHp: 300,       // BOSS最大血量
+      timeLeft: 30,         // 剩余时间（秒）
+      state: 'idle',         // 战斗状态: idle, fighting, win, lose
+      lastUpdate: Date.now() // 上次更新时间
+    },
     lastSaveTime: Date.now()
   };
+}
+
+// 战斗系统工具函数
+export function getLevelRequirement(level) {
+  return level * 10;
+}
+
+export function getBossHp(level) {
+  return level * 300;
+}
+
+export function getLevelReward(level) {
+  return 50 + level * 50;
 }
 
 export class PlayerManager {
@@ -41,6 +63,7 @@ export class PlayerManager {
       // 确保数据结构完整 - 使用默认数据结构覆盖不存在的字段
       saved.equipment = { ...defaultPlayer.equipment, ...saved.equipment };
       saved.equippedMartialArts = { ...defaultPlayer.equippedMartialArts, ...saved.equippedMartialArts };
+      saved.battle = { ...defaultPlayer.battle, ...saved.battle };
       return saved;
     }
     return defaultPlayer;
@@ -169,5 +192,103 @@ export class PlayerManager {
   // 获取战力（兼容旧接口）
   getCombatPower() {
     return this.calculateCombatPower();
+  }
+
+  // 获取战斗数据
+  getBattle() {
+    return this.player.battle;
+  }
+
+  // 开始战斗
+  startBattle() {
+    const level = this.player.battle.level;
+    const maxHp = getBossHp(level);
+
+    this.player.battle = {
+      level: level,
+      bossHp: maxHp,
+      maxBossHp: maxHp,
+      timeLeft: 30,
+      state: 'fighting',
+      lastUpdate: Date.now()
+    };
+  }
+
+  // 更新战斗（每帧调用）
+  updateBattle(deltaTime) {
+    const battle = this.player.battle;
+
+    // 只在战斗状态更新
+    if (battle.state !== 'fighting') return;
+
+    // 计算经过的时间（秒）
+    const now = Date.now();
+    const elapsed = (now - battle.lastUpdate) / 1000;
+    battle.lastUpdate = now;
+
+    // 更新时间
+    battle.timeLeft -= elapsed;
+
+    // 扣除BOSS血量
+    const combatPower = this.calculateCombatPower();
+    battle.bossHp -= combatPower.total * elapsed;
+
+    // 检查是否胜利
+    if (battle.bossHp <= 0) {
+      battle.bossHp = 0;
+      battle.state = 'win';
+      // 发放奖励
+      const reward = getLevelReward(battle.level);
+      this.addSilver(reward);
+
+      // 延迟后进入下一关并自动开始战斗
+      setTimeout(() => {
+        battle.level++;
+        battle.maxBossHp = getBossHp(battle.level);
+        battle.bossHp = battle.maxBossHp;
+        battle.timeLeft = 30;
+        battle.state = 'idle';
+      }, 1500);
+    }
+
+    // 检查是否失败
+    if (battle.timeLeft <= 0 && battle.state === 'fighting') {
+      battle.timeLeft = 0;
+      battle.state = 'lose';
+
+      // 延迟后重新开始当前关卡
+      setTimeout(() => {
+        const maxHp = getBossHp(battle.level);
+        battle.bossHp = maxHp;
+        battle.maxBossHp = maxHp;
+        battle.timeLeft = 30;
+        battle.state = 'idle';
+      }, 1500);
+    }
+  }
+
+  // 重新开始当前关卡
+  restartBattle() {
+    const level = this.player.battle.level;
+    const maxHp = getBossHp(level);
+
+    this.player.battle = {
+      level: level,
+      bossHp: maxHp,
+      maxBossHp: maxHp,
+      timeLeft: 30,
+      state: 'fighting',
+      lastUpdate: Date.now()
+    };
+  }
+
+  // 获取当前关卡
+  getLevel() {
+    return this.player.battle.level;
+  }
+
+  // 获取当前关卡战力要求
+  getLevelRequirement() {
+    return getLevelRequirement(this.player.battle.level);
   }
 }

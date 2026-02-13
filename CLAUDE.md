@@ -27,17 +27,19 @@ This is a Douyin mini-game project. Development uses their IDE/CLI tools:
 game.js           # Entry point - creates Game instance, handles onShow/onHide lifecycle
 src/
 ├── main.js       # Game class - orchestrates all modules, runs game loop (update/render)
-├── player.js     # PlayerManager - player data, equipment slots, combat power calculation
+├── player.js     # PlayerManager - player data, equipment slots, combat power, battle system
 ├── equipment.js  # EquipmentSystem - inventory management, 5 equipment slots
 ├── martialArts.js # MartialArtsSystem - martial arts management, upgrade system
 ├── ui/
-│   ├── base.js         # BaseComponent - common UI rendering methods
-│   ├── mainView.js     # Main game view - shows equipment slots, combat power
+│   ├── base.js         # BaseComponent - common UI rendering methods, banner, modal
+│   ├── mainView.js     # Main game view - battle interface with auto-combat
 │   ├── martialArtsView.js # Martial arts management UI
 │   ├── marketView.js   # Market/shop UI
 │   └── inventoryView.js # Inventory UI
 ├── rank.js       # RankManager - leaderboard reporting and local storage
-└── utils.js      # Helper functions, constants, quality definitions
+├── utils.js      # Helper functions, constants, quality definitions
+└── data/
+    └── martialArtsDB.js # Martial arts database (JS module)
 ```
 
 ### Data Flow
@@ -60,10 +62,13 @@ src/
 - **Martial Arts**: 5 categories (weapon, fist, hidden, internal, lightness), provides all combat attributes
 - **Quality tiers**: novice → refined → epic → legendary → divine
 - **Upgrade System**: Silver cost formula `100 * level^1.5`, increases main attribute + physique
+- **Battle System**: Infinite levels, 30-second auto-battle, boss HP = level × 300, combat power deals damage per second, level requirement = level × 10, rewards = 50 + level × 50 silver
 
 ### UI Layout
 
 - Single Canvas, 4-tab navigation: MartialArts (武学), Market (坊市), Main (江湖), Inventory (行囊)
+- Main view shows battle interface: level, boss HP bar, time remaining, combat power vs requirement
+- Unified banner across all views: avatar, combat power, silver
 - Dark theme with quality-based coloring
 - Tab-based navigation with detail panels
 
@@ -73,4 +78,4 @@ See `design.md` for full product specifications.
 
 ### Database
 
-- `db.json` contains martial arts database with 125 martial arts (5 categories × 5 qualities × 5 names)
+- `src/data/martialArtsDB.js` contains martial arts database with 125 martial arts (5 categories × 5 qualities × 5 names)

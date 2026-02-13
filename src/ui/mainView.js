@@ -1,7 +1,7 @@
-// 主界面组件
+// 主界面组件 - 战斗界面
 
 import { BaseComponent } from './base';
-import { formatNumber, EQUIP_SLOTS, QUALITY_COLORS } from '../utils';
+import { formatNumber, QUALITY_COLORS } from '../utils';
 
 export class MainView extends BaseComponent {
   constructor(ctx, width, height) {
@@ -11,9 +11,9 @@ export class MainView extends BaseComponent {
     this.showPlayerDetail = false;
   }
 
-  // 渲染主界面
+  // 渲染主界面（战斗界面）
   render(viewData) {
-    const { player, equipment, martialArts, combatPower } = viewData;
+    const { player, combatPower, battle, levelRequirement } = viewData;
     const { ctx, width, padding, colors, topSafeArea } = this;
 
     // 背景
@@ -27,115 +27,121 @@ export class MainView extends BaseComponent {
     const bannerHeight = 50;
     const contentStartY = topSafeArea + bannerHeight;
 
-    // 战斗区域（预留，中间留空）
-    const battleAreaY = contentStartY + 10;
-    const battleAreaHeight = 80;
+    // 战斗区域
+    const battlePanelX = padding;
+    const battlePanelY = contentStartY + 10;
+    const battlePanelWidth = width - padding * 2;
+    const battlePanelHeight = 200;
 
-    // 战斗区域占位提示（后续功能）
-    ctx.fillStyle = colors.textSecondary;
-    ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('战斗区域（即将开放）', width / 2, battleAreaY + battleAreaHeight / 2);
-
-    // 战后面板
-    const panelY = battleAreaY + battleAreaHeight + 10;
+    // 战斗面板背景
     ctx.fillStyle = colors.panel;
-    this.drawRoundedRect(padding, panelY, width - padding * 2, 90, 10);
+    this.drawRoundedRect(battlePanelX, battlePanelY, battlePanelWidth, battlePanelHeight, 12);
     ctx.fill();
     ctx.strokeStyle = colors.border;
-    ctx.lineWidth = 1;
-    this.drawRoundedRect(padding, panelY, width - padding * 2, 90, 10);
+    ctx.lineWidth = 2;
+    this.drawRoundedRect(battlePanelX, battlePanelY, battlePanelWidth, battlePanelHeight, 12);
     ctx.stroke();
 
-    // 玩家名
+    // 关卡标题
     ctx.fillStyle = colors.text;
-    ctx.font = 'bold 16px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(player.name, padding + 15, panelY + 22);
+    ctx.font = 'bold 20px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`第 ${battle.level} 关`, width / 2, battlePanelY + 30);
 
-    // 属性 - 攻击(红)、防御(蓝)、回避(绿)
-    ctx.font = '13px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#e94560'; // 红色 - 攻击
-    ctx.fillText(`攻击: ${formatNumber(combatPower.attack)}`, padding + 15, panelY + 50);
-    ctx.fillStyle = '#3b9dfe'; // 蓝色 - 防御
-    ctx.fillText(`防御: ${formatNumber(combatPower.defense)}`, padding + 95, panelY + 50);
-    ctx.fillStyle = '#5fb344'; // 绿色 - 回避
-    ctx.fillText(`回避: ${formatNumber(combatPower.dodge)}`, padding + 175, panelY + 50);
+    // 战斗状态
+    let statusText = '';
+    let statusColor = colors.textSecondary;
 
-    // 装备槽位标题
-    ctx.fillStyle = colors.text;
+    if (battle.state === 'idle') {
+      statusText = '等待战斗...';
+    } else if (battle.state === 'fighting') {
+      statusText = '战斗中...';
+      statusColor = colors.accent;
+    } else if (battle.state === 'win') {
+      statusText = '胜利！';
+      statusColor = colors.green;
+    } else if (battle.state === 'lose') {
+      statusText = '挑战失败';
+      statusColor = '#e94560';
+    }
+
+    ctx.fillStyle = statusColor;
     ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('装备', width / 2, panelY + 78);
+    ctx.fillText(statusText, width / 2, battlePanelY + 55);
 
-    // 装备槽位（5个）
-    const slots = [
-      { key: 'weapon', name: '兵器' },
-      { key: 'fist', name: '拳掌' },
-      { key: 'hidden', name: '暗器' },
-      { key: 'armor', name: '防具' },
-      { key: 'accessory', name: '饰品' }
-    ];
+    // BOSS血量条
+    const hpBarX = battlePanelX + 20;
+    const hpBarY = battlePanelY + 75;
+    const hpBarWidth = battlePanelWidth - 40;
+    const hpBarHeight = 20;
 
-    const slotSize = 50;
-    const slotGap = 8;
-    const totalSlotWidth = slotSize * 3 + slotGap * 2;
-    const startX = (width - totalSlotWidth) / 2;
-    const slotY = panelY + 105;
+    // 血条背景
+    ctx.fillStyle = colors.bgLight;
+    this.drawRoundedRect(hpBarX, hpBarY, hpBarWidth, hpBarHeight, 4);
+    ctx.fill();
 
-    // 第一行3个
-    slots.slice(0, 3).forEach((slot, index) => {
-      const x = startX + index * (slotSize + slotGap);
-      const equip = equipment[slot.key];
-      this.renderSlot(x, slotY, slotSize, slot.name, equip, EQUIP_SLOTS);
-    });
+    // 血条前景
+    const hpPercent = battle.bossHp / battle.maxBossHp;
+    const hpWidth = hpBarWidth * hpPercent;
 
-    // 第二行2个
-    const row2StartX = startX + slotSize / 2 + slotGap / 2;
-    const row2Y = slotY + slotSize + 8;
-    slots.slice(3, 5).forEach((slot, index) => {
-      const x = row2StartX + index * (slotSize + slotGap);
-      const equip = equipment[slot.key];
-      this.renderSlot(x, row2Y, slotSize, slot.name, equip, EQUIP_SLOTS);
-    });
+    if (hpPercent > 0.6) {
+      ctx.fillStyle = colors.green;
+    } else if (hpPercent > 0.3) {
+      ctx.fillStyle = colors.gold;
+    } else {
+      ctx.fillStyle = '#e94560';
+    }
 
-    // 已装备武学显示
-    const maY = row2Y + slotSize + 15;
+    if (hpWidth > 0) {
+      this.drawRoundedRect(hpBarX, hpBarY, hpWidth, hpBarHeight, 4);
+      ctx.fill();
+    }
+
+    // 血量文字
     ctx.fillStyle = colors.text;
-    ctx.font = '13px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('已装备武学', width / 2, maY);
+    ctx.fillText(`${formatNumber(Math.ceil(battle.bossHp))} / ${formatNumber(battle.maxBossHp)}`, hpBarX + hpBarWidth / 2, hpBarY + 15);
 
-    // 显示5种武学
-    const maCategories = [
-      { key: 'weapon', name: '兵器' },
-      { key: 'fist', name: '拳脚' },
-      { key: 'hidden', name: '暗器' },
-      { key: 'internal', name: '内功' },
-      { key: 'lightness', name: '轻功' }
-    ];
+    // 剩余时间
+    ctx.fillStyle = colors.textSecondary;
+    ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.fillText(`剩余时间: ${Math.ceil(battle.timeLeft)}秒`, width / 2, battlePanelY + 120);
 
-    const maY2 = maY + 20;
-    const maItemWidth = (width - padding * 2 - 20) / 5;
-    maCategories.forEach((cat, index) => {
-      const ma = martialArts[cat.key];
-      const x = padding + 10 + index * maItemWidth;
-      ctx.fillStyle = ma ? QUALITY_COLORS[ma.quality] : colors.textSecondary;
-      ctx.font = '11px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.textAlign = 'center';
-      const maName = ma ? ma.name : '未装备';
-      // 截断过长的名字
-      const displayName = maName.length > 4 ? maName.substring(0, 3) + '..' : maName;
-      ctx.fillText(`${cat.name}:${displayName}`, x + maItemWidth / 2, maY2);
-    });
+    // 战力要求 vs 当前战力
+    const requirementY = battlePanelY + 150;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = colors.textSecondary;
+    ctx.font = '13px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.fillText(`战力要求: ${formatNumber(levelRequirement)}`, hpBarX, requirementY);
+
+    ctx.textAlign = 'right';
+    const powerColor = combatPower.total >= levelRequirement ? colors.green : '#e94560';
+    ctx.fillStyle = powerColor;
+    ctx.fillText(`战力: ${formatNumber(combatPower.total)}`, hpBarX + hpBarWidth, requirementY);
+
+    // 战斗状态文字说明
+    const hintY = battlePanelY + 175;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = colors.textSecondary;
+    ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
+
+    if (battle.state === 'idle') {
+      ctx.fillText('战力足够自动开始战斗', width / 2, hintY);
+    } else if (battle.state === 'fighting') {
+      ctx.fillText('自动战斗中进行中', width / 2, hintY);
+    } else if (battle.state === 'win') {
+      ctx.fillText(`获得银两 +${formatNumber(50 + battle.level * 50)}`, width / 2, hintY);
+    } else if (battle.state === 'lose') {
+      ctx.fillText('战力不足，挑战失败', width / 2, hintY);
+    }
 
     // 底部按钮
     this.renderBottomButtons('main');
 
     // 渲染人物详情弹层
     if (this.showPlayerDetail) {
-      this.renderPlayerDetailModal(player, combatPower, equipment, martialArts);
+      this.renderPlayerDetailModal(player, combatPower, {}, {});
     }
   }
 
