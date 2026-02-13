@@ -145,6 +145,7 @@ export class PlayerManager {
     let totalAttack = 0;
     let totalDefense = 0;
     let totalDodge = 0;
+    let totalPhysique = 0;
 
     // 遍历所有已装备的武学
     Object.values(martialArts).forEach(ma => {
@@ -152,6 +153,7 @@ export class PlayerManager {
         totalAttack += ma.attrs.attack || 0;
         totalDefense += ma.attrs.defense || 0;
         totalDodge += ma.attrs.dodge || 0;
+        totalPhysique += ma.attrs.physique || 0;
       }
     });
 
@@ -159,6 +161,7 @@ export class PlayerManager {
       attack: totalAttack,
       defense: totalDefense,
       dodge: totalDodge,
+      physique: totalPhysique,
       total: totalAttack + totalDefense + totalDodge
     };
   }

@@ -7,9 +7,6 @@ export class MartialArtsView extends BaseComponent {
   constructor(ctx, width, height) {
     super(ctx, width, height);
 
-    // 顶部安全区域高度
-    this.topSafeArea = 60;
-
     // 武学界面状态
     this.selectedCategory = 'weapon';
     this.selectedMartialArt = null;
@@ -36,77 +33,82 @@ export class MartialArtsView extends BaseComponent {
     // 保存viewData供点击处理使用
     this.lastViewData = viewData;
 
-    const { player, martialArts, martialArtsList } = viewData;
+    const { player, martialArts, martialArtsList, combatPower } = viewData;
     const { ctx, width, padding, colors, topSafeArea } = this;
 
     // 背景
     ctx.fillStyle = colors.bg;
     ctx.fillRect(0, 0, width, this.height);
 
-    // 顶部安全区域背景
-    ctx.fillStyle = colors.bgLight;
-    ctx.fillRect(0, 0, width, topSafeArea);
+    // 渲染统一顶部Banner
+    this.renderBanner(player, combatPower);
 
-    // 标题栏
-    ctx.fillStyle = colors.text;
-    ctx.font = 'bold 20px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('武学', width / 2, topSafeArea + 25);
-
-    // 返回按钮
-    this.renderSmallButton(padding, topSafeArea / 2 - 17, 60, 35, '返回');
-
-    // 银两（带图标）
-    ctx.fillStyle = colors.gold;
-    ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.fillText('💰', width - padding - 70, topSafeArea + 25);
-    ctx.fillText(formatNumber(player.silver), width - padding - 45, topSafeArea + 25);
+    // 内容区域从Banner下方开始
+    const bannerHeight = 50;
+    const contentStartY = topSafeArea + bannerHeight;
 
     // 分类标签
-    const tabY = topSafeArea + 40;
+    const tabY = contentStartY + 10;
     this.renderTabs(this.categories, this.selectedCategory, tabY);
 
     // 筛选当前分类的武学
     const filteredMartialArts = martialArtsList.filter(ma => ma.category === this.selectedCategory);
 
-    // 如果没有选中的武学但有该分类武学，自动选中第一个
+    // 获取当前分类已装备的武学
+    const equippedMa = martialArts[this.selectedCategory];
+
+    // 如果没有选中的武学，优先选中已装备的武学，否则选第一个
     if (!this.selectedMartialArt && filteredMartialArts.length > 0) {
-      this.selectedMartialArt = filteredMartialArts[0];
+      if (equippedMa) {
+        // 选中已装备的武学
+        this.selectedMartialArt = equippedMa;
+      } else {
+        this.selectedMartialArt = filteredMartialArts[0];
+      }
     }
 
-    // 检查选中的武学是否还在列表中
+    // 检查选中的武学是否还在列表中，如果不在了则重新选择
     if (this.selectedMartialArt) {
       const stillExists = filteredMartialArts.find(ma => ma.id === this.selectedMartialArt.id);
       if (!stillExists) {
-        this.selectedMartialArt = filteredMartialArts.length > 0 ? filteredMartialArts[0] : null;
+        // 优先选中已装备的
+        if (equippedMa) {
+          this.selectedMartialArt = equippedMa;
+        } else {
+          this.selectedMartialArt = filteredMartialArts.length > 0 ? filteredMartialArts[0] : null;
+        }
       }
     }
 
     // 左侧列表区域
     const listPanelX = padding;
-    const listPanelY = tabY + 45;
+    const listPanelY = tabY + 40;
     const listPanelWidth = 140;
-    const listPanelHeight = this.height - 280;
+    const listPanelHeight = this.height - 300;
 
     // 列表背景
     ctx.fillStyle = colors.panel;
     this.drawRoundedRect(listPanelX, listPanelY, listPanelWidth, listPanelHeight, 8);
     ctx.fill();
 
-    // 列表标题
-    ctx.fillStyle = colors.text;
-    ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('武学列表', listPanelX + 10, listPanelY + 20);
-
-    // 绘制武学列表
+    // 绘制武学列表 - 已装备的排在最前面
     const listItemHeight = 35;
-    const listStartY = listPanelY + 30;
-    const maxItems = Math.floor(listPanelHeight / listItemHeight) - 1;
+    const listStartY = listPanelY + 15;
+    const maxItems = Math.floor(listPanelHeight / listItemHeight);
 
-    filteredMartialArts.slice(0, maxItems).forEach((ma, index) => {
+    // 排序：已装备的在前
+    const sortedMartialArts = [...filteredMartialArts].sort((a, b) => {
+      const aEquipped = martialArts[a.category] && martialArts[a.category].id === a.id;
+      const bEquipped = martialArts[b.category] && martialArts[b.category].id === b.id;
+      if (aEquipped && !bEquipped) return -1;
+      if (!aEquipped && bEquipped) return 1;
+      return 0;
+    });
+
+    sortedMartialArts.slice(0, maxItems).forEach((ma, index) => {
       const y = listStartY + index * listItemHeight;
       const isSelected = this.selectedMartialArt && this.selectedMartialArt.id === ma.id;
+      const isEquipped = martialArts[ma.category] && martialArts[ma.category].id === ma.id;
 
       // 选中背景
       if (isSelected) {
@@ -120,7 +122,8 @@ export class MartialArtsView extends BaseComponent {
       ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.textAlign = 'left';
       const prefix = isSelected ? '●' : '○';
-      ctx.fillText(`${prefix} ${ma.name.substring(0, 6)}`, listPanelX + 10, y + 22);
+      const equippedTag = isEquipped ? '[启用] ' : '';
+      ctx.fillText(`${prefix} ${equippedTag}${ma.name.substring(0, 4)}`, listPanelX + 10, y + 22);
     });
 
     // 右侧详情区域
@@ -143,8 +146,8 @@ export class MartialArtsView extends BaseComponent {
       ctx.textAlign = 'left';
       ctx.fillText(ma.name, detailPanelX + 15, detailPanelY + 30);
 
-      // 品质
-      ctx.fillStyle = colors.textSecondary;
+      // 品质（使用品质颜色）
+      ctx.fillStyle = QUALITY_COLORS[ma.quality] || colors.textSecondary;
       ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.fillText(`品质: ${QUALITY_NAMES[ma.quality] || ma.quality}`, detailPanelX + 15, detailPanelY + 55);
 
@@ -154,17 +157,32 @@ export class MartialArtsView extends BaseComponent {
       ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.fillText(`等级: ${level}`, detailPanelX + 100, detailPanelY + 55);
 
+      // 描述
+      if (ma.description) {
+        ctx.fillStyle = colors.textSecondary;
+        ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
+        ctx.fillText(ma.description, detailPanelX + 15, detailPanelY + 75);
+      }
+
       // 属性
-      const attrY = detailPanelY + 90;
+      const attrY = detailPanelY + (ma.description ? 110 : 90);
       const mainAttr = getMartialArtMainAttr(ma.category);
       const mainAttrName = mainAttr === 'attack' ? '攻击力' : mainAttr === 'defense' ? '防御力' : '回避';
 
-      // 主属性
-      ctx.fillStyle = colors.accent;
+      // 主属性 - 根据类型显示不同颜色
+      let mainAttrColor;
+      if (mainAttr === 'attack') {
+        mainAttrColor = '#e94560'; // 红色 - 攻击
+      } else if (mainAttr === 'defense') {
+        mainAttrColor = '#3b9dfe'; // 蓝色 - 防御
+      } else {
+        mainAttrColor = '#5fb344'; // 绿色 - 回避
+      }
+      ctx.fillStyle = mainAttrColor;
       ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.fillText(`${mainAttrName}: +${ma.attrs[mainAttr] || 0}`, detailPanelX + 15, attrY);
 
-      // 根骨
+      // 根骨 - 金色
       ctx.fillStyle = colors.gold;
       ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.fillText(`根骨: +${ma.attrs.physique || 0}`, detailPanelX + 15, attrY + 30);
@@ -194,7 +212,8 @@ export class MartialArtsView extends BaseComponent {
       ctx.fillStyle = colors.text;
       ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('升级', detailPanelX + 15 + btnWidth / 2, btnY + 23);
+      ctx.textBaseline = 'middle';
+      ctx.fillText('升级', detailPanelX + 15 + btnWidth / 2, btnY + 17.5);
 
       // 装备/卸下按钮
       const btn2Y = btnY + 45;
@@ -208,7 +227,7 @@ export class MartialArtsView extends BaseComponent {
         ctx.fillStyle = colors.text;
         ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('装备', btn2X + btnWidth / 2, btn2Y + 23);
+        ctx.fillText('装备', btn2X + btnWidth / 2, btn2Y + 17.5);
       } else {
         // 卸下按钮
         ctx.fillStyle = colors.bgLight;
@@ -221,8 +240,9 @@ export class MartialArtsView extends BaseComponent {
         ctx.fillStyle = colors.text;
         ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('卸下', btn2X + btnWidth / 2, btn2Y + 23);
+        ctx.fillText('卸下', btn2X + btnWidth / 2, btn2Y + 17.5);
       }
+      ctx.textBaseline = 'alphabetic';
     } else {
       // 没有选中武学
       ctx.fillStyle = colors.textSecondary;
@@ -238,9 +258,11 @@ export class MartialArtsView extends BaseComponent {
   // 处理点击
   handleClick(x, y) {
     const topSafeArea = 60;
+    const bannerHeight = 50;
+    const contentStartY = topSafeArea + bannerHeight;
 
     // 分类标签点击
-    const tabY = topSafeArea + 40;
+    const tabY = contentStartY + 10;
     const tabWidth = 55;
     const tabGap = 8;
     const totalTabWidth = tabWidth * 5 + tabGap * 4;
@@ -249,25 +271,45 @@ export class MartialArtsView extends BaseComponent {
     const clickedTab = this.detectTabClick(x, y, this.categories, tabY, tabStartX, tabWidth, tabGap);
     if (clickedTab) {
       this.selectedCategory = clickedTab;
-      this.selectedMartialArt = null;
+      // 默认选中该分类中已装备的武学
+      if (this.lastViewData) {
+        const equippedMa = this.lastViewData.martialArts[clickedTab];
+        if (equippedMa) {
+          this.selectedMartialArt = equippedMa;
+        } else {
+          this.selectedMartialArt = null;
+        }
+      } else {
+        this.selectedMartialArt = null;
+      }
       return;
     }
 
     // 列表点击
     const listPanelX = this.padding;
-    const listPanelY = tabY + 45;
+    const listPanelY = tabY + 40;
     const listPanelWidth = 140;
     const listPanelHeight = this.height - 300;
 
     if (x >= listPanelX && x <= listPanelX + listPanelWidth && y >= listPanelY && y <= listPanelY + listPanelHeight) {
       if (this.lastViewData) {
         const filteredMartialArts = this.lastViewData.martialArtsList.filter(ma => ma.category === this.selectedCategory);
+        const martialArts = this.lastViewData.martialArts;
         const listItemHeight = 35;
-        const listStartY = listPanelY + 30;
+        const listStartY = listPanelY + 15;
         const clickIndex = Math.floor((y - listStartY) / listItemHeight);
 
-        if (clickIndex >= 0 && clickIndex < filteredMartialArts.length) {
-          this.selectedMartialArt = filteredMartialArts[clickIndex];
+        // 排序：已装备的在前
+        const sortedMartialArts = [...filteredMartialArts].sort((a, b) => {
+          const aEquipped = martialArts[a.category] && martialArts[a.category].id === a.id;
+          const bEquipped = martialArts[b.category] && martialArts[b.category].id === b.id;
+          if (aEquipped && !bEquipped) return -1;
+          if (!aEquipped && bEquipped) return 1;
+          return 0;
+        });
+
+        if (clickIndex >= 0 && clickIndex < sortedMartialArts.length) {
+          this.selectedMartialArt = sortedMartialArts[clickIndex];
         }
       }
     }
@@ -276,7 +318,8 @@ export class MartialArtsView extends BaseComponent {
     const detailPanelX = listPanelX + listPanelWidth + 10;
     const detailPanelWidth = this.width - detailPanelX - this.padding;
     const detailPanelY = listPanelY;
-    const attrY = detailPanelY + 90;
+    const hasDescription = this.selectedMartialArt && this.selectedMartialArt.description;
+    const attrY = detailPanelY + (hasDescription ? 110 : 90);
     const upgradeBtnY = attrY + 120;
     const btnWidth = 70;
 
@@ -296,11 +339,6 @@ export class MartialArtsView extends BaseComponent {
       } else {
         return { type: 'equipMartialArt', martialArt: this.selectedMartialArt };
       }
-    }
-
-    // 返回按钮
-    if (x >= this.padding && x <= this.padding + 60 && y >= topSafeArea / 2 - 17 && y <= topSafeArea / 2 + 18) {
-      return { type: 'switchView', view: 'main' };
     }
 
     // 底部按钮

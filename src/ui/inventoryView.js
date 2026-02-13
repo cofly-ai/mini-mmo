@@ -1,50 +1,41 @@
 // 背包界面组件
 
 import { BaseComponent } from './base';
-import { formatNumber, QUALITY_COLORS, EQUIP_SLOTS } from '../utils';
+import { QUALITY_COLORS, EQUIP_SLOTS } from '../utils';
 
 export class InventoryView extends BaseComponent {
   constructor(ctx, width, height) {
     super(ctx, width, height);
-
-    // 顶部安全区域高度
-    this.topSafeArea = 60;
   }
 
   // 渲染背包界面
   render(viewData) {
-    const { player, equipment, inventory, inventorySize, maxInventorySize } = viewData;
+    const { player, equipment, inventory, inventorySize, maxInventorySize, combatPower } = viewData;
     const { ctx, width, padding, colors, topSafeArea } = this;
 
     // 背景
     ctx.fillStyle = colors.bg;
     ctx.fillRect(0, 0, width, this.height);
 
-    // 顶部安全区域背景
-    ctx.fillStyle = colors.bgLight;
-    ctx.fillRect(0, 0, width, topSafeArea);
+    // 渲染统一顶部Banner
+    this.renderBanner(player, combatPower);
 
-    // 标题栏
+    // 内容区域从Banner下方开始
+    const bannerHeight = 50;
+    const contentStartY = topSafeArea + bannerHeight;
+
+    // 标题栏（在Banner下方）
     ctx.fillStyle = colors.text;
-    ctx.font = 'bold 20px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.font = 'bold 16px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`行囊 (${inventorySize}/${maxInventorySize})`, width / 2, topSafeArea + 25);
-
-    // 返回按钮
-    this.renderSmallButton(padding, topSafeArea / 2 - 17, 60, 35, '返回');
-
-    // 银两（带图标）
-    ctx.fillStyle = colors.gold;
-    ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.fillText('💰', width - padding - 70, topSafeArea + 25);
-    ctx.fillText(formatNumber(player.silver), width - padding - 45, topSafeArea + 25);
+    ctx.fillText(`行囊 (${inventorySize}/${maxInventorySize})`, width / 2, contentStartY + 20);
 
     // 装备网格
     const itemSize = 65;
     const gap = 8;
     const cols = 4;
     const startX = (width - (itemSize + gap) * cols + gap) / 2;
-    const startY = topSafeArea + 40;
+    const startY = contentStartY + 35;
 
     // 渲染背包物品
     inventory.forEach((item, index) => {
@@ -84,20 +75,13 @@ export class InventoryView extends BaseComponent {
 
   // 处理点击
   handleClick(x, y) {
-    const topSafeArea = 60;
-
-    // 返回按钮
-    if (x >= this.padding && x <= this.padding + 60 && y >= topSafeArea / 2 - 17 && y <= topSafeArea / 2 + 18) {
-      return { type: 'switchView', view: 'main' };
-    }
-
-    // 底部按钮
     const btnY = this.height - 60;
     const btnWidth = 70;
     const gap = 10;
     const totalWidth = btnWidth * 4 + gap * 3;
     const startX = (this.width - totalWidth) / 2;
 
+    // 底部按钮
     if (x >= startX && x <= startX + btnWidth && y >= btnY && y <= btnY + 40) {
       return { type: 'switchView', view: 'martialArts' };
     }

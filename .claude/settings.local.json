@@ -6,7 +6,8 @@
       "WebFetch(domain:microapp.bytedance.com)",
       "WebFetch(domain:github.com)",
       "WebFetch(domain:littlejsengine.com)",
-      "Bash(del:*)"
+      "Bash(del:*)",
+      "Bash(node -e:*)"
     ]
   }
 }

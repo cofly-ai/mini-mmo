@@ -1,6 +1,6 @@
 // 武学系统模块
 
-import { generateMartialArt, getMartialArtMainAttr, calcUpgradeCost, getUpgradeIncrease, QUALITY_COLORS, QUALITY_NAMES, loadData, saveData } from './utils';
+import { generateMartialArt, generateStarterMartialArts, getMartialArtMainAttr, calcUpgradeCost, getUpgradeIncrease, QUALITY_COLORS, QUALITY_NAMES, loadData, saveData } from './utils';
 
 const MARTIAL_ARTS_KEY = 'wuxia_martial_arts_data';
 
@@ -68,24 +68,31 @@ export class MartialArtsSystem {
   }
 
   // 尝试添加新武学到背包
-  tryAddMartialArt(category, quality) {
-    const martialArt = this.generateNewMartialArt(category, quality);
+  tryAddMartialArt(category, quality, existingMartialArt = null) {
+    let martialArt;
+    if (existingMartialArt) {
+      // 使用已存在的武学
+      martialArt = existingMartialArt;
+    } else {
+      // 生成新的武学
+      martialArt = this.generateNewMartialArt(category, quality);
+    }
     this.addMartialArt(martialArt);
     return martialArt;
   }
 
-  // 生成初始武学
+  // 生成初始武学（每个分类一个novice + 一个随机refined）
   generateStarterMartialArts() {
-    // 每个分类生成一本novice武学
-    const categories = ['weapon', 'fist', 'hidden', 'internal', 'lightness'];
-    const results = [];
+    // 使用utils中的函数生成
+    // 每个分类会生成：1本novice + 1本随机refined
+    const martialArts = generateStarterMartialArts();
 
-    categories.forEach(category => {
-      const martialArt = this.tryAddMartialArt(category, 'novice');
-      results.push(martialArt);
+    // 添加到系统中
+    martialArts.forEach(ma => {
+      this.tryAddMartialArt(ma.category, ma.quality, ma);
     });
 
-    return results;
+    return martialArts;
   }
 
   // 升级武学

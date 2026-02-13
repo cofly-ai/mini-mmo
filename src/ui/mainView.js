@@ -7,69 +7,28 @@ export class MainView extends BaseComponent {
   constructor(ctx, width, height) {
     super(ctx, width, height);
 
-    // 顶部安全区域高度
-    this.topSafeArea = 60;
-    // 头像尺寸
-    this.avatarSize = 50;
+    // 是否显示人物详情弹层
+    this.showPlayerDetail = false;
   }
 
   // 渲染主界面
   render(viewData) {
     const { player, equipment, martialArts, combatPower } = viewData;
-    const { ctx, width, padding, colors, topSafeArea, avatarSize } = this;
+    const { ctx, width, padding, colors, topSafeArea } = this;
 
     // 背景
     ctx.fillStyle = colors.bg;
     ctx.fillRect(0, 0, width, this.height);
 
-    // 顶部安全区域背景
-    ctx.fillStyle = colors.bgLight;
-    ctx.fillRect(0, 0, width, topSafeArea);
+    // 渲染统一顶部Banner
+    this.renderBanner(player, combatPower);
 
-    // 左侧头像区域
-    const avatarX = padding + 5;
-    const avatarY = topSafeArea / 2 - avatarSize / 2;
-
-    // 绘制头像背景（圆形）
-    ctx.fillStyle = colors.panel;
-    ctx.beginPath();
-    ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = colors.border;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // 头像内显示角色名首字
-    ctx.fillStyle = colors.accent;
-    ctx.font = 'bold 20px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(player.name.charAt(0), avatarX + avatarSize / 2, avatarY + avatarSize / 2);
-    ctx.textBaseline = 'alphabetic';
-
-    // 头像右侧：战力
-    const statsX = avatarX + avatarSize + 15;
-    const statsY = topSafeArea / 2 - 8;
-
-    ctx.fillStyle = colors.purple;
-    ctx.font = 'bold 16px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(`战力: ${formatNumber(combatPower.total)}`, statsX, statsY);
-
-    // 屏幕居中偏右：银两（带银锭图标）
-    const silverX = width / 2 + 20;
-    const silverY = statsY;
-
-    ctx.fillStyle = colors.gold;
-    ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
-    // 银锭图标
-    ctx.fillText('💰', silverX, silverY);
-    // 银两数值
-    ctx.fillStyle = colors.gold;
-    ctx.fillText(formatNumber(player.silver), silverX + 22, silverY);
+    // 内容区域从Banner下方开始
+    const bannerHeight = 50;
+    const contentStartY = topSafeArea + bannerHeight;
 
     // 战斗区域（预留，中间留空）
-    const battleAreaY = topSafeArea + 10;
+    const battleAreaY = contentStartY + 10;
     const battleAreaHeight = 80;
 
     // 战斗区域占位提示（后续功能）
@@ -94,12 +53,14 @@ export class MainView extends BaseComponent {
     ctx.textAlign = 'left';
     ctx.fillText(player.name, padding + 15, panelY + 22);
 
-    // 属性
-    ctx.fillStyle = colors.textSecondary;
+    // 属性 - 攻击(红)、防御(蓝)、回避(绿)
     ctx.font = '13px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'left';
+    ctx.fillStyle = '#e94560'; // 红色 - 攻击
     ctx.fillText(`攻击: ${formatNumber(combatPower.attack)}`, padding + 15, panelY + 50);
+    ctx.fillStyle = '#3b9dfe'; // 蓝色 - 防御
     ctx.fillText(`防御: ${formatNumber(combatPower.defense)}`, padding + 95, panelY + 50);
+    ctx.fillStyle = '#5fb344'; // 绿色 - 回避
     ctx.fillText(`回避: ${formatNumber(combatPower.dodge)}`, padding + 175, panelY + 50);
 
     // 装备槽位标题
@@ -171,10 +132,40 @@ export class MainView extends BaseComponent {
 
     // 底部按钮
     this.renderBottomButtons('main');
+
+    // 渲染人物详情弹层
+    if (this.showPlayerDetail) {
+      this.renderPlayerDetailModal(player, combatPower, equipment, martialArts);
+    }
   }
 
   // 处理点击
   handleClick(x, y) {
+    // 如果弹层显示中，先处理弹层按钮点击
+    if (this.showPlayerDetail) {
+      const panelHeight = 450;
+
+      // 关闭按钮
+      if (this.isCloseButtonClicked(x, y, panelHeight)) {
+        this.showPlayerDetail = false;
+        return;
+      }
+
+      // 删除存档按钮
+      if (this.isDeleteButtonClicked(x, y, panelHeight)) {
+        return { type: 'deleteSave' };
+      }
+
+      // 点击遮罩关闭
+      return { type: 'closePlayerDetail' };
+    }
+
+    // 检测头像点击
+    if (this.isAvatarClicked(x, y)) {
+      this.showPlayerDetail = true;
+      return;
+    }
+
     const btnY = this.height - 60;
     const btnWidth = 70;
     const gap = 10;

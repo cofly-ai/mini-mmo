@@ -1,5 +1,7 @@
 // 基础UI组件
 
+import { formatNumber, QUALITY_COLORS } from '../utils';
+
 export class BaseComponent {
   constructor(ctx, width, height) {
     this.ctx = ctx;
@@ -22,6 +24,230 @@ export class BaseComponent {
       panel: 'rgba(22, 33, 62, 0.95)',
       border: 'rgba(233, 69, 96, 0.3)'
     };
+
+    // 顶部安全区域高度
+    this.topSafeArea = 60;
+    // 头像尺寸
+    this.avatarSize = 50;
+  }
+
+  // 渲染统一顶部Banner
+  renderBanner(player, combatPower) {
+    const { ctx, width, padding, colors, topSafeArea, avatarSize } = this;
+
+    // 顶部安全区域留空（避开刘海屏）
+    // Banner从安全区域下方开始
+
+    // Banner背景（从安全区域下方开始）
+    const bannerHeight = 50;
+    const bannerY = topSafeArea;
+    ctx.fillStyle = colors.bgLight;
+    ctx.fillRect(0, bannerY, width, bannerHeight);
+
+    // 左侧头像
+    const avatarX = padding + 5;
+    const avatarY = bannerY + bannerHeight / 2 - avatarSize / 2;
+
+    // 头像圆形背景
+    ctx.fillStyle = colors.panel;
+    ctx.beginPath();
+    ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = colors.border;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 头像内显示角色名首字
+    ctx.fillStyle = colors.accent;
+    ctx.font = 'bold 20px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(player.name.charAt(0), avatarX + avatarSize / 2, avatarY + avatarSize / 2);
+    ctx.textBaseline = 'alphabetic';
+
+    // 头像右侧：战力（与头像垂直居中）
+    const statsX = avatarX + avatarSize + 15;
+    const centerY = bannerY + bannerHeight / 2;
+
+    ctx.fillStyle = colors.purple;
+    ctx.font = 'bold 16px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`战力: ${formatNumber(combatPower.total)}`, statsX, centerY);
+
+    // 屏幕偏右：银两（带银锭图标，与头像垂直居中）
+    const silverX = width / 2 + 20;
+
+    ctx.fillStyle = colors.gold;
+    ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
+    // 银锭图标
+    ctx.fillText('💰', silverX, centerY);
+    // 银两数值
+    ctx.fillText(formatNumber(player.silver), silverX + 22, centerY);
+  }
+
+  // 渲染人物详情弹层
+  renderPlayerDetailModal(player, combatPower, equipment, martialArts) {
+    const { ctx, width, height, colors } = this;
+
+    // 半透明遮罩
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.fillRect(0, 0, width, height);
+
+    // 弹层面板
+    const panelWidth = width - 60;
+    const panelHeight = 450;
+    const panelX = 30;
+    const panelY = (height - panelHeight) / 2 - 20;
+
+    // 面板背景
+    ctx.fillStyle = colors.panel;
+    this.drawRoundedRect(panelX, panelY, panelWidth, panelHeight, 12);
+    ctx.fill();
+
+    // 玩家名
+    ctx.fillStyle = colors.text;
+    ctx.font = 'bold 20px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(player.name, width / 2, panelY + 30);
+
+    // 战力
+    ctx.fillStyle = colors.purple;
+    ctx.font = 'bold 18px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.fillText(`总战力: ${formatNumber(combatPower.total)}`, width / 2, panelY + 60);
+
+    // 分隔线
+    ctx.strokeStyle = colors.border;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(panelX + 20, panelY + 75);
+    ctx.lineTo(panelX + panelWidth - 20, panelY + 75);
+    ctx.stroke();
+
+    // 属性
+    ctx.textAlign = 'left';
+    ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
+    const attrY = panelY + 100;
+
+    // 攻击力 - 红色
+    ctx.fillStyle = '#e94560';
+    ctx.fillText(`攻击力: ${formatNumber(combatPower.attack)}`, panelX + 25, attrY);
+
+    // 防御力 - 蓝色
+    ctx.fillStyle = '#3b9dfe';
+    ctx.fillText(`防御力: ${formatNumber(combatPower.defense)}`, panelX + panelWidth / 2, attrY);
+
+    // 回避 - 绿色
+    ctx.fillStyle = '#5fb344';
+    ctx.fillText(`回避: ${formatNumber(combatPower.dodge)}`, panelX + 25, attrY + 25);
+
+    // 根骨 - 金色
+    ctx.fillStyle = colors.gold;
+    ctx.fillText(`根骨: ${formatNumber(combatPower.physique || 0)}`, panelX + panelWidth / 2, attrY + 25);
+
+    // 已装备武学标题
+    ctx.fillStyle = colors.text;
+    ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.fillText('已装备武学:', panelX + 25, attrY + 65);
+
+    // 武学列表
+    const maCategories = [
+      { key: 'weapon', name: '兵器' },
+      { key: 'fist', name: '拳脚' },
+      { key: 'hidden', name: '暗器' },
+      { key: 'internal', name: '内功' },
+      { key: 'lightness', name: '轻功' }
+    ];
+
+    ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
+    maCategories.forEach((cat, index) => {
+      const ma = martialArts[cat.key];
+      const x = panelX + 25 + (index % 2) * (panelWidth / 2 - 30);
+      const y = attrY + 90 + Math.floor(index / 2) * 20;
+      const maName = ma ? ma.name : '未装备';
+      // 使用品质颜色
+      ctx.fillStyle = ma ? (QUALITY_COLORS[ma.quality] || colors.textSecondary) : colors.textSecondary;
+      ctx.fillText(`${cat.name}:${maName.substring(0, 4)}`, x, y);
+    });
+
+    // 已穿戴装备标题
+    ctx.fillStyle = colors.text;
+    ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.fillText('已穿戴装备:', panelX + 25, attrY + 155);
+
+    // 装备列表
+    const equipSlots = [
+      { key: 'weapon', name: '兵器' },
+      { key: 'fist', name: '拳掌' },
+      { key: 'hidden', name: '暗器' },
+      { key: 'armor', name: '防具' },
+      { key: 'accessory', name: '饰品' }
+    ];
+
+    ctx.fillStyle = colors.textSecondary;
+    ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
+    equipSlots.forEach((slot, index) => {
+      const equip = equipment[slot.key];
+      const x = panelX + 25 + (index % 2) * (panelWidth / 2 - 30);
+      const y = attrY + 180 + Math.floor(index / 2) * 20;
+      const equipName = equip ? equip.name : '未装备';
+      ctx.fillText(`${slot.name}:${equipName.substring(0, 4)}`, x, y);
+    });
+
+    // 删除存档按钮
+    const deleteBtnY = panelY + panelHeight - 50;
+    ctx.fillStyle = '#e94560';
+    this.drawRoundedRect(panelX + 25, deleteBtnY, panelWidth - 50, 35, 8);
+    ctx.fill();
+    ctx.fillStyle = colors.text;
+    ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('删除存档', width / 2, deleteBtnY + 17.5);
+    ctx.textBaseline = 'alphabetic';
+
+    // 关闭按钮
+    const closeBtnY = panelY + panelHeight + 15;
+    ctx.fillStyle = colors.bgLight;
+    this.drawRoundedRect(width / 2 - 40, closeBtnY, 80, 35, 8);
+    ctx.fill();
+    ctx.fillStyle = colors.text;
+    ctx.textBaseline = 'middle';
+    ctx.fillText('关闭', width / 2, closeBtnY + 17.5);
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  // 检测头像点击区域
+  isAvatarClicked(x, y) {
+    const { padding, topSafeArea, avatarSize } = this;
+    const bannerHeight = 50;
+    const bannerY = topSafeArea;
+
+    const avatarX = padding + 5;
+    const avatarY = bannerY + bannerHeight / 2 - avatarSize / 2;
+
+    // 简化的圆形点击检测
+    const centerX = avatarX + avatarSize / 2;
+    const centerY = avatarY + avatarSize / 2;
+    const dx = x - centerX;
+    const dy = y - centerY;
+
+    return (dx * dx + dy * dy) <= (avatarSize / 2) * (avatarSize / 2);
+  }
+
+  // 检测关闭按钮点击
+  isCloseButtonClicked(x, y, panelHeight) {
+    const { width } = this;
+    const closeBtnY = (this.height - panelHeight) / 2 - 20 + panelHeight + 15;
+    return x >= width / 2 - 40 && x <= width / 2 + 40 && y >= closeBtnY && y <= closeBtnY + 35;
+  }
+
+  // 检测删除存档按钮点击
+  isDeleteButtonClicked(x, y, panelHeight) {
+    const { width, padding, height } = this;
+    const panelY = (height - panelHeight) / 2 - 20;
+    const deleteBtnY = panelY + panelHeight - 50;
+    return x >= padding + 25 && x <= width - padding - 25 && y >= deleteBtnY && y <= deleteBtnY + 35;
   }
 
   // 绘制圆角矩形
@@ -51,7 +277,9 @@ export class BaseComponent {
     ctx.fillStyle = colors.text;
     ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(text, x + width / 2, y + height / 2 + 4);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x + width / 2, y + height / 2);
+    ctx.textBaseline = 'alphabetic';
   }
 
   // 渲染底部按钮
@@ -81,7 +309,9 @@ export class BaseComponent {
       ctx.fillStyle = colors.text;
       ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(btn.label, x + btnWidth / 2, btnY + 25);
+      ctx.textBaseline = 'middle';
+      ctx.fillText(btn.label, x + btnWidth / 2, btnY + 20);
+      ctx.textBaseline = 'alphabetic';
     });
   }
 
@@ -106,7 +336,9 @@ export class BaseComponent {
       ctx.fillStyle = colors.text;
       ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(tab.name, x + tabWidth / 2, tabY + 20);
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tab.name, x + tabWidth / 2, tabY + 15);
+      ctx.textBaseline = 'alphabetic';
     });
 
     return { tabStartX, tabWidth, tabGap };

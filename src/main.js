@@ -242,7 +242,41 @@ export class Game {
       case 'upgradeMartialArt':
         this.handleUpgradeMartialArt(action.martialArtId);
         break;
+      case 'deleteSave':
+        this.handleDeleteSave();
+        break;
+      case 'closePlayerDetail':
+        // 关闭人物详情弹层
+        const mainView = this.uiManager.views.main;
+        if (mainView) {
+          mainView.showPlayerDetail = false;
+        }
+        break;
     }
+  }
+
+  // 删除存档
+  handleDeleteSave() {
+    // 清除所有存储数据
+    tt.setStorageSync('wuxia_player_data', '');
+    tt.setStorageSync('wuxia_inventory_data', '');
+    tt.setStorageSync('wuxia_martial_arts_data', '');
+
+    // 重新初始化玩家数据
+    this.playerManager = new PlayerManager();
+    this.equipmentSystem = new EquipmentSystem();
+    this.martialArtsSystem = new MartialArtsSystem();
+
+    // 生成初始装备和武学
+    this.tryGenerateStarterItems();
+
+    // 关闭弹层
+    const mainView = this.uiManager.views.main;
+    if (mainView) {
+      mainView.showPlayerDetail = false;
+    }
+
+    console.log('存档已删除并重新初始化');
   }
 
   // 装备物品

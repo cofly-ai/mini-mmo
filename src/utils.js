@@ -1,5 +1,8 @@
 // 工具函数模块
 
+// 导入武学数据库
+import { martialArts as martialArtsDB } from './data/martialArtsDB';
+
 // 格式化数字
 export function formatNumber(num) {
   if (num >= 1e8) {
@@ -142,15 +145,6 @@ const EQUIP_NAMES = {
   accessory: ['戒指', '玉佩', '护符', '项链', '手镯', '令牌', '宝石', '灵珠']
 };
 
-// 武学名称
-const MARTIAL_ART_NAMES = {
-  weapon: ['基础剑术', '狂风刀法', '八卦游龙掌', '太极剑', '九阴真经', '六脉神剑', '降龙十八掌', '葵花宝典'],
-  fist: ['基础拳法', '太祖长拳', '七伤拳', '铁砂掌', '摧心掌', '液化拳', '太极拳', '八荒六合功'],
-  hidden: ['暗器基础', '满天花雨', '漫天花雨', '飞花摘叶', '天女散花', '万箭齐发', '星河倒影', '天外飞仙'],
-  internal: ['吐纳功', '易筋经', '九阳神功', '北冥神功', '吸星大法', '太玄经', '神照经', '混天功'],
-  lightness: ['轻功基础', '梯云纵', '凌波微步', '神行百变', '踏雪无痕', '缩地成寸', '纵意登仙', '逍遥游']
-};
-
 // 根据品质获取属性倍数
 function getQualityMultiplier(quality) {
   return QUALITY_MULTIPLIERS[quality] || 1;
@@ -175,26 +169,73 @@ export function generateEquipment(slot, quality) {
   };
 }
 
-// 生成武学
-export function generateMartialArt(category, quality) {
+// 从数据库获取武学数据
+function getMartialArtFromDB(category, quality) {
+  const dbCategory = martialArtsDB[category];
+  if (!dbCategory) return null;
+
+  const dbQuality = dbCategory[quality];
+  if (!dbQuality || dbQuality.length === 0) return null;
+
+  // 随机选择一个
+  const dbData = dbQuality[Math.floor(Math.random() * dbQuality.length)];
+  return dbData;
+}
+
+// 生成武学（使用数据库）
+export function generateMartialArt(category, quality, useDB = true) {
   const multiplier = getQualityMultiplier(quality);
   const base = MARTIAL_ART_BASE_ATTRS[category] || { attack: 0, defense: 0, dodge: 0, physique: 0 };
-  const names = MARTIAL_ART_NAMES[category] || ['武学'];
+
+  // 优先从数据库获取
+  let name = '武学';
+  let baseAttrs = base;
+  let description = '';
+
+  if (useDB) {
+    const dbData = getMartialArtFromDB(category, quality);
+    if (dbData) {
+      name = dbData.name;
+      baseAttrs = dbData.baseAttrs || base;
+      description = dbData.description || '';
+    }
+  }
 
   return {
     id: generateId(),
-    name: names[Math.floor(Math.random() * names.length)],
+    name: name,
+    description: description,
     category: category,
     quality: quality,
     level: 1,
     attrs: {
-      attack: Math.floor(base.attack * multiplier),
-      defense: Math.floor(base.defense * multiplier),
-      dodge: Math.floor(base.dodge * multiplier),
-      physique: Math.floor(base.physique * multiplier)
+      attack: Math.floor((baseAttrs.attack || 0) * multiplier),
+      defense: Math.floor((baseAttrs.defense || 0) * multiplier),
+      dodge: Math.floor((baseAttrs.dodge || 0) * multiplier),
+      physique: Math.floor((baseAttrs.physique || 0) * multiplier)
     },
     isEquipped: false
   };
+}
+
+// 生成初始武学（每个分类一个novice + 一个随机refined）
+export function generateStarterMartialArts() {
+  const categories = ['weapon', 'fist', 'hidden', 'internal', 'lightness'];
+  const results = [];
+
+  categories.forEach(category => {
+    // 每个分类生成一本novice武学
+    const noviceMa = generateMartialArt(category, 'novice', true);
+    noviceMa.isEquipped = true;
+    results.push(noviceMa);
+
+    // 每个分类再生成一本随机refined武学
+    const refinedMa = generateMartialArt(category, 'refined', true);
+    refinedMa.isEquipped = false;
+    results.push(refinedMa);
+  });
+
+  return results;
 }
 
 // 保存数据到本地存储
