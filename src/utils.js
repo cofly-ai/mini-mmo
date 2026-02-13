@@ -35,21 +35,24 @@ export const MARTIAL_ART_CATEGORIES = {
 
 // 装备品质颜色
 export const QUALITY_COLORS = {
-  white: '#BFBFBF',
-  green: '#5FB344',
-  blue: '#3B9DFE',
-  purple: '#A855F7',
-  orange: '#F59E0B'
+  novice: '#BFBFBF',
+  refined: '#5FB344',
+  epic: '#3B9DFE',
+  legendary: '#A855F7',
+  divine: '#F59E0B'
 };
 
 // 装备品质名称
 export const QUALITY_NAMES = {
-  white: '白',
-  green: '绿',
-  blue: '蓝',
-  purple: '紫',
-  orange: '橙'
+  novice: '凡品',
+  refined: '精品',
+  epic: '珍品',
+  legendary: '极品',
+  divine: '神品'
 };
+
+// 品质数组（用于遍历）
+export const QUALITIES = ['novice', 'refined', 'epic', 'legendary', 'divine'];
 
 // 装备槽位名称
 export const SLOT_NAMES = {
@@ -71,11 +74,11 @@ export const CATEGORY_NAMES = {
 
 // 品质属性倍数
 const QUALITY_MULTIPLIERS = {
-  white: 1,
-  green: 2,
-  blue: 4,
-  purple: 8,
-  orange: 16
+  novice: 1,
+  refined: 2,
+  epic: 4,
+  legendary: 8,
+  divine: 16
 };
 
 // 基础属性
@@ -98,11 +101,11 @@ const MARTIAL_ART_BASE_ATTRS = {
 
 // 品质每次升级增加的数值
 const UPGRADE_INCREASE = {
-  white: 1,
-  green: 1,
-  blue: 2,
-  purple: 2,
-  orange: 3
+  novice: 1,
+  refined: 1,
+  epic: 2,
+  legendary: 2,
+  divine: 3
 };
 
 // 升级基础银两消耗

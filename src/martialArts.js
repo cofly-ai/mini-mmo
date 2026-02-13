@@ -76,12 +76,12 @@ export class MartialArtsSystem {
 
   // 生成初始武学
   generateStarterMartialArts() {
-    // 每个分类生成一本白色武学
+    // 每个分类生成一本novice武学
     const categories = ['weapon', 'fist', 'hidden', 'internal', 'lightness'];
     const results = [];
 
     categories.forEach(category => {
-      const martialArt = this.tryAddMartialArt(category, 'white');
+      const martialArt = this.tryAddMartialArt(category, 'novice');
       results.push(martialArt);
     });
 

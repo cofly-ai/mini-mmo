@@ -93,12 +93,12 @@ export class EquipmentSystem {
 
   // 生成初始装备
   generateStarterEquipment() {
-    // 生成一套白装
+    // 生成一套novice装
     const slots = ['weapon', 'fist', 'hidden', 'armor', 'accessory'];
     const results = [];
 
     slots.forEach(slot => {
-      const { equipment, added } = this.tryAddEquipment(slot, 'white');
+      const { equipment, added } = this.tryAddEquipment(slot, 'novice');
       if (added) {
         results.push(equipment);
       }

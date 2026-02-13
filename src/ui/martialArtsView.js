@@ -7,6 +7,9 @@ export class MartialArtsView extends BaseComponent {
   constructor(ctx, width, height) {
     super(ctx, width, height);
 
+    // 顶部安全区域高度
+    this.topSafeArea = 60;
+
     // 武学界面状态
     this.selectedCategory = 'weapon';
     this.selectedMartialArt = null;
@@ -34,28 +37,33 @@ export class MartialArtsView extends BaseComponent {
     this.lastViewData = viewData;
 
     const { player, martialArts, martialArtsList } = viewData;
-    const { ctx, width, padding, colors } = this;
+    const { ctx, width, padding, colors, topSafeArea } = this;
 
     // 背景
     ctx.fillStyle = colors.bg;
     ctx.fillRect(0, 0, width, this.height);
 
+    // 顶部安全区域背景
+    ctx.fillStyle = colors.bgLight;
+    ctx.fillRect(0, 0, width, topSafeArea);
+
     // 标题栏
     ctx.fillStyle = colors.text;
     ctx.font = 'bold 20px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('武学', width / 2, 40);
+    ctx.fillText('武学', width / 2, topSafeArea + 25);
 
     // 返回按钮
-    this.renderSmallButton(padding, padding, 60, 35, '返回');
+    this.renderSmallButton(padding, topSafeArea / 2 - 17, 60, 35, '返回');
 
-    // 银两
+    // 银两（带图标）
     ctx.fillStyle = colors.gold;
     ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.fillText(`银两: ${formatNumber(player.silver)}`, width - padding - 20, 40);
+    ctx.fillText('💰', width - padding - 70, topSafeArea + 25);
+    ctx.fillText(formatNumber(player.silver), width - padding - 45, topSafeArea + 25);
 
     // 分类标签
-    const tabY = 80;
+    const tabY = topSafeArea + 40;
     this.renderTabs(this.categories, this.selectedCategory, tabY);
 
     // 筛选当前分类的武学
@@ -229,8 +237,10 @@ export class MartialArtsView extends BaseComponent {
 
   // 处理点击
   handleClick(x, y) {
+    const topSafeArea = 60;
+
     // 分类标签点击
-    const tabY = 80;
+    const tabY = topSafeArea + 40;
     const tabWidth = 55;
     const tabGap = 8;
     const totalTabWidth = tabWidth * 5 + tabGap * 4;
@@ -247,7 +257,7 @@ export class MartialArtsView extends BaseComponent {
     const listPanelX = this.padding;
     const listPanelY = tabY + 45;
     const listPanelWidth = 140;
-    const listPanelHeight = this.height - 280;
+    const listPanelHeight = this.height - 300;
 
     if (x >= listPanelX && x <= listPanelX + listPanelWidth && y >= listPanelY && y <= listPanelY + listPanelHeight) {
       if (this.lastViewData) {
@@ -289,7 +299,7 @@ export class MartialArtsView extends BaseComponent {
     }
 
     // 返回按钮
-    if (x >= this.padding && x <= this.padding + 60 && y >= this.padding && y <= this.padding + 35) {
+    if (x >= this.padding && x <= this.padding + 60 && y >= topSafeArea / 2 - 17 && y <= topSafeArea / 2 + 18) {
       return { type: 'switchView', view: 'main' };
     }
 
