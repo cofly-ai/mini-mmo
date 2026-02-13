@@ -9,7 +9,7 @@ export class MarketView extends BaseComponent {
 
   // 渲染坊市界面
   render(viewData) {
-    const { player, combatPower } = viewData;
+    const { player, combatPower, coefficient } = viewData;
     const { ctx, width, colors, topSafeArea } = this;
 
     // 背景
@@ -17,7 +17,7 @@ export class MarketView extends BaseComponent {
     ctx.fillRect(0, 0, width, this.height);
 
     // 渲染统一顶部Banner
-    this.renderBanner(player, combatPower);
+    this.renderBanner(player, combatPower, coefficient);
 
     // 内容区域从Banner下方开始
     const bannerHeight = 50;

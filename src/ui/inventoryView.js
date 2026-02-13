@@ -10,7 +10,7 @@ export class InventoryView extends BaseComponent {
 
   // 渲染背包界面
   render(viewData) {
-    const { player, equipment, inventory, inventorySize, maxInventorySize, combatPower } = viewData;
+    const { player, equipment, inventory, inventorySize, maxInventorySize, combatPower, coefficient } = viewData;
     const { ctx, width, padding, colors, topSafeArea } = this;
 
     // 背景
@@ -18,7 +18,7 @@ export class InventoryView extends BaseComponent {
     ctx.fillRect(0, 0, width, this.height);
 
     // 渲染统一顶部Banner
-    this.renderBanner(player, combatPower);
+    this.renderBanner(player, combatPower, coefficient);
 
     // 内容区域从Banner下方开始
     const bannerHeight = 50;

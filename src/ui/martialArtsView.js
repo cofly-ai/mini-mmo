@@ -33,7 +33,7 @@ export class MartialArtsView extends BaseComponent {
     // 保存viewData供点击处理使用
     this.lastViewData = viewData;
 
-    const { player, martialArts, martialArtsList, combatPower } = viewData;
+    const { player, martialArts, martialArtsList, combatPower, coefficient } = viewData;
     const { ctx, width, padding, colors, topSafeArea } = this;
 
     // 背景
@@ -41,7 +41,7 @@ export class MartialArtsView extends BaseComponent {
     ctx.fillRect(0, 0, width, this.height);
 
     // 渲染统一顶部Banner
-    this.renderBanner(player, combatPower);
+    this.renderBanner(player, combatPower, coefficient);
 
     // 内容区域从Banner下方开始
     const bannerHeight = 50;
@@ -68,10 +68,14 @@ export class MartialArtsView extends BaseComponent {
     }
 
     // 检查选中的武学是否还在列表中，如果不在了则重新选择
+    // 同时用列表中的最新数据更新选中的武学（确保显示升级后的属性）
     if (this.selectedMartialArt) {
-      const stillExists = filteredMartialArts.find(ma => ma.id === this.selectedMartialArt.id);
-      if (!stillExists) {
-        // 优先选中已装备的
+      const latestMa = filteredMartialArts.find(ma => ma.id === this.selectedMartialArt.id);
+      if (latestMa) {
+        // 用最新数据更新选中的武学
+        this.selectedMartialArt = latestMa;
+      } else {
+        // 不存在则重新选择
         if (equippedMa) {
           this.selectedMartialArt = equippedMa;
         } else {

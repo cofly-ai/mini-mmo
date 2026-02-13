@@ -13,7 +13,7 @@ export class MainView extends BaseComponent {
 
   // 渲染主界面（战斗界面）
   render(viewData) {
-    const { player, combatPower, battle, levelRequirement } = viewData;
+    const { player, combatPower, battle, levelRequirement, coefficient } = viewData;
     const { ctx, width, padding, colors, topSafeArea } = this;
 
     // 背景
@@ -21,7 +21,7 @@ export class MainView extends BaseComponent {
     ctx.fillRect(0, 0, width, this.height);
 
     // 渲染统一顶部Banner
-    this.renderBanner(player, combatPower);
+    this.renderBanner(player, combatPower, coefficient);
 
     // 内容区域从Banner下方开始
     const bannerHeight = 50;
@@ -108,7 +108,7 @@ export class MainView extends BaseComponent {
     ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.fillText(`剩余时间: ${Math.ceil(battle.timeLeft)}秒`, width / 2, battlePanelY + 120);
 
-    // 战力要求 vs 当前战力
+    // 战力要求 vs 伤害
     const requirementY = battlePanelY + 150;
     ctx.textAlign = 'left';
     ctx.fillStyle = colors.textSecondary;
@@ -116,9 +116,9 @@ export class MainView extends BaseComponent {
     ctx.fillText(`战力要求: ${formatNumber(levelRequirement)}`, hpBarX, requirementY);
 
     ctx.textAlign = 'right';
-    const powerColor = combatPower.total >= levelRequirement ? colors.green : '#e94560';
-    ctx.fillStyle = powerColor;
-    ctx.fillText(`战力: ${formatNumber(combatPower.total)}`, hpBarX + hpBarWidth, requirementY);
+    ctx.fillStyle = colors.green;
+    // 显示伤害
+    ctx.fillText(`伤害: ${formatNumber(combatPower.damage)}`, hpBarX + hpBarWidth, requirementY);
 
     // 战斗状态文字说明
     const hintY = battlePanelY + 175;
@@ -127,13 +127,15 @@ export class MainView extends BaseComponent {
     ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
 
     if (battle.state === 'idle') {
-      ctx.fillText('战力足够自动开始战斗', width / 2, hintY);
+      ctx.fillText('自动战斗进行中', width / 2, hintY);
     } else if (battle.state === 'fighting') {
       ctx.fillText('自动战斗中进行中', width / 2, hintY);
     } else if (battle.state === 'win') {
       ctx.fillText(`获得银两 +${formatNumber(50 + battle.level * 50)}`, width / 2, hintY);
     } else if (battle.state === 'lose') {
-      ctx.fillText('战力不足，挑战失败', width / 2, hintY);
+      // 失败获得10%奖励
+      const reward = Math.floor((50 + battle.level * 50) * 0.1);
+      ctx.fillText(`挑战失败，获得鼓励奖 +${formatNumber(reward)}银两`, width / 2, hintY);
     }
 
     // 底部按钮

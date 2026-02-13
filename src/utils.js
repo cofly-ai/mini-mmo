@@ -185,21 +185,29 @@ function getMartialArtFromDB(category, quality) {
 // 生成武学（使用数据库）
 export function generateMartialArt(category, quality, useDB = true) {
   const multiplier = getQualityMultiplier(quality);
-  const base = MARTIAL_ART_BASE_ATTRS[category] || { attack: 0, defense: 0, dodge: 0, physique: 0 };
+  const categoryBase = MARTIAL_ART_BASE_ATTRS[category] || { attack: 0, defense: 0, dodge: 0, physique: 0 };
 
   // 优先从数据库获取
   let name = '武学';
-  let baseAttrs = base;
+  let dbBaseAttrs = null;
   let description = '';
 
   if (useDB) {
     const dbData = getMartialArtFromDB(category, quality);
     if (dbData) {
       name = dbData.name;
-      baseAttrs = dbData.baseAttrs || base;
+      dbBaseAttrs = dbData.baseAttrs;
       description = dbData.description || '';
     }
   }
+
+  // 合并属性：数据库提供的属性优先，否则使用分类默认值
+  const baseAttrs = {
+    attack: (dbBaseAttrs?.attack ?? categoryBase.attack),
+    defense: (dbBaseAttrs?.defense ?? categoryBase.defense),
+    dodge: (dbBaseAttrs?.dodge ?? categoryBase.dodge),
+    physique: (dbBaseAttrs?.physique ?? categoryBase.physique)
+  };
 
   return {
     id: generateId(),
@@ -209,10 +217,10 @@ export function generateMartialArt(category, quality, useDB = true) {
     quality: quality,
     level: 1,
     attrs: {
-      attack: Math.floor((baseAttrs.attack || 0) * multiplier),
-      defense: Math.floor((baseAttrs.defense || 0) * multiplier),
-      dodge: Math.floor((baseAttrs.dodge || 0) * multiplier),
-      physique: Math.floor((baseAttrs.physique || 0) * multiplier)
+      attack: Math.floor(baseAttrs.attack * multiplier),
+      defense: Math.floor(baseAttrs.defense * multiplier),
+      dodge: Math.floor(baseAttrs.dodge * multiplier),
+      physique: Math.floor(baseAttrs.physique * multiplier)
     },
     isEquipped: false
   };

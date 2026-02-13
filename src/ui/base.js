@@ -21,6 +21,7 @@ export class BaseComponent {
       green: '#5fb344',
       gold: '#f59e0b',
       purple: '#a855f7',
+      pink: '#ff69b4',  // 粉红色 - 系数显示
       panel: 'rgba(22, 33, 62, 0.95)',
       border: 'rgba(233, 69, 96, 0.3)'
     };
@@ -32,7 +33,7 @@ export class BaseComponent {
   }
 
   // 渲染统一顶部Banner
-  renderBanner(player, combatPower) {
+  renderBanner(player, combatPower, coefficient = 1) {
     const { ctx, width, padding, colors, topSafeArea, avatarSize } = this;
 
     // 顶部安全区域留空（避开刘海屏）
@@ -65,15 +66,21 @@ export class BaseComponent {
     ctx.fillText(player.name.charAt(0), avatarX + avatarSize / 2, avatarY + avatarSize / 2);
     ctx.textBaseline = 'alphabetic';
 
-    // 头像右侧：战力（与头像垂直居中）
+    // 头像右侧两行：战力、系数
     const statsX = avatarX + avatarSize + 15;
     const centerY = bannerY + bannerHeight / 2;
 
+    // 第一行：战力
     ctx.fillStyle = colors.purple;
-    ctx.font = 'bold 16px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`战力: ${formatNumber(combatPower.total)}`, statsX, centerY);
+    ctx.fillText(`战力: ${formatNumber(combatPower.total)}`, statsX, centerY - 12);
+
+    // 第二行：系数（粉红色）
+    ctx.fillStyle = colors.pink;
+    ctx.font = '13px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.fillText(`系数: ${coefficient.toFixed(1)}x`, statsX, centerY + 12);
 
     // 屏幕偏右：银两（带银锭图标，与头像垂直居中）
     const silverX = width / 2 + 20;

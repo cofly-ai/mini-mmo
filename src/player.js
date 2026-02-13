@@ -64,6 +64,13 @@ export class PlayerManager {
       saved.equipment = { ...defaultPlayer.equipment, ...saved.equipment };
       saved.equippedMartialArts = { ...defaultPlayer.equippedMartialArts, ...saved.equippedMartialArts };
       saved.battle = { ...defaultPlayer.battle, ...saved.battle };
+
+      // 重置战斗状态为idle，避免存档中的战斗状态导致问题
+      saved.battle.state = 'idle';
+      saved.battle.bossHp = saved.battle.maxBossHp;
+      saved.battle.timeLeft = 30;
+      saved.battle.lastUpdate = Date.now();
+
       return saved;
     }
     return defaultPlayer;
@@ -163,12 +170,12 @@ export class PlayerManager {
   }
 
   // 计算战力
-  calculateCombatPower() {
+  // totalPhysique: 来自所有已学会武学的根骨总和（不是只计算已装备的）
+  calculateCombatPower(totalPhysique = 0) {
     const martialArts = this.player.equippedMartialArts;
     let totalAttack = 0;
     let totalDefense = 0;
     let totalDodge = 0;
-    let totalPhysique = 0;
 
     // 遍历所有已装备的武学
     Object.values(martialArts).forEach(ma => {
@@ -176,22 +183,33 @@ export class PlayerManager {
         totalAttack += ma.attrs.attack || 0;
         totalDefense += ma.attrs.defense || 0;
         totalDodge += ma.attrs.dodge || 0;
-        totalPhysique += ma.attrs.physique || 0;
       }
     });
+
+    // 战斗系数 = 1 + (根骨 / 1000)，保留1位小数
+    // 每100点根骨增加0.1系数
+    const attackCoefficient = Math.round((1 + totalPhysique / 1000) * 10) / 10;
+
+    // 基础战力
+    const basePower = totalAttack + totalDefense + totalDodge;
+
+    // 伤害 = 战力 × 系数
+    const damage = Math.floor(basePower * attackCoefficient);
 
     return {
       attack: totalAttack,
       defense: totalDefense,
       dodge: totalDodge,
       physique: totalPhysique,
-      total: totalAttack + totalDefense + totalDodge
+      coefficient: attackCoefficient,
+      damage: damage,
+      total: basePower  // 战力 = 攻击 + 防御 + 回避（不含系数）
     };
   }
 
   // 获取战力（兼容旧接口）
-  getCombatPower() {
-    return this.calculateCombatPower();
+  getCombatPower(totalPhysique = 0) {
+    return this.calculateCombatPower(totalPhysique);
   }
 
   // 获取战斗数据
@@ -215,7 +233,8 @@ export class PlayerManager {
   }
 
   // 更新战斗（每帧调用）
-  updateBattle(deltaTime) {
+  // totalPhysique: 来自所有已学会武学的根骨总和
+  updateBattle(deltaTime, totalPhysique = 0) {
     const battle = this.player.battle;
 
     // 只在战斗状态更新
@@ -229,9 +248,9 @@ export class PlayerManager {
     // 更新时间
     battle.timeLeft -= elapsed;
 
-    // 扣除BOSS血量
-    const combatPower = this.calculateCombatPower();
-    battle.bossHp -= combatPower.total * elapsed;
+    // 扣除BOSS血量（使用伤害）
+    const combatPower = this.calculateCombatPower(totalPhysique);
+    battle.bossHp -= combatPower.damage * elapsed;
 
     // 检查是否胜利
     if (battle.bossHp <= 0) {
@@ -255,6 +274,13 @@ export class PlayerManager {
     if (battle.timeLeft <= 0 && battle.state === 'fighting') {
       battle.timeLeft = 0;
       battle.state = 'lose';
+
+      // 发放10%奖励
+      const reward = getLevelReward(battle.level);
+      const partialReward = Math.floor(reward * 0.1);
+      if (partialReward > 0) {
+        this.addSilver(partialReward);
+      }
 
       // 延迟后重新开始当前关卡
       setTimeout(() => {

@@ -89,6 +89,9 @@ export class Game {
     // 生成初始装备和武学（如果是新玩家）
     this.tryGenerateStarterItems();
 
+    // 同步已装备的武学数据（确保引用正确的对象）
+    this.syncEquippedMartialArts();
+
     // 设置定期保存
     this.lastSaveTime = Date.now();
 
@@ -165,8 +168,21 @@ export class Game {
     }
 
     // 上报战力到排行榜
-    const combatPower = this.playerManager.getCombatPower();
+    const totalPhysique = this.calculateTotalPhysique();
+    const combatPower = this.playerManager.getCombatPower(totalPhysique);
     this.rankManager.reportScore(combatPower.total, player.name);
+  }
+
+  // 计算所有已学会武学的根骨总和
+  calculateTotalPhysique() {
+    const allMartialArts = this.martialArtsSystem.getMartialArts();
+    let totalPhysique = 0;
+    allMartialArts.forEach(ma => {
+      if (ma && ma.attrs) {
+        totalPhysique += ma.attrs.physique || 0;
+      }
+    });
+    return totalPhysique;
   }
 
   // 游戏更新
@@ -174,15 +190,16 @@ export class Game {
     // 更新动画
     this.uiManager.updateAnimation(deltaTime);
 
-    // 更新战斗
-    this.playerManager.updateBattle(deltaTime);
+    // 计算所有已学会武学的根骨总和
+    const totalPhysique = this.calculateTotalPhysique();
 
-    // 自动开始战斗：战力足够且当前空闲
-    const combatPower = this.playerManager.getCombatPower();
+    // 更新战斗（传入总根骨用于计算战斗系数）
+    this.playerManager.updateBattle(deltaTime, totalPhysique);
+
+    // 自动开始战斗：任何战力都可开始（当前空闲时）
     const battle = this.playerManager.getBattle();
-    const levelRequirement = this.playerManager.getLevelRequirement();
 
-    if (battle.state === 'idle' && combatPower.total >= levelRequirement) {
+    if (battle.state === 'idle') {
       this.playerManager.startBattle();
     }
 
@@ -201,7 +218,11 @@ export class Game {
     const martialArts = this.playerManager.getEquippedMartialArts();
     const inventory = this.equipmentSystem.getInventory();
     const martialArtsList = this.martialArtsSystem.getMartialArts();
-    const combatPower = this.playerManager.getCombatPower();
+
+    // 计算所有已学会武学的根骨总和
+    const totalPhysique = this.calculateTotalPhysique();
+    const combatPower = this.playerManager.getCombatPower(totalPhysique);
+
     const battle = this.playerManager.getBattle();
     const levelRequirement = this.playerManager.getLevelRequirement();
 
@@ -216,6 +237,7 @@ export class Game {
       inventorySize: this.equipmentSystem.getInventorySize(),
       maxInventorySize: this.equipmentSystem.getMaxInventorySize(),
       combatPower: combatPower,
+      coefficient: combatPower.coefficient,
       rankData: this.rankManager.getLocalRank(),
       battle: battle,
       levelRequirement: levelRequirement
@@ -231,7 +253,8 @@ export class Game {
     this.martialArtsSystem.saveMartialArts();
 
     // 上报战力
-    const combatPower = this.playerManager.getCombatPower();
+    const totalPhysique = this.calculateTotalPhysique();
+    const combatPower = this.playerManager.getCombatPower(totalPhysique);
     this.rankManager.reportScore(combatPower.total, this.playerManager.getName());
   }
 
@@ -286,6 +309,9 @@ export class Game {
     // 生成初始装备和武学
     this.tryGenerateStarterItems();
 
+    // 同步已装备的武学数据
+    this.syncEquippedMartialArts();
+
     // 关闭弹层
     const mainView = this.uiManager.views.main;
     if (mainView) {
@@ -313,6 +339,9 @@ export class Game {
 
   // 装备武学
   handleEquipMartialArt(martialArt) {
+    // 从martialArtsSystem获取最新武学数据
+    const latestMa = this.martialArtsSystem.getMartialArt(martialArt.id);
+
     // 先卸下该分类当前装备的武学
     const currentMa = this.playerManager.getEquippedMartialArts()[martialArt.category];
     if (currentMa) {
@@ -320,7 +349,9 @@ export class Game {
     }
 
     // 装备新的武学
-    this.playerManager.equipMartialArt(martialArt);
+    if (latestMa) {
+      this.playerManager.equipMartialArt(latestMa);
+    }
   }
 
   // 卸下武学
@@ -333,7 +364,24 @@ export class Game {
     const cost = this.martialArtsSystem.getUpgradeCost(martialArtId);
     if (this.playerManager.spendSilver(cost)) {
       this.martialArtsSystem.upgradeMartialArt(martialArtId);
+      // 同步更新已装备的武学数据
+      this.syncEquippedMartialArts();
     }
+  }
+
+  // 同步已装备的武学数据（确保使用最新数据）
+  syncEquippedMartialArts() {
+    const equipped = this.playerManager.getEquippedMartialArts();
+    Object.keys(equipped).forEach(category => {
+      const ma = equipped[category];
+      if (ma) {
+        // 从martialArtsSystem获取最新数据
+        const latestMa = this.martialArtsSystem.getMartialArt(ma.id);
+        if (latestMa) {
+          this.playerManager.equipMartialArt(latestMa);
+        }
+      }
+    });
   }
 
   // 暂停游戏（切后台时调用）
