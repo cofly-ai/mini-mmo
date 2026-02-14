@@ -259,6 +259,31 @@ export class BaseComponent {
     return (dx * dx + dy * dy) <= (avatarSize / 2) * (avatarSize / 2);
   }
 
+  // 检测底部导航按钮点击
+  detectBottomButtonClick(x, y) {
+    const btnY = this.height - 60;
+    const btnWidth = 60;
+    const gap = 10;
+    const totalWidth = btnWidth * 5 + gap * 4;
+    const startX = (this.width - totalWidth) / 2;
+
+    const buttons = [
+      { label: '武学', view: 'martialArts' },
+      { label: '坊市', view: 'market' },
+      { label: '江湖', view: 'main' },
+      { label: '产业', view: 'industry' },
+      { label: '行囊', view: 'inventory' }
+    ];
+
+    for (let i = 0; i < buttons.length; i++) {
+      const btnX = startX + i * (btnWidth + gap);
+      if (x >= btnX && x <= btnX + btnWidth && y >= btnY && y <= btnY + 40) {
+        return buttons[i].view;
+      }
+    }
+    return null;
+  }
+
   // 检测关闭按钮点击
   isCloseButtonClicked(x, y, panelHeight) {
     const { width } = this;

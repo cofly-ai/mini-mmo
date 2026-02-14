@@ -8,17 +8,10 @@ export class InventoryView extends BaseComponent {
     super(ctx, width, height);
   }
 
-  // 渲染背包界面
-  render(viewData) {
+  // 渲染背包界面内容
+  renderContent(viewData) {
     const { player, equipment, inventory, inventorySize, maxInventorySize, combatPower, coefficient, silverChange } = viewData;
     const { ctx, width, padding, colors, topSafeArea } = this;
-
-    // 背景
-    ctx.fillStyle = colors.bg;
-    ctx.fillRect(0, 0, width, this.height);
-
-    // 渲染统一顶部Banner
-    this.renderBanner(player, combatPower, coefficient, silverChange);
 
     // 内容区域从Banner下方开始
     const bannerHeight = 50;
@@ -68,34 +61,11 @@ export class InventoryView extends BaseComponent {
       ctx.font = '10px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.fillText(item.name.substring(0, 4), x + itemSize / 2, y + itemSize + 12);
     });
-
-    // 底部按钮
-    this.renderBottomButtons('inventory');
   }
 
   // 处理点击
   handleClick(x, y) {
-    const btnY = this.height - 60;
-    const btnWidth = 60;
-    const gap = 10;
-    const totalWidth = btnWidth * 5 + gap * 4;
-    const startX = (this.width - totalWidth) / 2;
-
-    // 底部按钮
-    if (x >= startX && x <= startX + btnWidth && y >= btnY && y <= btnY + 40) {
-      return { type: 'switchView', view: 'martialArts' };
-    }
-    if (x >= startX + btnWidth + gap && x <= startX + btnWidth * 2 + gap && y >= btnY && y <= btnY + 40) {
-      return { type: 'switchView', view: 'market' };
-    }
-    if (x >= startX + (btnWidth + gap) * 2 && x <= startX + btnWidth * 3 + gap * 2 && y >= btnY && y <= btnY + 40) {
-      return { type: 'switchView', view: 'main' };
-    }
-    if (x >= startX + (btnWidth + gap) * 3 && x <= startX + btnWidth * 4 + gap * 3 && y >= btnY && y <= btnY + 40) {
-      return { type: 'switchView', view: 'industry' };
-    }
-    if (x >= startX + (btnWidth + gap) * 4 && x <= startX + btnWidth * 5 + gap * 4 && y >= btnY && y <= btnY + 40) {
-      return { type: 'switchView', view: 'inventory' };
-    }
+    // 背包界面没有特定点击逻辑
+    return null;
   }
 }

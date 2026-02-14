@@ -333,11 +333,7 @@ export class Game {
         this.handleDeleteSave();
         break;
       case 'closePlayerDetail':
-        // 关闭人物详情弹层
-        const mainView = this.uiManager.views.main;
-        if (mainView) {
-          mainView.showPlayerDetail = false;
-        }
+        // 关闭人物详情弹层（已在UIManager中处理）
         break;
     }
   }

@@ -1,27 +1,17 @@
 // 主界面组件 - 战斗界面
 
 import { BaseComponent } from './base';
-import { formatNumber, QUALITY_COLORS } from '../utils';
+import { formatNumber } from '../utils';
 
 export class MainView extends BaseComponent {
   constructor(ctx, width, height) {
     super(ctx, width, height);
-
-    // 是否显示人物详情弹层
-    this.showPlayerDetail = false;
   }
 
-  // 渲染主界面（战斗界面）
-  render(viewData) {
-    const { player, combatPower, battle, levelRequirement, coefficient, equipment, martialArts, silverChange } = viewData;
+  // 渲染主界面内容（不包含banner和底部导航）
+  renderContent(viewData) {
+    const { player, combatPower, battle, levelRequirement, coefficient, silverChange } = viewData;
     const { ctx, width, padding, colors, topSafeArea } = this;
-
-    // 背景
-    ctx.fillStyle = colors.bg;
-    ctx.fillRect(0, 0, width, this.height);
-
-    // 渲染统一顶部Banner
-    this.renderBanner(player, combatPower, coefficient, silverChange);
 
     // 内容区域从Banner下方开始
     const bannerHeight = 50;
@@ -139,68 +129,11 @@ export class MainView extends BaseComponent {
       const reward = Math.floor((50 + battle.level * 50) * 0.1);
       ctx.fillText(`挑战失败，获得鼓励奖 +${formatNumber(reward)}银两`, width / 2, hintY);
     }
-
-    // 底部按钮
-    this.renderBottomButtons('main');
-
-    // 渲染人物详情弹层
-    if (this.showPlayerDetail) {
-      this.renderPlayerDetailModal(player, combatPower, equipment, martialArts);
-    }
   }
 
-  // 处理点击
+  // 处理点击（主界面没有特定的点击逻辑，公共逻辑在UIManager处理）
   handleClick(x, y) {
-    // 如果弹层显示中，先处理弹层按钮点击
-    if (this.showPlayerDetail) {
-      const panelHeight = 450;
-
-      // 关闭按钮
-      if (this.isCloseButtonClicked(x, y, panelHeight)) {
-        this.showPlayerDetail = false;
-        return;
-      }
-
-      // 删除存档按钮
-      if (this.isDeleteButtonClicked(x, y, panelHeight)) {
-        return { type: 'deleteSave' };
-      }
-
-      // 点击遮罩关闭
-      return { type: 'closePlayerDetail' };
-    }
-
-    // 检测头像点击
-    if (this.isAvatarClicked(x, y)) {
-      this.showPlayerDetail = true;
-      return;
-    }
-
-    const btnY = this.height - 60;
-    const btnWidth = 60;
-    const gap = 10;
-    const totalWidth = btnWidth * 5 + gap * 4;
-    const startX = (this.width - totalWidth) / 2;
-
-    // 武学按钮
-    if (x >= startX && x <= startX + btnWidth && y >= btnY && y <= btnY + 40) {
-      return { type: 'switchView', view: 'martialArts' };
-    }
-    // 坊市按钮
-    if (x >= startX + btnWidth + gap && x <= startX + btnWidth * 2 + gap && y >= btnY && y <= btnY + 40) {
-      return { type: 'switchView', view: 'market' };
-    }
-    // 江湖按钮
-    if (x >= startX + (btnWidth + gap) * 2 && x <= startX + btnWidth * 3 + gap * 2 && y >= btnY && y <= btnY + 40) {
-      return { type: 'switchView', view: 'main' };
-    }
-    // 产业按钮
-    if (x >= startX + (btnWidth + gap) * 3 && x <= startX + btnWidth * 4 + gap * 3 && y >= btnY && y <= btnY + 40) {
-      return { type: 'switchView', view: 'industry' };
-    }
-    // 行囊按钮
-    if (x >= startX + (btnWidth + gap) * 4 && x <= startX + btnWidth * 5 + gap * 4 && y >= btnY && y <= btnY + 40) {
-      return { type: 'switchView', view: 'inventory' };
-    }
+    // 主界面的点击已被UIManager统一处理
+    return null;
   }
 }

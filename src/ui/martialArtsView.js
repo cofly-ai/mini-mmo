@@ -28,20 +28,13 @@ export class MartialArtsView extends BaseComponent {
     this.selectedMartialArt = null;
   }
 
-  // 渲染武学界面
-  render(viewData) {
+  // 渲染武学界面内容
+  renderContent(viewData) {
     // 保存viewData供点击处理使用
     this.lastViewData = viewData;
 
     const { player, martialArts, martialArtsList, combatPower, coefficient, silverChange } = viewData;
     const { ctx, width, padding, colors, topSafeArea } = this;
-
-    // 背景
-    ctx.fillStyle = colors.bg;
-    ctx.fillRect(0, 0, width, this.height);
-
-    // 渲染统一顶部Banner
-    this.renderBanner(player, combatPower, coefficient, silverChange);
 
     // 内容区域从Banner下方开始
     const bannerHeight = 50;
@@ -254,9 +247,6 @@ export class MartialArtsView extends BaseComponent {
       ctx.textAlign = 'center';
       ctx.fillText('选择一个武学查看详情', detailPanelX + detailPanelWidth / 2, detailPanelY + 50);
     }
-
-    // 底部按钮
-    this.renderBottomButtons('martialArts');
   }
 
   // 处理点击
@@ -343,29 +333,6 @@ export class MartialArtsView extends BaseComponent {
       } else {
         return { type: 'equipMartialArt', martialArt: this.selectedMartialArt };
       }
-    }
-
-    // 底部按钮
-    const btnYBottom = this.height - 60;
-    const btnWidthBottom = 60;
-    const gapBottom = 10;
-    const totalWidthBottom = btnWidthBottom * 5 + gapBottom * 4;
-    const startXBottom = (this.width - totalWidthBottom) / 2;
-
-    if (x >= startXBottom && x <= startXBottom + btnWidthBottom && y >= btnYBottom && y <= btnYBottom + 40) {
-      return { type: 'switchView', view: 'martialArts' };
-    }
-    if (x >= startXBottom + btnWidthBottom + gapBottom && x <= startXBottom + btnWidthBottom * 2 + gapBottom && y >= btnYBottom && y <= btnYBottom + 40) {
-      return { type: 'switchView', view: 'market' };
-    }
-    if (x >= startXBottom + (btnWidthBottom + gapBottom) * 2 && x <= startXBottom + btnWidthBottom * 3 + gapBottom * 2 && y >= btnYBottom && y <= btnYBottom + 40) {
-      return { type: 'switchView', view: 'main' };
-    }
-    if (x >= startXBottom + (btnWidthBottom + gapBottom) * 3 && x <= startXBottom + btnWidthBottom * 4 + gapBottom * 3 && y >= btnYBottom && y <= btnYBottom + 40) {
-      return { type: 'switchView', view: 'industry' };
-    }
-    if (x >= startXBottom + (btnWidthBottom + gapBottom) * 4 && x <= startXBottom + btnWidthBottom * 5 + gapBottom * 4 && y >= btnYBottom && y <= btnYBottom + 40) {
-      return { type: 'switchView', view: 'inventory' };
     }
   }
 }

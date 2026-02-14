@@ -30,8 +30,8 @@ export class IndustryView extends BaseComponent {
     return Math.floor(10 * Math.pow(2, exponent));
   }
 
-  // 渲染产业界面
-  render(viewData) {
+  // 渲染产业界面内容
+  renderContent(viewData) {
     const { player, industries, industryItems, combatPower, coefficient, silverChange } = viewData;
     const { ctx, width, padding, colors, topSafeArea } = this;
 
@@ -40,13 +40,6 @@ export class IndustryView extends BaseComponent {
 
     // 重置升级按钮数组
     this.upgradeButtons = [];
-
-    // 背景
-    ctx.fillStyle = colors.bg;
-    ctx.fillRect(0, 0, width, this.height);
-
-    // 渲染统一顶部Banner
-    this.renderBanner(player, combatPower, coefficient, silverChange);
 
     // 内容区域从Banner下方开始
     const bannerHeight = 50;
@@ -155,9 +148,6 @@ export class IndustryView extends BaseComponent {
       if (!this.upgradeButtons) this.upgradeButtons = [];
       this.upgradeButtons.push({ x: btnX, y: btnY, width: btnWidth, height: btnHeight, type: ind.key });
     });
-
-    // 底部按钮
-    this.renderBottomButtons('industry');
 
     // 渲染升级弹窗
     if (this.showUpgradeModal && this.lastViewData) {
@@ -285,30 +275,6 @@ export class IndustryView extends BaseComponent {
       // 点击遮罩关闭
       this.showUpgradeModal = false;
       return;
-    }
-
-    // 底部按钮
-    const btnYBottom = this.height - 60;
-    const btnWidthBottom = 60;
-    const gapBottom = 10;
-    const totalWidthBottom = btnWidthBottom * 5 + gapBottom * 4;
-    const startXBottom = (this.width - totalWidthBottom) / 2;
-
-    // 5个按钮: 武学, 坊市, 江湖, 产业, 行囊
-    if (x >= startXBottom && x <= startXBottom + btnWidthBottom && y >= btnYBottom && y <= btnYBottom + 40) {
-      return { type: 'switchView', view: 'martialArts' };
-    }
-    if (x >= startXBottom + btnWidthBottom + gapBottom && x <= startXBottom + btnWidthBottom * 2 + gapBottom && y >= btnYBottom && y <= btnYBottom + 40) {
-      return { type: 'switchView', view: 'market' };
-    }
-    if (x >= startXBottom + (btnWidthBottom + gapBottom) * 2 && x <= startXBottom + btnWidthBottom * 3 + gapBottom * 2 && y >= btnYBottom && y <= btnYBottom + 40) {
-      return { type: 'switchView', view: 'main' };
-    }
-    if (x >= startXBottom + (btnWidthBottom + gapBottom) * 3 && x <= startXBottom + btnWidthBottom * 4 + gapBottom * 3 && y >= btnYBottom && y <= btnYBottom + 40) {
-      return { type: 'switchView', view: 'industry' };
-    }
-    if (x >= startXBottom + (btnWidthBottom + gapBottom) * 4 && x <= startXBottom + btnWidthBottom * 5 + gapBottom * 4 && y >= btnYBottom && y <= btnYBottom + 40) {
-      return { type: 'switchView', view: 'inventory' };
     }
 
     // 升级按钮点击 - 打开弹窗
