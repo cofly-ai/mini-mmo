@@ -66,6 +66,9 @@ export class Game {
 
     // 银两动画状态
     this.silverChange = { amount: 0, time: 0 };
+
+    // 战力变化动画状态
+    this.combatPowerChange = { amount: 0, time: 0 };
   }
 
   // 初始化游戏
@@ -198,9 +201,23 @@ export class Game {
     return totalPhysique;
   }
 
-  // 触发银两增加动画
+  // 触发银两变化动画
   triggerSilverAnimation(amount) {
     this.silverChange = { amount, time: Date.now() };
+  }
+
+  // 触发战力变化动画
+  triggerCombatPowerAnimation(amount) {
+    this.combatPowerChange = { amount, time: Date.now() };
+  }
+
+  // 计算并触发战力变化（传入旧战力，返回新战力）
+  calculateCombatPowerChange(oldCombatPower, newCombatPower) {
+    const diff = newCombatPower.total - oldCombatPower.total;
+    if (diff !== 0) {
+      this.triggerCombatPowerAnimation(diff);
+    }
+    return newCombatPower;
   }
 
   // 游戏更新
@@ -275,7 +292,8 @@ export class Game {
       rankData: this.rankManager.getLocalRank(),
       battle: battle,
       levelRequirement: levelRequirement,
-      silverChange: this.silverChange
+      silverChange: this.silverChange,
+      combatPowerChange: this.combatPowerChange
     };
 
     this.uiManager.render(viewData);
@@ -362,8 +380,15 @@ export class Game {
 
   // 装备物品
   handleEquipItem(item) {
+    // 获取装备前的战力
+    const oldCombatPower = this.playerManager.getCombatPower(this.calculateTotalPhysique());
+
     this.playerManager.equip(item);
     this.equipmentSystem.removeItem(item.id);
+
+    // 获取装备后的战力并触发动画
+    const newCombatPower = this.playerManager.getCombatPower(this.calculateTotalPhysique());
+    this.calculateCombatPowerChange(oldCombatPower, newCombatPower);
   }
 
   // 卸下装备
@@ -371,13 +396,23 @@ export class Game {
     const equipment = this.playerManager.getEquipment();
     const item = equipment[slot];
     if (item) {
+      // 获取卸下前的战力
+      const oldCombatPower = this.playerManager.getCombatPower(this.calculateTotalPhysique());
+
       this.playerManager.unequip(slot);
       this.equipmentSystem.addItem(item);
+
+      // 获取卸下后的战力并触发动画
+      const newCombatPower = this.playerManager.getCombatPower(this.calculateTotalPhysique());
+      this.calculateCombatPowerChange(oldCombatPower, newCombatPower);
     }
   }
 
   // 装备武学
   handleEquipMartialArt(martialArt) {
+    // 获取装备前的战力
+    const oldCombatPower = this.playerManager.getCombatPower(this.calculateTotalPhysique());
+
     // 从martialArtsSystem获取最新武学数据
     const latestMa = this.martialArtsSystem.getMartialArt(martialArt.id);
 
@@ -391,21 +426,39 @@ export class Game {
     if (latestMa) {
       this.playerManager.equipMartialArt(latestMa);
     }
+
+    // 获取装备后的战力并触发动画
+    const newCombatPower = this.playerManager.getCombatPower(this.calculateTotalPhysique());
+    this.calculateCombatPowerChange(oldCombatPower, newCombatPower);
   }
 
   // 卸下武学
   handleUnequipMartialArt(category) {
+    // 获取卸下前的战力
+    const oldCombatPower = this.playerManager.getCombatPower(this.calculateTotalPhysique());
+
     this.playerManager.unequipMartialArt(category);
+
+    // 获取卸下后的战力并触发动画
+    const newCombatPower = this.playerManager.getCombatPower(this.calculateTotalPhysique());
+    this.calculateCombatPowerChange(oldCombatPower, newCombatPower);
   }
 
   // 升级武学
   handleUpgradeMartialArt(martialArtId) {
+    // 获取升级前的战力
+    const oldCombatPower = this.playerManager.getCombatPower(this.calculateTotalPhysique());
+
     const cost = this.martialArtsSystem.getUpgradeCost(martialArtId);
     if (this.playerManager.spendSilver(cost)) {
       this.martialArtsSystem.upgradeMartialArt(martialArtId);
       // 同步更新已装备的武学数据
       this.syncEquippedMartialArts();
     }
+
+    // 获取升级后的战力并触发动画
+    const newCombatPower = this.playerManager.getCombatPower(this.calculateTotalPhysique());
+    this.calculateCombatPowerChange(oldCombatPower, newCombatPower);
   }
 
   // 升级产业

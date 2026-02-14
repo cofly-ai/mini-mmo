@@ -33,7 +33,7 @@ export class BaseComponent {
   }
 
   // 渲染统一顶部Banner
-  renderBanner(player, combatPower, coefficient = 1, silverChange = null) {
+  renderBanner(player, combatPower, coefficient = 1, silverChange = null, combatPowerChange = null) {
     const { ctx, width, padding, colors, topSafeArea, avatarSize } = this;
 
     // 顶部安全区域留空（避开刘海屏）
@@ -76,6 +76,25 @@ export class BaseComponent {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText(`战力: ${formatNumber(combatPower.total)}`, statsX, centerY - 12);
+
+    // 战力变化动画（显示在战力数值旁边）
+    if (combatPowerChange && combatPowerChange.amount !== 0) {
+      const elapsed = Date.now() - combatPowerChange.time;
+      if (elapsed < 1500) {
+        // 动画持续1.5秒
+        const alpha = 1 - elapsed / 1500;
+        // 增加时向上飘动，减少时向下飘动
+        const offsetY = combatPowerChange.amount > 0 ? -elapsed / 15 : elapsed / 15;
+
+        ctx.globalAlpha = alpha;
+        // 绿色显示增加，红色显示减少
+        ctx.fillStyle = combatPowerChange.amount > 0 ? colors.green : '#e94560';
+        ctx.font = 'bold 12px PingFang SC, Microsoft YaHei, sans-serif';
+        const prefix = combatPowerChange.amount > 0 ? '+' : '';
+        ctx.fillText(`${prefix}${formatNumber(combatPowerChange.amount)}`, statsX + 70, centerY - 12 + offsetY);
+        ctx.globalAlpha = 1;
+      }
+    }
 
     // 第二行：系数（粉红色）
     ctx.fillStyle = colors.pink;

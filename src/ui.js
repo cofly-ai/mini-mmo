@@ -109,14 +109,14 @@ export class UIManager extends BaseComponent {
 
   // 渲染
   render(viewData) {
-    const { player, combatPower, coefficient, silverChange, equipment, martialArts } = viewData;
+    const { player, combatPower, coefficient, silverChange, combatPowerChange, equipment, martialArts } = viewData;
 
     // 1. 渲染背景
     this.ctx.fillStyle = this.colors.bg;
     this.ctx.fillRect(0, 0, this.width, this.height);
 
     // 2. 渲染统一顶部Banner
-    this.renderBanner(player, combatPower, coefficient, silverChange);
+    this.renderBanner(player, combatPower, coefficient, silverChange, combatPowerChange);
 
     // 3. 渲染当前视图内容（只渲染内容区域，不渲染banner和底部）
     const view = this.views[this.currentView];
