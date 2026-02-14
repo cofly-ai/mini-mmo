@@ -75,6 +75,46 @@ export const CATEGORY_NAMES = {
   lightness: '轻功'
 };
 
+// 产业类型
+export const INDUSTRY_TYPES = {
+  inn: { name: '客栈' },
+  restaurant: { name: '酒楼' },
+  pawnshop: { name: '当铺' },
+  musicHall: { name: '乐坊' }
+};
+
+// 产业升级道具（按品质）
+export const INDUSTRY_ITEMS = {
+  inn: {
+    novice: '木材',
+    refined: '砖瓦',
+    epic: '桌椅',
+    legendary: '客房',
+    divine: '招牌'
+  },
+  restaurant: {
+    novice: '食材',
+    refined: '调料',
+    epic: '餐具',
+    legendary: '佳酿',
+    divine: '玉液'
+  },
+  pawnshop: {
+    novice: '抵押',
+    refined: '珠宝',
+    epic: '古玩',
+    legendary: '契约',
+    divine: '天机'
+  },
+  musicHall: {
+    novice: '乐器',
+    refined: '舞谱',
+    epic: '舞衣',
+    legendary: '脂粉',
+    divine: '花灯'
+  }
+};
+
 // 品质属性倍数
 const QUALITY_MULTIPLIERS = {
   novice: 1,

@@ -3,6 +3,7 @@
 import { PlayerManager } from './player';
 import { EquipmentSystem } from './equipment';
 import { MartialArtsSystem } from './martialArts';
+import { IndustrySystem } from './industry';
 import { UIManager } from './ui';
 import { RankManager } from './rank';
 
@@ -49,6 +50,7 @@ export class Game {
     this.playerManager = null;
     this.equipmentSystem = null;
     this.martialArtsSystem = null;
+    this.industrySystem = null;
     this.uiManager = null;
     this.rankManager = null;
 
@@ -60,6 +62,7 @@ export class Game {
     // 游戏状态
     this.lastSaveTime = 0;
     this.saveInterval = 10000; // 10秒保存一次
+    this.lastIncomeTime = 0; // 上次收入时间
 
     // 银两动画状态
     this.silverChange = { amount: 0, time: 0 };
@@ -85,6 +88,7 @@ export class Game {
     this.playerManager = new PlayerManager();
     this.equipmentSystem = new EquipmentSystem();
     this.martialArtsSystem = new MartialArtsSystem();
+    this.industrySystem = new IndustrySystem();
     this.rankManager = new RankManager();
     this.uiManager = new UIManager(this.ctx, this.width, this.height);
     this.uiManager.onInteraction = (action) => this.handleInteraction(action);
@@ -95,8 +99,9 @@ export class Game {
     // 同步已装备的武学数据（确保引用正确的对象）
     this.syncEquippedMartialArts();
 
-    // 设置定期保存
+    // 设置定期保存和收入
     this.lastSaveTime = Date.now();
+    this.lastIncomeTime = Date.now();
 
     // 启动游戏循环
     this.start();
@@ -228,6 +233,16 @@ export class Game {
       this.playerManager.startBattle();
     }
 
+    // 产业被动收入（每秒）
+    const now = Date.now();
+    if (now - this.lastIncomeTime >= 1000) {
+      const income = this.industrySystem.getTotalIncome();
+      if (income > 0) {
+        this.playerManager.addSilver(income);
+      }
+      this.lastIncomeTime = now;
+    }
+
     // 自动保存
     const now = Date.now();
     if (now - this.lastSaveTime > this.saveInterval) {
@@ -263,6 +278,8 @@ export class Game {
       maxInventorySize: this.equipmentSystem.getMaxInventorySize(),
       combatPower: combatPower,
       coefficient: combatPower.coefficient,
+      industries: this.industrySystem.getIndustries(),
+      industryItems: this.equipmentSystem.getIndustryItems(),
       rankData: this.rankManager.getLocalRank(),
       battle: battle,
       levelRequirement: levelRequirement,
@@ -276,7 +293,9 @@ export class Game {
   saveGame() {
     this.playerManager.savePlayer();
     this.equipmentSystem.saveInventory();
+    this.equipmentSystem.saveIndustryItems();
     this.martialArtsSystem.saveMartialArts();
+    this.industrySystem.saveIndustries();
 
     // 上报战力
     const totalPhysique = this.calculateTotalPhysique();
@@ -307,6 +326,9 @@ export class Game {
       case 'upgradeMartialArt':
         this.handleUpgradeMartialArt(action.martialArtId);
         break;
+      case 'upgradeIndustry':
+        this.handleUpgradeIndustry(action.industryType);
+        break;
       case 'deleteSave':
         this.handleDeleteSave();
         break;
@@ -326,11 +348,14 @@ export class Game {
     tt.setStorageSync('wuxia_player_data', '');
     tt.setStorageSync('wuxia_inventory_data', '');
     tt.setStorageSync('wuxia_martial_arts_data', '');
+    tt.setStorageSync('wuxia_industry_data', '');
+    tt.setStorageSync('wuxia_industry_items_data', '');
 
     // 重新初始化玩家数据
     this.playerManager = new PlayerManager();
     this.equipmentSystem = new EquipmentSystem();
     this.martialArtsSystem = new MartialArtsSystem();
+    this.industrySystem = new IndustrySystem();
 
     // 生成初始装备和武学
     this.tryGenerateStarterItems();
@@ -392,6 +417,15 @@ export class Game {
       this.martialArtsSystem.upgradeMartialArt(martialArtId);
       // 同步更新已装备的武学数据
       this.syncEquippedMartialArts();
+    }
+  }
+
+  // 升级产业
+  handleUpgradeIndustry(industryType) {
+    const industryItems = this.equipmentSystem.getIndustryItems();
+    const success = this.industrySystem.upgradeIndustry(industryType, industryItems);
+    if (success) {
+      this.equipmentSystem.saveIndustryItems();
     }
   }
 

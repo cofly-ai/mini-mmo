@@ -76,9 +76,9 @@ export class InventoryView extends BaseComponent {
   // 处理点击
   handleClick(x, y) {
     const btnY = this.height - 60;
-    const btnWidth = 70;
+    const btnWidth = 60;
     const gap = 10;
-    const totalWidth = btnWidth * 4 + gap * 3;
+    const totalWidth = btnWidth * 5 + gap * 4;
     const startX = (this.width - totalWidth) / 2;
 
     // 底部按钮
@@ -92,6 +92,9 @@ export class InventoryView extends BaseComponent {
       return { type: 'switchView', view: 'main' };
     }
     if (x >= startX + (btnWidth + gap) * 3 && x <= startX + btnWidth * 4 + gap * 3 && y >= btnY && y <= btnY + 40) {
+      return { type: 'switchView', view: 'industry' };
+    }
+    if (x >= startX + (btnWidth + gap) * 4 && x <= startX + btnWidth * 5 + gap * 4 && y >= btnY && y <= btnY + 40) {
       return { type: 'switchView', view: 'inventory' };
     }
   }

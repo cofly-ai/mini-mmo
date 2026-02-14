@@ -347,9 +347,9 @@ export class MartialArtsView extends BaseComponent {
 
     // 底部按钮
     const btnYBottom = this.height - 60;
-    const btnWidthBottom = 70;
+    const btnWidthBottom = 60;
     const gapBottom = 10;
-    const totalWidthBottom = btnWidthBottom * 4 + gapBottom * 3;
+    const totalWidthBottom = btnWidthBottom * 5 + gapBottom * 4;
     const startXBottom = (this.width - totalWidthBottom) / 2;
 
     if (x >= startXBottom && x <= startXBottom + btnWidthBottom && y >= btnYBottom && y <= btnYBottom + 40) {
@@ -362,6 +362,9 @@ export class MartialArtsView extends BaseComponent {
       return { type: 'switchView', view: 'main' };
     }
     if (x >= startXBottom + (btnWidthBottom + gapBottom) * 3 && x <= startXBottom + btnWidthBottom * 4 + gapBottom * 3 && y >= btnYBottom && y <= btnYBottom + 40) {
+      return { type: 'switchView', view: 'industry' };
+    }
+    if (x >= startXBottom + (btnWidthBottom + gapBottom) * 4 && x <= startXBottom + btnWidthBottom * 5 + gapBottom * 4 && y >= btnYBottom && y <= btnYBottom + 40) {
       return { type: 'switchView', view: 'inventory' };
     }
   }

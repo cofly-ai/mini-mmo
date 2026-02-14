@@ -3,6 +3,7 @@
 import { generateEquipment, QUALITY_COLORS, QUALITY_NAMES, loadData, saveData } from './utils';
 
 const INVENTORY_KEY = 'wuxia_inventory_data';
+const INDUSTRY_ITEMS_KEY = 'wuxia_industry_items_data';
 
 // 装备槽位配置
 export const EQUIP_SLOTS = {
@@ -19,12 +20,42 @@ const MAX_INVENTORY_SIZE = 50;
 export class EquipmentSystem {
   constructor() {
     this.inventory = this.loadInventory();
+    this.industryItems = this.loadIndustryItems();
   }
 
   // 加载背包数据
   loadInventory() {
     const saved = loadData(INVENTORY_KEY);
     return saved || [];
+  }
+
+  // 加载产业道具数据
+  loadIndustryItems() {
+    const saved = loadData(INDUSTRY_ITEMS_KEY);
+    return saved || {};
+  }
+
+  // 保存产业道具数据
+  saveIndustryItems() {
+    saveData(INDUSTRY_ITEMS_KEY, this.industryItems);
+  }
+
+  // 获取产业道具数量
+  getIndustryItemCount(type, quality) {
+    const key = `${type}_${quality}`;
+    return this.industryItems[key] || 0;
+  }
+
+  // 增加产业道具
+  addIndustryItem(type, quality, count = 1) {
+    const key = `${type}_${quality}`;
+    this.industryItems[key] = (this.industryItems[key] || 0) + count;
+    this.saveIndustryItems();
+  }
+
+  // 获取所有产业道具
+  getIndustryItems() {
+    return this.industryItems;
   }
 
   // 保存背包数据

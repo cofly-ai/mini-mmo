@@ -310,15 +310,16 @@ export class BaseComponent {
   renderBottomButtons(currentView) {
     const { ctx, width, height, padding, colors } = this;
     const btnY = height - 60;
-    const btnWidth = 70;
+    const btnWidth = 60;
     const gap = 10;
-    const totalWidth = btnWidth * 4 + gap * 3;
+    const totalWidth = btnWidth * 5 + gap * 4;
     const startX = (width - totalWidth) / 2;
 
     const buttons = [
       { label: '武学', view: 'martialArts' },
       { label: '坊市', view: 'market' },
       { label: '江湖', view: 'main' },
+      { label: '产业', view: 'industry' },
       { label: '行囊', view: 'inventory' }
     ];
 
@@ -331,7 +332,7 @@ export class BaseComponent {
       ctx.fill();
 
       ctx.fillStyle = colors.text;
-      ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
+      ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(btn.label, x + btnWidth / 2, btnY + 20);

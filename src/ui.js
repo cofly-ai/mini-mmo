@@ -5,6 +5,7 @@ import { MainView } from './ui/mainView';
 import { MartialArtsView } from './ui/martialArtsView';
 import { MarketView } from './ui/marketView';
 import { InventoryView } from './ui/inventoryView';
+import { IndustryView } from './ui/industryView';
 
 export class UIManager {
   constructor(ctx, canvasWidth, canvasHeight) {
@@ -13,7 +14,7 @@ export class UIManager {
     this.height = canvasHeight;
 
     // 界面状态
-    this.currentView = 'main'; // main, martialArts, market, inventory
+    this.currentView = 'main'; // main, martialArts, market, industry, inventory
     this.lastClickTime = 0;
 
     // 创建各个视图组件
@@ -21,6 +22,7 @@ export class UIManager {
       main: new MainView(ctx, canvasWidth, canvasHeight),
       martialArts: new MartialArtsView(ctx, canvasWidth, canvasHeight),
       market: new MarketView(ctx, canvasWidth, canvasHeight),
+      industry: new IndustryView(ctx, canvasWidth, canvasHeight),
       inventory: new InventoryView(ctx, canvasWidth, canvasHeight)
     };
 

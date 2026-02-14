@@ -177,9 +177,9 @@ export class MainView extends BaseComponent {
     }
 
     const btnY = this.height - 60;
-    const btnWidth = 70;
+    const btnWidth = 60;
     const gap = 10;
-    const totalWidth = btnWidth * 4 + gap * 3;
+    const totalWidth = btnWidth * 5 + gap * 4;
     const startX = (this.width - totalWidth) / 2;
 
     // 武学按钮
@@ -194,8 +194,12 @@ export class MainView extends BaseComponent {
     if (x >= startX + (btnWidth + gap) * 2 && x <= startX + btnWidth * 3 + gap * 2 && y >= btnY && y <= btnY + 40) {
       return { type: 'switchView', view: 'main' };
     }
-    // 行囊按钮
+    // 产业按钮
     if (x >= startX + (btnWidth + gap) * 3 && x <= startX + btnWidth * 4 + gap * 3 && y >= btnY && y <= btnY + 40) {
+      return { type: 'switchView', view: 'industry' };
+    }
+    // 行囊按钮
+    if (x >= startX + (btnWidth + gap) * 4 && x <= startX + btnWidth * 5 + gap * 4 && y >= btnY && y <= btnY + 40) {
       return { type: 'switchView', view: 'inventory' };
     }
   }
