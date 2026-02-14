@@ -146,10 +146,10 @@ export class MainView extends BaseComponent {
 
     // 计算装备卡片区域高度（只占用3行）
     const slotSize = 36;
-    const slotGap = 5;
+    const slotGap = 10;
     const rowGap = 7;
     const cardPadding = 12;
-    const cardHeight = cardPadding * 2 + slotSize * 3 + rowGap * 2;
+    const cardHeight = cardPadding * 2 + slotSize * 3 + rowGap * 4;
 
     // 装备展示面板背景
     ctx.fillStyle = colors.panel;
@@ -160,11 +160,14 @@ export class MainView extends BaseComponent {
     ctx.fillStyle = colors.text;
     ctx.font = 'bold 12px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('装备属性', padding + 12, equipPanelY + 15);
+    ctx.fillText('装备属性', padding + 15, equipPanelY + 20);
 
-    // 装备卡片区域 - 居中放置
-    const cardStartX = padding + 15;
-    const cardStartY = equipPanelY + 28;
+    // 装备卡片区域 - 左侧放置
+    const cardStartX = padding + 35;
+    const cardStartY = equipPanelY + 48;
+
+    // 计算装备卡片区域的总宽度（4个防具槽位是最宽的）
+    const cardWidth = 4 * slotSize + 3 * slotGap;  // 159px
 
     // 第一行：武器（3个槽位）
     const weaponSlots = ['weapon', 'fist', 'hidden'];
@@ -190,31 +193,33 @@ export class MainView extends BaseComponent {
       this.drawEquipSlot(ctx, x, row3Y, slotSize, equipment[slotKey], slotKey);
     });
 
-    // 右边：属性数值展示 - 靠近装备卡片，与装备行对齐
-    // 防具行最宽：4 * 36 + 3 * 5 = 144 + 15 = 159
-    const rightPanelX = cardStartX + 162;  // 紧挨着装备卡片
-
-    // 装备提供的属性 - 与三行装备对应
+    // 装备提供的属性 - 放在装备卡片右侧，竖排显示
     const equipAttack = combatPower.attack || 0;
     const equipDefense = combatPower.defense || 0;
     const equipDodge = combatPower.dodge || 0;
 
-    // 计算属性文字的垂直位置，使其与装备行中心对齐
-    const attrSpacing = slotSize + rowGap;  // 与装备行间距一致
+    // 右侧属性区域位置（装备卡片右侧）
+    const rightPanelX = cardStartX + cardWidth + 40;
 
-    // 第一行位置（武器）
+    // 使用与装备槽位相同的垂直居中对齐方式
+    ctx.textBaseline = 'middle';
+
+    // 攻击 - 红色，在第一行位置
     ctx.fillStyle = '#e94560';
     ctx.font = '11px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(`攻击 ${equipAttack}`, rightPanelX, row1Y + slotSize / 2 + 4);
+    ctx.fillText(`攻击 +${equipAttack}`, rightPanelX, row1Y);
 
-    // 第二行位置（防具）- 与第一行的间距等于装备行间距
+    // 防御 - 蓝色，在第二行位置
     ctx.fillStyle = '#3b9dfe';
-    ctx.fillText(`防御 ${equipDefense}`, rightPanelX, row1Y + slotSize / 2 + 4 + attrSpacing);
+    ctx.fillText(`防御 +${equipDefense}`, rightPanelX, row2Y);
 
-    // 第三行位置（饰品）- 与第二行的间距等于装备行间距
+    // 回避 - 绿色，在第三行位置
     ctx.fillStyle = '#5fb344';
-    ctx.fillText(`回避 ${equipDodge}`, rightPanelX, row1Y + slotSize / 2 + 4 + attrSpacing * 2);
+    ctx.fillText(`回避 +${equipDodge}`, rightPanelX, row3Y);
+
+    // 恢复默认
+    ctx.textBaseline = 'alphabetic';
   }
 
   // 绘制单个装备槽位
