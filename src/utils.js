@@ -31,7 +31,8 @@ export const EQUIP_SLOTS = {
   feet: { name: '脚部', icon: '👢' },
   // 饰品
   necklace: { name: '项链', icon: '📿' },
-  ring: { name: '戒指', icon: '💍' }
+  ring1: { name: '戒指1', icon: '💍' },
+  ring2: { name: '戒指2', icon: '💍' }
 };
 
 // 武学分类配置

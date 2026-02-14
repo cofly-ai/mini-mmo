@@ -231,7 +231,8 @@ export class BaseComponent {
       { key: 'legs', name: '下身', icon: '👖' },
       { key: 'feet', name: '脚部', icon: '👢' },
       { key: 'necklace', name: '项链', icon: '📿' },
-      { key: 'ring', name: '戒指', icon: '💍' }
+      { key: 'ring1', name: '戒指1', icon: '💍' },
+      { key: 'ring2', name: '戒指2', icon: '💍' }
     ];
 
     ctx.fillStyle = colors.textSecondary;

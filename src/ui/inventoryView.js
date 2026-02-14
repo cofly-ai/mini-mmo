@@ -38,7 +38,7 @@ export class InventoryView extends BaseComponent {
     this.slotCategories = {
       weapon: ['weapon', 'fist', 'hidden'],
       armor: ['head', 'chest', 'legs', 'feet'],
-      accessory: ['necklace', 'ring']
+      accessory: ['necklace', 'ring1', 'ring2']
     };
 
     // 列表项点击区域

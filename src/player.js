@@ -21,7 +21,8 @@ function createDefaultPlayer() {
       feet: null,            // 脚部
       // 饰品
       necklace: null,        // 项链
-      ring: null             // 戒指
+      ring1: null,          // 戒指1
+      ring2: null            // 戒指2
     },
     equippedMartialArts: {
       weapon: null,          // 兵器武学

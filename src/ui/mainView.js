@@ -1,7 +1,7 @@
 // 主界面组件 - 战斗界面
 
 import { BaseComponent } from './base';
-import { formatNumber } from '../utils';
+import { formatNumber, QUALITY_COLORS, EQUIP_SLOTS } from '../utils';
 
 export class MainView extends BaseComponent {
   constructor(ctx, width, height) {
@@ -129,6 +129,124 @@ export class MainView extends BaseComponent {
       const reward = Math.floor((50 + battle.level * 50) * 0.1);
       ctx.fillText(`挑战失败，获得鼓励奖 +${formatNumber(reward)}银两`, width / 2, hintY);
     }
+
+    // 装备展示区域 - 人物身体形状
+    this.renderEquipmentDisplay(viewData);
+  }
+
+  // 渲染装备展示区域
+  renderEquipmentDisplay(viewData) {
+    const { equipment, combatPower } = viewData;
+    const { ctx, width, padding, colors, topSafeArea } = this;
+
+    const bannerHeight = 50;
+    const contentStartY = topSafeArea + bannerHeight;
+    const battlePanelHeight = 200;
+    const equipPanelY = contentStartY + battlePanelHeight + 15;
+
+    // 计算装备卡片区域高度（只占用3行）
+    const slotSize = 36;
+    const slotGap = 5;
+    const rowGap = 7;
+    const cardPadding = 12;
+    const cardHeight = cardPadding * 2 + slotSize * 3 + rowGap * 2;
+
+    // 装备展示面板背景
+    ctx.fillStyle = colors.panel;
+    this.drawRoundedRect(padding, equipPanelY, width - padding * 2, cardHeight, 10);
+    ctx.fill();
+
+    // 标题
+    ctx.fillStyle = colors.text;
+    ctx.font = 'bold 12px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('装备属性', padding + 12, equipPanelY + 15);
+
+    // 装备卡片区域 - 居中放置
+    const cardStartX = padding + 15;
+    const cardStartY = equipPanelY + 28;
+
+    // 第一行：武器（3个槽位）
+    const weaponSlots = ['weapon', 'fist', 'hidden'];
+    const row1Y = cardStartY;
+    weaponSlots.forEach((slotKey, index) => {
+      const x = cardStartX + index * (slotSize + slotGap);
+      this.drawEquipSlot(ctx, x, row1Y, slotSize, equipment[slotKey], slotKey);
+    });
+
+    // 第二行：防具（4个槽位）
+    const armorSlots = ['head', 'chest', 'legs', 'feet'];
+    const row2Y = cardStartY + slotSize + rowGap;
+    armorSlots.forEach((slotKey, index) => {
+      const x = cardStartX + index * (slotSize + slotGap);
+      this.drawEquipSlot(ctx, x, row2Y, slotSize, equipment[slotKey], slotKey);
+    });
+
+    // 第三行：饰品（3个槽位）
+    const accessorySlots = ['necklace', 'ring1', 'ring2'];
+    const row3Y = cardStartY + (slotSize + rowGap) * 2;
+    accessorySlots.forEach((slotKey, index) => {
+      const x = cardStartX + index * (slotSize + slotGap);
+      this.drawEquipSlot(ctx, x, row3Y, slotSize, equipment[slotKey], slotKey);
+    });
+
+    // 右边：属性数值展示 - 靠近装备卡片，与装备行对齐
+    // 防具行最宽：4 * 36 + 3 * 5 = 144 + 15 = 159
+    const rightPanelX = cardStartX + 162;  // 紧挨着装备卡片
+
+    // 装备提供的属性 - 与三行装备对应
+    const equipAttack = combatPower.attack || 0;
+    const equipDefense = combatPower.defense || 0;
+    const equipDodge = combatPower.dodge || 0;
+
+    // 计算属性文字的垂直位置，使其与装备行中心对齐
+    const attrSpacing = slotSize + rowGap;  // 与装备行间距一致
+
+    // 第一行位置（武器）
+    ctx.fillStyle = '#e94560';
+    ctx.font = '11px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`攻击 ${equipAttack}`, rightPanelX, row1Y + slotSize / 2 + 4);
+
+    // 第二行位置（防具）- 与第一行的间距等于装备行间距
+    ctx.fillStyle = '#3b9dfe';
+    ctx.fillText(`防御 ${equipDefense}`, rightPanelX, row1Y + slotSize / 2 + 4 + attrSpacing);
+
+    // 第三行位置（饰品）- 与第二行的间距等于装备行间距
+    ctx.fillStyle = '#5fb344';
+    ctx.fillText(`回避 ${equipDodge}`, rightPanelX, row1Y + slotSize / 2 + 4 + attrSpacing * 2);
+  }
+
+  // 绘制单个装备槽位
+  drawEquipSlot(ctx, x, y, size, equip, slotKey) {
+    const slotConfig = EQUIP_SLOTS[slotKey];
+
+    // 槽位背景
+    ctx.fillStyle = equip ? (QUALITY_COLORS[equip.quality] || this.colors.bgLight) : this.colors.bgDark;
+    this.drawRoundedRect(x - size / 2, y - size / 2, size, size, 4);
+    ctx.fill();
+
+    // 槽位边框
+    ctx.strokeStyle = equip ? (QUALITY_COLORS[equip.quality] || this.colors.border) : this.colors.border;
+    ctx.lineWidth = equip ? 2 : 1;
+    this.drawRoundedRect(x - size / 2, y - size / 2, size, size, 4);
+    ctx.stroke();
+
+    // 装备图标/文字
+    if (equip) {
+      ctx.font = '16px Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const icon = slotConfig ? slotConfig.icon : '?';
+      ctx.fillText(icon, x, y);
+    } else {
+      ctx.fillStyle = this.colors.textSecondary;
+      ctx.font = '8px PingFang SC, Microsoft YaHei, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(slotConfig ? slotConfig.name : '?', x, y);
+    }
+    ctx.textBaseline = 'alphabetic';
   }
 
   // 处理点击（主界面没有特定的点击逻辑，公共逻辑在UIManager处理）

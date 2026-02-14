@@ -18,7 +18,8 @@ export const EQUIP_SLOTS = {
   feet: { name: '脚部', icon: '👢', type: 'armor' },
   // 饰品
   necklace: { name: '项链', icon: '📿', type: 'accessory' },
-  ring: { name: '戒指', icon: '💍', type: 'accessory' }
+  ring1: { name: '戒指1', icon: '💍', type: 'accessory' },
+  ring2: { name: '戒指2', icon: '💍', type: 'accessory' }
 };
 
 // 装备背包最大容量
@@ -131,11 +132,9 @@ export class EquipmentSystem {
 
   // 生成初始装备
   generateStarterEquipment() {
-    // 生成一套novice装（3武器+4防具+2饰品）
+    // 只生成武器（兵器、拳掌、暗器），不包含防具和饰品
     const slots = [
-      'weapon', 'fist', 'hidden',  // 武器
-      'head', 'chest', 'legs', 'feet', // 防具
-      'necklace', 'ring' // 饰品
+      'weapon', 'fist', 'hidden'  // 武器
     ];
     const results = [];
 
@@ -145,12 +144,6 @@ export class EquipmentSystem {
         results.push(equipment);
       }
     });
-
-    // 添加一个随机武器
-    const { equipment: extraEquip, added } = this.tryAddEquipment('weapon', 'novice');
-    if (added) {
-      results.push(extraEquip);
-    }
 
     return results;
   }
