@@ -176,13 +176,17 @@ export function getUpgradeIncrease(quality) {
   return UPGRADE_INCREASE[quality] || 1;
 }
 
-// 装备名称
-const EQUIP_NAMES = {
-  weapon: ['木剑', '铁剑', '钢剑', '银剑', '金剑', '倚天剑', '屠龙刀', '轩辕剑'],
-  fist: ['布拳套', '皮手套', '铁手套', '银手镯', '金护臂', '天蚕手套', '软猬手套', '金丝手套'],
-  hidden: ['飞镖', '飞刀', '飞针', '袖箭', '铁蒺藜', '孔雀翎', '暴雨梨花针', '天魔针'],
-  armor: ['布衣', '皮甲', '铁甲', '银甲', '金甲', '天蚕衣', '软猬甲', '金丝甲'],
-  accessory: ['戒指', '玉佩', '护符', '项链', '手镯', '令牌', '宝石', '灵珠']
+// 导入装备数据库
+import { getRandomEquipName, getBaseAttrs, QUALITY_MULTIPLIERS } from './data/equipmentDB';
+
+// 导入词缀系统
+import { generateAffixes } from './data/affixes';
+
+// 装备槽位分组
+const SLOT_GROUPS = {
+  weapon: ['sword', 'blade', 'fist', 'hidden'],
+  armor: ['head', 'chest', 'legs', 'feet'],
+  accessory: ['necklace', 'ring']
 };
 
 // 根据品质获取属性倍数
@@ -193,20 +197,59 @@ function getQualityMultiplier(quality) {
 // 生成装备
 export function generateEquipment(slot, quality) {
   const multiplier = getQualityMultiplier(quality);
-  const base = BASE_ATTRS[slot] || { attack: 0, defense: 0, dodge: 0 };
-  const names = EQUIP_NAMES[slot] || ['装备'];
+  const base = getBaseAttrs(slot);
+
+  // 获取随机名称
+  const name = getRandomEquipName(slot, quality);
+
+  // 基础属性
+  const baseAttrs = {
+    attack: Math.floor(base.attack * multiplier),
+    defense: Math.floor(base.defense * multiplier),
+    dodge: Math.floor(base.dodge * multiplier)
+  };
+
+  // 生成词缀
+  const affixes = generateAffixes(quality, slot);
+
+  // 计算词缀属性加成
+  const affixBonus = { attack: 0, defense: 0, dodge: 0 };
+  affixes.forEach(affix => {
+    if (affix.attr === 'attack') {
+      affixBonus.attack += affix.value;
+    } else if (affix.attr === 'defense') {
+      affixBonus.defense += affix.value;
+    } else if (affix.attr === 'dodge') {
+      affixBonus.dodge += affix.value;
+    }
+  });
+
+  // 总属性 = 基础属性 + 词缀加成
+  const totalAttrs = {
+    attack: baseAttrs.attack + affixBonus.attack,
+    defense: baseAttrs.defense + affixBonus.defense,
+    dodge: baseAttrs.dodge + affixBonus.dodge
+  };
 
   return {
     id: generateId(),
-    name: names[Math.floor(Math.random() * names.length)],
+    name: name,
     quality: quality,
     slot: slot,
-    attrs: {
-      attack: Math.floor(base.attack * multiplier),
-      defense: Math.floor(base.defense * multiplier),
-      dodge: Math.floor(base.dodge * multiplier)
-    }
+    baseAttrs: baseAttrs,
+    affixes: affixes,
+    attrs: totalAttrs
   };
+}
+
+// 获取装备槽位列表
+export function getEquipSlots() {
+  return ['weapon', 'fist', 'hidden', 'sword', 'blade', 'head', 'chest', 'legs', 'feet', 'necklace', 'ring'];
+}
+
+// 判断槽位是否属于某类型
+export function isSlotType(slot, type) {
+  return SLOT_GROUPS[type]?.includes(slot) || false;
 }
 
 // 从数据库获取武学数据

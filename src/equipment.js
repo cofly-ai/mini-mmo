@@ -7,11 +7,18 @@ const INDUSTRY_ITEMS_KEY = 'wuxia_industry_items_data';
 
 // 装备槽位配置
 export const EQUIP_SLOTS = {
-  weapon: { name: '兵器', icon: '⚔' },
-  fist: { name: '拳掌', icon: '👊' },
-  hidden: { name: '暗器', icon: '🗡' },
-  armor: { name: '防具', icon: '🛡' },
-  accessory: { name: '饰品', icon: '💍' }
+  // 武器
+  weapon: { name: '兵器', icon: '⚔', type: 'weapon' },
+  fist: { name: '拳掌', icon: '👊', type: 'weapon' },
+  hidden: { name: '暗器', icon: '🗡', type: 'weapon' },
+  // 防具
+  head: { name: '头部', icon: '⛑', type: 'armor' },
+  chest: { name: '上身', icon: '🛡', type: 'armor' },
+  legs: { name: '下身', icon: '👖', type: 'armor' },
+  feet: { name: '脚部', icon: '👢', type: 'armor' },
+  // 饰品
+  necklace: { name: '项链', icon: '📿', type: 'accessory' },
+  ring: { name: '戒指', icon: '💍', type: 'accessory' }
 };
 
 // 装备背包最大容量
@@ -124,8 +131,12 @@ export class EquipmentSystem {
 
   // 生成初始装备
   generateStarterEquipment() {
-    // 生成一套novice装
-    const slots = ['weapon', 'fist', 'hidden', 'armor', 'accessory'];
+    // 生成一套novice装（3武器+4防具+2饰品）
+    const slots = [
+      'weapon', 'fist', 'hidden',  // 武器
+      'head', 'chest', 'legs', 'feet', // 防具
+      'necklace', 'ring' // 饰品
+    ];
     const results = [];
 
     slots.forEach(slot => {
@@ -134,6 +145,12 @@ export class EquipmentSystem {
         results.push(equipment);
       }
     });
+
+    // 添加一个随机武器
+    const { equipment: extraEquip, added } = this.tryAddEquipment('weapon', 'novice');
+    if (added) {
+      results.push(extraEquip);
+    }
 
     return results;
   }

@@ -10,11 +10,18 @@ function createDefaultPlayer() {
     name: '侠客',
     silver: 1000,            // 银两
     equipment: {
+      // 武器
       weapon: null,          // 兵器
       fist: null,            // 拳掌
       hidden: null,          // 暗器
-      armor: null,           // 防具
-      accessory: null        // 饰品
+      // 防具
+      head: null,            // 头部
+      chest: null,           // 上身
+      legs: null,            // 下身
+      feet: null,            // 脚部
+      // 饰品
+      necklace: null,        // 项链
+      ring: null             // 戒指
     },
     equippedMartialArts: {
       weapon: null,          // 兵器武学
