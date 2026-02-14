@@ -52,6 +52,12 @@ export function getLevelReward(level) {
 export class PlayerManager {
   constructor() {
     this.player = this.loadPlayer();
+    this.onSilverChange = null; // 银两变化回调
+  }
+
+  // 设置银两变化回调
+  setSilverChangeCallback(callback) {
+    this.onSilverChange = callback;
   }
 
   // 加载玩家数据
@@ -107,6 +113,10 @@ export class PlayerManager {
   addSilver(amount) {
     this.player.silver += amount;
     this.savePlayer();
+    // 触发银两变化回调
+    if (this.onSilverChange) {
+      this.onSilverChange(amount);
+    }
   }
 
   // 消耗银两
@@ -114,6 +124,10 @@ export class PlayerManager {
     if (this.player.silver >= amount) {
       this.player.silver -= amount;
       this.savePlayer();
+      // 触发银两变化回调（负数表示减少）
+      if (this.onSilverChange) {
+        this.onSilverChange(-amount);
+      }
       return true;
     }
     return false;

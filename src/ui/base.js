@@ -92,19 +92,22 @@ export class BaseComponent {
     // 银两数值
     ctx.fillText(formatNumber(player.silver), silverX + 22, centerY);
 
-    // 银两增加动画（显示飘字 +X）
-    if (silverChange && silverChange.amount > 0) {
+    // 银两变化动画（显示飘字 +X 或 -X）
+    if (silverChange && silverChange.amount !== 0) {
       const elapsed = Date.now() - silverChange.time;
       if (elapsed < 1500) {
         // 动画持续1.5秒
         const alpha = 1 - elapsed / 1500;
-        const offsetY = elapsed / 15; // 向上飘动
+        // 增加时向上飘动，减少时向下飘动
+        const offsetY = silverChange.amount > 0 ? -elapsed / 15 : elapsed / 15;
 
         ctx.globalAlpha = alpha;
-        ctx.fillStyle = colors.green;
+        // 绿色显示增加，红色显示减少
+        ctx.fillStyle = silverChange.amount > 0 ? colors.green : '#e94560';
         ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
         // 显示在银两数值旁边
-        ctx.fillText(`+${formatNumber(silverChange.amount)}`, silverX + 35, centerY - offsetY);
+        const prefix = silverChange.amount > 0 ? '+' : '';
+        ctx.fillText(`${prefix}${formatNumber(silverChange.amount)}`, silverX + 35, centerY + offsetY);
         ctx.globalAlpha = 1;
       }
     }

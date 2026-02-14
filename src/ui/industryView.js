@@ -10,10 +10,10 @@ export class IndustryView extends BaseComponent {
 
     // 产业分类配置
     this.industryTypes = [
-      { key: 'inn', name: '客栈' },
-      { key: 'restaurant', name: '酒楼' },
-      { key: 'pawnshop', name: '当铺' },
-      { key: 'musicHall', name: '乐坊' }
+      { key: 'inn', name: '客栈', desc: '客栈经营，接待四方宾客' },
+      { key: 'restaurant', name: '酒楼', desc: '酒楼餐饮，提供美味佳肴' },
+      { key: 'pawnshop', name: '当铺', desc: '当铺生意，典当各类物品' },
+      { key: 'musicHall', name: '乐坊', desc: '乐坊演出，歌舞升平' }
     ];
 
     // 升级弹窗状态
@@ -66,70 +66,46 @@ export class IndustryView extends BaseComponent {
 
     // 渲染产业列表
     const listStartY = totalY + 30;
-    const cardHeight = 95;
+    const cardHeight = 85;
     const cardGap = 10;
 
     this.industryTypes.forEach((ind, index) => {
       const industry = industries[ind.key];
       const income = this.calculateIndustryIncome(industry.level);
       const cardY = listStartY + index * (cardHeight + cardGap);
+      const cardWidth = width - padding * 2;
 
       // 卡片背景
       ctx.fillStyle = colors.panel;
-      this.drawRoundedRect(padding, cardY, width - padding * 2, cardHeight, 10);
+      this.drawRoundedRect(padding, cardY, cardWidth, cardHeight, 10);
       ctx.fill();
       ctx.strokeStyle = colors.border;
       ctx.lineWidth = 1;
-      this.drawRoundedRect(padding, cardY, width - padding * 2, cardHeight, 10);
+      this.drawRoundedRect(padding, cardY, cardWidth, cardHeight, 10);
       ctx.stroke();
 
-      // 产业名称和等级
+      // 左上角：产业名称和等级
       ctx.fillStyle = colors.text;
       ctx.font = 'bold 15px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(`${ind.name} Lv.${industry.level}`, padding + 15, cardY + 22);
+      ctx.fillText(`${ind.name} Lv.${industry.level}`, padding + 15, cardY + 20);
 
-      // 收入
+      // 右上角：每秒收入
       ctx.fillStyle = colors.gold;
       ctx.font = '13px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.fillText(`${formatNumber(income)}银两/秒`, padding + 15, cardY + 42);
+      ctx.textAlign = 'right';
+      ctx.fillText(`${formatNumber(income)}银两/秒`, padding + cardWidth - 15, cardY + 20);
 
-      // 获取升级所需道具
-      const requirements = getUpgradeItemRequirements(industry.level, ind.key);
-
-      // 显示所需道具
-      if (requirements.length > 0 && industry.level < 100) {
-        ctx.font = '11px PingFang SC, Microsoft YaHei, sans-serif';
-        let reqText = '升级需要: ';
-        requirements.forEach((req, i) => {
-          const color = QUALITY_COLORS[req.quality] || colors.textSecondary;
-          ctx.fillStyle = color;
-          reqText += `${req.name}x${req.count}`;
-          if (i < requirements.length - 1) reqText += ', ';
-        });
-        // 检查道具是否足够
-        let canUpgrade = true;
-        requirements.forEach(req => {
-          const itemKey = `${ind.key}_${req.quality}`;
-          const hasCount = industryItems[itemKey] || 0;
-          if (hasCount < req.count) canUpgrade = false;
-        });
-        ctx.fillStyle = canUpgrade ? colors.green : '#e94560';
-        ctx.fillText(reqText, padding + 15, cardY + 62);
-      } else if (industry.level >= 100) {
-        ctx.fillStyle = colors.gold;
-        ctx.font = '11px PingFang SC, Microsoft YaHei, sans-serif';
-        ctx.fillText('已满级', padding + 15, cardY + 62);
-      } else {
-        ctx.fillStyle = colors.textSecondary;
-        ctx.font = '11px PingFang SC, Microsoft YaHei, sans-serif';
-        ctx.fillText('点击升级', padding + 15, cardY + 62);
-      }
+      // 下方：产业介绍
+      ctx.fillStyle = colors.textSecondary;
+      ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(ind.desc, padding + 15, cardY + 42);
 
       // 升级按钮
       const btnWidth = 60;
       const btnHeight = 28;
-      const btnX = width - padding - btnWidth - 15;
+      const btnX = padding + cardWidth - btnWidth - 15;
       const btnY = cardY + cardHeight - 38;
 
       const canUpgrade = industry.level < 100;
@@ -177,7 +153,8 @@ export class IndustryView extends BaseComponent {
 
     // 标题
     const industry = industries[this.upgradeIndustryType];
-    const industryName = this.industryTypes.find(t => t.key === this.upgradeIndustryType)?.name || '';
+    const industryInfo = this.industryTypes.find(t => t.key === this.upgradeIndustryType);
+    const industryName = industryInfo ? industryInfo.name : '';
     ctx.fillStyle = colors.text;
     ctx.font = 'bold 16px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'center';
@@ -217,15 +194,15 @@ export class IndustryView extends BaseComponent {
     const confirmBtnY = panelY + panelHeight - 50;
 
     // 检查是否可以升级
-    let canUpgrade = requirements.length === 0;
-    if (!canUpgrade) {
-      canUpgrade = true;
-      requirements.forEach(req => {
-        const itemKey = `${this.upgradeIndustryType}_${req.quality}`;
-        const hasCount = industryItems[itemKey] || 0;
-        if (hasCount < req.count) canUpgrade = false;
-      });
-    }
+    let canUpgrade = true;
+    requirements.forEach(req => {
+      const itemKey = `${this.upgradeIndustryType}_${req.quality}`;
+      const hasCount = industryItems[itemKey] || 0;
+      if (hasCount < req.count) canUpgrade = false;
+    });
+
+    // 保存状态供点击处理使用
+    this.lastCanUpgrade = canUpgrade;
 
     ctx.fillStyle = canUpgrade ? colors.accent : colors.bgLight;
     this.drawRoundedRect(confirmBtnX, confirmBtnY, btnWidth, btnHeight, 6);
@@ -234,7 +211,7 @@ export class IndustryView extends BaseComponent {
     ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('确认', confirmBtnX + btnWidth / 2, confirmBtnY + btnHeight / 2);
+    ctx.fillText(canUpgrade ? '确认' : '材料不足', confirmBtnX + btnWidth / 2, confirmBtnY + btnHeight / 2);
 
     // 取消按钮
     const cancelBtnX = panelX + panelWidth / 2 + btnGap / 2;
@@ -260,8 +237,12 @@ export class IndustryView extends BaseComponent {
       const confirmBtn = this.lastModalBtn.confirm;
       if (x >= confirmBtn.x && x <= confirmBtn.x + confirmBtn.width &&
           y >= confirmBtn.y && y <= confirmBtn.y + confirmBtn.height) {
-        this.showUpgradeModal = false;
-        return { type: 'upgradeIndustry', industryType: this.upgradeIndustryType };
+        // 检查材料是否足够
+        if (this.lastCanUpgrade) {
+          this.showUpgradeModal = false;
+          return { type: 'upgradeIndustry', industryType: this.upgradeIndustryType };
+        }
+        return; // 材料不足，不处理
       }
 
       // 取消按钮

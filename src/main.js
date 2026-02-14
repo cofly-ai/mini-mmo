@@ -93,6 +93,11 @@ export class Game {
     this.uiManager = new UIManager(this.ctx, this.width, this.height);
     this.uiManager.onInteraction = (action) => this.handleInteraction(action);
 
+    // 设置银两变化统一回调（触发动画）
+    this.playerManager.setSilverChangeCallback((amount) => {
+      this.triggerSilverAnimation(amount);
+    });
+
     // 生成初始装备和武学（如果是新玩家）
     this.tryGenerateStarterItems();
 
@@ -203,32 +208,20 @@ export class Game {
     // 更新动画
     this.uiManager.updateAnimation(deltaTime);
 
-    // 记录上一帧战斗状态，用于检测状态变化
+    // 记录上一帧战斗状态
     const prevBattle = this.playerManager.getBattle();
-    const prevState = prevBattle.state;
 
     // 计算所有已学会武学的根骨总和
     const totalPhysique = this.calculateTotalPhysique();
 
     // 更新战斗（传入总根骨用于计算战斗系数）
+    // 战斗胜利/失败的银两奖励通过 PlayerManager.addSilver 回调自动触发动画
     this.playerManager.updateBattle(deltaTime, totalPhysique);
 
-    // 检测战斗状态变化，触发银两动画
+    // 获取当前战斗状态
     const battle = this.playerManager.getBattle();
-    if (prevState !== 'win' && battle.state === 'win') {
-      // 战斗胜利，触发银两动画
-      const reward = 50 + (battle.level - 1) * 50;
-      this.triggerSilverAnimation(reward);
-    } else if (prevState !== 'lose' && battle.state === 'lose') {
-      // 战斗失败，触发鼓励奖动画
-      const reward = Math.floor((50 + battle.level * 50) * 0.1);
-      if (reward > 0) {
-        this.triggerSilverAnimation(reward);
-      }
-    }
 
     // 自动开始战斗：任何战力都可开始（当前空闲时）
-
     if (battle.state === 'idle') {
       this.playerManager.startBattle();
     }
@@ -238,13 +231,12 @@ export class Game {
     if (now - this.lastIncomeTime >= 1000) {
       const income = this.industrySystem.getTotalIncome();
       if (income > 0) {
-        this.playerManager.addSilver(income);
+        this.playerManager.addSilver(income); // 通过回调触发动画
       }
       this.lastIncomeTime = now;
     }
 
     // 自动保存
-    const now = Date.now();
     if (now - this.lastSaveTime > this.saveInterval) {
       this.saveGame();
       this.lastSaveTime = now;
