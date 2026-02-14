@@ -221,13 +221,17 @@ export class BaseComponent {
     ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.fillText('已穿戴装备:', panelX + 25, attrY + 155);
 
-    // 装备列表
+    // 装备列表 - 10个槽位
     const equipSlots = [
-      { key: 'weapon', name: '兵器' },
-      { key: 'fist', name: '拳掌' },
-      { key: 'hidden', name: '暗器' },
-      { key: 'armor', name: '防具' },
-      { key: 'accessory', name: '饰品' }
+      { key: 'weapon', name: '兵器', icon: '⚔' },
+      { key: 'fist', name: '拳掌', icon: '👊' },
+      { key: 'hidden', name: '暗器', icon: '🗡' },
+      { key: 'head', name: '头部', icon: '⛑' },
+      { key: 'chest', name: '上身', icon: '🛡' },
+      { key: 'legs', name: '下身', icon: '👖' },
+      { key: 'feet', name: '脚部', icon: '👢' },
+      { key: 'necklace', name: '项链', icon: '📿' },
+      { key: 'ring', name: '戒指', icon: '💍' }
     ];
 
     ctx.fillStyle = colors.textSecondary;
@@ -237,7 +241,7 @@ export class BaseComponent {
       const x = panelX + 25 + (index % 2) * (panelWidth / 2 - 30);
       const y = attrY + 180 + Math.floor(index / 2) * 20;
       const equipName = equip ? equip.name : '未装备';
-      ctx.fillText(`${slot.name}:${equipName.substring(0, 4)}`, x, y);
+      ctx.fillText(`${slot.icon}${equipName.substring(0, 3)}`, x, y);
     });
 
     // 删除存档按钮

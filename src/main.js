@@ -171,6 +171,9 @@ export class Game {
     if (!hasEquipment) {
       const starterEquipment = this.equipmentSystem.generateStarterEquipment();
       starterEquipment.forEach(eq => {
+        // 先添加到行囊
+        this.equipmentSystem.addItem(eq);
+        // 再装备到玩家身上
         this.playerManager.equip(eq);
       });
     }
@@ -327,6 +330,9 @@ export class Game {
       case 'unequipItem':
         this.handleUnequipItem(action.slot);
         break;
+      case 'sellItem':
+        this.handleSellItem(action.item);
+        break;
       case 'equipMartialArt':
         this.handleEquipMartialArt(action.martialArt);
         break;
@@ -383,8 +389,15 @@ export class Game {
     // 获取装备前的战力
     const oldCombatPower = this.playerManager.getCombatPower(this.calculateTotalPhysique());
 
+    const equipment = this.playerManager.getEquipment();
+    const isAlreadyEquipped = equipment[item.slot] && equipment[item.slot].id === item.id;
+
     this.playerManager.equip(item);
-    this.equipmentSystem.removeItem(item.id);
+
+    // 只有当物品不在装备槽时才从行囊移除
+    if (!isAlreadyEquipped) {
+      this.equipmentSystem.removeItem(item.id);
+    }
 
     // 获取装备后的战力并触发动画
     const newCombatPower = this.playerManager.getCombatPower(this.calculateTotalPhysique());
@@ -406,6 +419,62 @@ export class Game {
       const newCombatPower = this.playerManager.getCombatPower(this.calculateTotalPhysique());
       this.calculateCombatPowerChange(oldCombatPower, newCombatPower);
     }
+  }
+
+  // 出售物品
+  handleSellItem(item) {
+    if (!item) return;
+
+    // 计算售价：基于品质和基础属性
+    const sellPrice = this.calculateSellPrice(item);
+    if (sellPrice <= 0) return;
+
+    // 检查物品是否已装备
+    const equipment = this.playerManager.getEquipment();
+    const isEquipped = Object.values(equipment).some(eq => eq && eq.id === item.id);
+
+    // 如果已装备，先获取战力变化
+    let oldCombatPower = null;
+    let newCombatPower = null;
+    if (isEquipped) {
+      oldCombatPower = this.playerManager.getCombatPower(this.calculateTotalPhysique());
+      this.playerManager.unequip(item.slot);
+      newCombatPower = this.playerManager.getCombatPower(this.calculateTotalPhysique());
+    }
+
+    // 从背包移除物品
+    this.equipmentSystem.removeItem(item.id);
+
+    // 增加银两
+    this.playerManager.addSilver(sellPrice);
+
+    // 触发动画
+    if (isEquipped && oldCombatPower && newCombatPower) {
+      this.calculateCombatPowerChange(oldCombatPower, newCombatPower);
+    }
+  }
+
+  // 计算物品售价
+  calculateSellPrice(item) {
+    // 品质基础价格
+    const qualityPrices = {
+      novice: 10,
+      refined: 50,
+      epic: 200,
+      legendary: 1000,
+      divine: 5000
+    };
+
+    const basePrice = qualityPrices[item.quality] || 10;
+
+    // 加上装备属性加成
+    const attrs = item.attrs || {};
+    const attrBonus = (attrs.attack || 0) + (attrs.defense || 0) + (attrs.dodge || 0);
+
+    // 词缀加成
+    const affixBonus = (item.affixes || []).reduce((sum, affix) => sum + (affix.value || 0), 0);
+
+    return basePrice + attrBonus + affixBonus;
   }
 
   // 装备武学

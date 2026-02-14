@@ -20,11 +20,18 @@ export function generateId() {
 
 // 装备槽位配置
 export const EQUIP_SLOTS = {
+  // 武器
   weapon: { name: '兵器', icon: '⚔' },
   fist: { name: '拳掌', icon: '👊' },
   hidden: { name: '暗器', icon: '🗡' },
-  armor: { name: '防具', icon: '🛡' },
-  accessory: { name: '饰品', icon: '💍' }
+  // 防具
+  head: { name: '头部', icon: '⛑' },
+  chest: { name: '上身', icon: '🛡' },
+  legs: { name: '下身', icon: '👖' },
+  feet: { name: '脚部', icon: '👢' },
+  // 饰品
+  necklace: { name: '项链', icon: '📿' },
+  ring: { name: '戒指', icon: '💍' }
 };
 
 // 武学分类配置

@@ -194,6 +194,7 @@ export class PlayerManager {
   // totalPhysique: 来自所有已学会武学的根骨总和（不是只计算已装备的）
   calculateCombatPower(totalPhysique = 0) {
     const martialArts = this.player.equippedMartialArts;
+    const equipment = this.player.equipment;
     let totalAttack = 0;
     let totalDefense = 0;
     let totalDodge = 0;
@@ -204,6 +205,15 @@ export class PlayerManager {
         totalAttack += ma.attrs.attack || 0;
         totalDefense += ma.attrs.defense || 0;
         totalDodge += ma.attrs.dodge || 0;
+      }
+    });
+
+    // 遍历所有已穿戴的装备
+    Object.values(equipment).forEach(equip => {
+      if (equip && equip.attrs) {
+        totalAttack += equip.attrs.attack || 0;
+        totalDefense += equip.attrs.defense || 0;
+        totalDodge += equip.attrs.dodge || 0;
       }
     });
 

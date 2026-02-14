@@ -33,14 +33,57 @@ export class UIManager extends BaseComponent {
 
   // 绑定点击事件
   bindEvents() {
+    // 触摸开始
     tt.onTouchStart((e) => {
       const touch = e.touches[0];
-      const x = touch.clientX;
-      const y = touch.clientY;
-      const action = this.handleClick(x, y);
-      if (action && this.onInteraction) {
-        this.onInteraction(action);
+      this.touchStartX = touch.clientX;
+      this.touchStartY = touch.clientY;
+      this.lastTouchY = touch.clientY;
+      this.touchStartTime = Date.now();
+      this.isScrolling = false;
+    });
+
+    // 触摸移动 - 用于滚动列表
+    tt.onTouchMove((e) => {
+      if (this.lastTouchY !== undefined) {
+        const touch = e.touches[0];
+        const deltaY = this.lastTouchY - touch.clientY;
+        this.lastTouchY = touch.clientY;
+
+        // 如果移动超过一定距离，认为是滚动
+        const totalDeltaY = Math.abs(touch.clientY - this.touchStartY);
+        if (totalDeltaY > 10) {
+          this.isScrolling = true;
+        }
+
+        // 传递给当前视图处理滚动
+        const view = this.views[this.currentView];
+        if (view && view.handleScroll) {
+          view.handleScroll(deltaY);
+        }
       }
+    });
+
+    // 触摸结束 - 判断是点击还是滚动
+    tt.onTouchEnd((e) => {
+      const touch = e.changedTouches[0];
+      const deltaX = Math.abs(touch.clientX - this.touchStartX);
+      const deltaY = Math.abs(touch.clientY - this.touchStartY);
+      const deltaTime = Date.now() - this.touchStartTime;
+
+      // 如果移动距离很小且时间短，认为是点击
+      if (!this.isScrolling && deltaX < 10 && deltaY < 10 && deltaTime < 300) {
+        const action = this.handleClick(this.touchStartX, this.touchStartY);
+        if (action && this.onInteraction) {
+          this.onInteraction(action);
+        }
+      }
+
+      this.lastTouchY = undefined;
+      this.touchStartX = undefined;
+      this.touchStartY = undefined;
+      this.touchStartTime = undefined;
+      this.isScrolling = false;
     });
   }
 

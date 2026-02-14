@@ -45,7 +45,7 @@ export const PREFIX_AFFIXES = {
     // 护甲型
     { name: '坚固', attr: ATTR_TYPES.DEFENSE, value: 5, weight: 10 },
     { name: '厚重', attr: ATTR_TYPES.DEFENSE, value: 8, weight: 8 },
-    { name: '坚固', attr: ATTR_TYPES.DEFENSE, value: 12, weight: 6 },
+    { name: '磐石', attr: ATTR_TYPES.DEFENSE, value: 12, weight: 6 },
     { name: '铁壁', attr: ATTR_TYPES.DEFENSE, value: 18, weight: 4 },
     { name: '不动', attr: ATTR_TYPES.DEFENSE, value: 25, weight: 2 },
     // 闪避型
@@ -76,8 +76,8 @@ export const SUFFIX_AFFIXES = {
   attack: [
     // 增伤
     { name: '强化的', attr: ATTR_TYPES.ATTACK, value: 5, weight: 10 },
-    { name: '强化的', attr: ATTR_TYPES.ATTACK, value: 8, weight: 8 },
-    { name: '强化的', attr: ATTR_TYPES.ATTACK, value: 12, weight: 6 },
+    { name: '增强的', attr: ATTR_TYPES.ATTACK, value: 8, weight: 8 },
+    { name: '强力的', attr: ATTR_TYPES.ATTACK, value: 12, weight: 6 },
     { name: '极限的', attr: ATTR_TYPES.ATTACK, value: 18, weight: 4 },
     { name: '终极的', attr: ATTR_TYPES.ATTACK, value: 25, weight: 2 },
     // 暴击相关
@@ -202,5 +202,5 @@ export function generateAffixes(quality, slot) {
   const prefixes = getRandomAffixes(quality, slot, prefixCount, 'prefix');
   const suffixes = getRandomAffixes(quality, slot, suffixCount, 'suffix');
 
-  return [...prefixes, ...suffixixes];
+  return [...prefixes, ...suffixes];
 }
