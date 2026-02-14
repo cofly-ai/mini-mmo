@@ -207,11 +207,22 @@
 }
 ```
 
+**装备与行囊的关系**：
+- 装备槽位和行囊是**引用关系**
+- 玩家数据中只保存对行囊物品ID的引用（如 `equipment.weapon` = `{id: "item_xxx", ...}`）
+- 行囊物品有冗余字段 `isEquipped` 表示是否被装备
+- 每次装备变化时，立即刷新同步整个行囊的 `isEquipped` 状态
+
+**穿戴/卸下逻辑**：
+- 穿戴：同一槽位新的穿戴将替换旧的穿戴（旧装备自动卸下）
+- 卸下：装备槽位置空，行囊物品 `isEquipped` 设为 false
+
 **装备数据**：
 ```javascript
 {
   id: string,           // 唯一ID
   name: string,         // 装备名称
+  isEquipped: boolean,  // 是否已装备（行囊中显示）
   quality: string,      // 品质：novice|refined|epic|legendary|divine
   slot: string,         // 槽位：weapon|fist|hidden|head|chest|legs|feet|necklace|ring
   baseAttrs: {         // 基础属性

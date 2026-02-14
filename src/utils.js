@@ -194,7 +194,7 @@ import { generateAffixes } from './data/affixes';
 const SLOT_GROUPS = {
   weapon: ['sword', 'blade', 'fist', 'hidden'],
   armor: ['head', 'chest', 'legs', 'feet'],
-  accessory: ['necklace', 'ring']
+  accessory: ['necklace', 'ring1', 'ring2']
 };
 
 // 根据品质获取属性倍数
@@ -252,7 +252,7 @@ export function generateEquipment(slot, quality) {
 
 // 获取装备槽位列表
 export function getEquipSlots() {
-  return ['weapon', 'fist', 'hidden', 'sword', 'blade', 'head', 'chest', 'legs', 'feet', 'necklace', 'ring'];
+  return ['weapon', 'fist', 'hidden', 'head', 'chest', 'legs', 'feet', 'necklace', 'ring1', 'ring2'];
 }
 
 // 判断槽位是否属于某类型

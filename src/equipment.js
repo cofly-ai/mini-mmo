@@ -34,7 +34,24 @@ export class EquipmentSystem {
   // 加载背包数据
   loadInventory() {
     const saved = loadData(INVENTORY_KEY);
-    return saved || [];
+    // 去除重复物品（根据ID去重）
+    if (saved && saved.length > 0) {
+      const seen = new Set();
+      const unique = [];
+      saved.forEach(item => {
+        if (!seen.has(item.id)) {
+          seen.add(item.id);
+          unique.push(item);
+        }
+      });
+      if (unique.length !== saved.length) {
+        console.log(`去重：${saved.length} -> ${unique.length}`);
+        saveData(INVENTORY_KEY, unique);
+        return unique;
+      }
+      return saved;
+    }
+    return [];
   }
 
   // 加载产业道具数据
@@ -96,6 +113,11 @@ export class EquipmentSystem {
     if (this.isInventoryFull()) {
       return false;
     }
+    // 检查是否已存在相同ID的物品
+    if (this.inventory.some(existing => existing.id === item.id)) {
+      console.log(`物品 ${item.name} 已存在，跳过添加`);
+      return false;
+    }
     this.inventory.push(item);
     this.saveInventory();
     return true;
@@ -110,6 +132,35 @@ export class EquipmentSystem {
       return item;
     }
     return null;
+  }
+
+  // 同步行囊中所有物品的装备状态
+  // 根据当前装备槽位中的物品ID，更新行囊物品的 isEquipped 字段
+  syncEquipStatus(equipment) {
+    // 收集所有已装备物品的ID
+    const equippedIds = new Set();
+    Object.values(equipment).forEach(item => {
+      if (item && item.id) {
+        equippedIds.add(item.id);
+      }
+    });
+
+    // 更新行囊中每个物品的 isEquipped 状态
+    let changed = false;
+    this.inventory.forEach(item => {
+      const shouldBeEquipped = equippedIds.has(item.id);
+      if (item.isEquipped !== shouldBeEquipped) {
+        item.isEquipped = shouldBeEquipped;
+        changed = true;
+      }
+    });
+
+    // 如果有变化，保存
+    if (changed) {
+      this.saveInventory();
+    }
+
+    return changed;
   }
 
   // 获取背包中指定物品

@@ -167,15 +167,20 @@ export class Game {
     const martialArts = this.martialArtsSystem.getMartialArts();
     const hasMartialArts = martialArts.length > 0;
 
+    // 同步行囊数据：更新已装备物品的 isEquipped 状态（修复旧数据不一致问题）
+    this.equipmentSystem.syncEquipStatus(equipment);
+
     // 如果没有装备，生成初始装备并自动装备
     if (!hasEquipment) {
       const starterEquipment = this.equipmentSystem.generateStarterEquipment();
       starterEquipment.forEach(eq => {
-        // 先添加到行囊
+        // 添加到行囊
         this.equipmentSystem.addItem(eq);
-        // 再装备到玩家身上
+        // 装备到玩家身上
         this.playerManager.equip(eq);
       });
+      // 同步初始装备的装备状态
+      this.equipmentSystem.syncEquipStatus(this.playerManager.getEquipment());
     }
 
     // 如果没有武学，生成初始武学并自动装备
@@ -390,14 +395,14 @@ export class Game {
     const oldCombatPower = this.playerManager.getCombatPower(this.calculateTotalPhysique());
 
     const equipment = this.playerManager.getEquipment();
-    const isAlreadyEquipped = equipment[item.slot] && equipment[item.slot].id === item.id;
+    const currentEquipped = equipment[item.slot];
+    const isAlreadyEquipped = currentEquipped && currentEquipped.id === item.id;
 
+    // 如果槽位已有装备，直接替换（不需要从行囊移除旧装备，因为它们都在行囊中）
     this.playerManager.equip(item);
 
-    // 只有当物品不在装备槽时才从行囊移除
-    if (!isAlreadyEquipped) {
-      this.equipmentSystem.removeItem(item.id);
-    }
+    // 同步更新行囊中所有物品的装备状态
+    this.equipmentSystem.syncEquipStatus(this.playerManager.getEquipment());
 
     // 获取装备后的战力并触发动画
     const newCombatPower = this.playerManager.getCombatPower(this.calculateTotalPhysique());
@@ -413,7 +418,9 @@ export class Game {
       const oldCombatPower = this.playerManager.getCombatPower(this.calculateTotalPhysique());
 
       this.playerManager.unequip(slot);
-      this.equipmentSystem.addItem(item);
+
+      // 同步更新行囊中所有物品的装备状态
+      this.equipmentSystem.syncEquipStatus(this.playerManager.getEquipment());
 
       // 获取卸下后的战力并触发动画
       const newCombatPower = this.playerManager.getCombatPower(this.calculateTotalPhysique());
