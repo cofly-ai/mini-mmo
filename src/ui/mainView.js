@@ -13,7 +13,7 @@ export class MainView extends BaseComponent {
 
   // 渲染主界面（战斗界面）
   render(viewData) {
-    const { player, combatPower, battle, levelRequirement, coefficient } = viewData;
+    const { player, combatPower, battle, levelRequirement, coefficient, equipment, martialArts, silverChange } = viewData;
     const { ctx, width, padding, colors, topSafeArea } = this;
 
     // 背景
@@ -21,7 +21,7 @@ export class MainView extends BaseComponent {
     ctx.fillRect(0, 0, width, this.height);
 
     // 渲染统一顶部Banner
-    this.renderBanner(player, combatPower, coefficient);
+    this.renderBanner(player, combatPower, coefficient, silverChange);
 
     // 内容区域从Banner下方开始
     const bannerHeight = 50;
@@ -97,11 +97,13 @@ export class MainView extends BaseComponent {
       ctx.fill();
     }
 
-    // 血量文字
+    // 血量文字（垂直居中）
     ctx.fillStyle = colors.text;
     ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`${formatNumber(Math.ceil(battle.bossHp))} / ${formatNumber(battle.maxBossHp)}`, hpBarX + hpBarWidth / 2, hpBarY + 15);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${formatNumber(Math.ceil(battle.bossHp))} / ${formatNumber(battle.maxBossHp)}`, hpBarX + hpBarWidth / 2, hpBarY + hpBarHeight / 2);
+    ctx.textBaseline = 'alphabetic';
 
     // 剩余时间
     ctx.fillStyle = colors.textSecondary;
@@ -143,7 +145,7 @@ export class MainView extends BaseComponent {
 
     // 渲染人物详情弹层
     if (this.showPlayerDetail) {
-      this.renderPlayerDetailModal(player, combatPower, {}, {});
+      this.renderPlayerDetailModal(player, combatPower, equipment, martialArts);
     }
   }
 

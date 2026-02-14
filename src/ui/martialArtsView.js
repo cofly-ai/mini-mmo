@@ -33,7 +33,7 @@ export class MartialArtsView extends BaseComponent {
     // 保存viewData供点击处理使用
     this.lastViewData = viewData;
 
-    const { player, martialArts, martialArtsList, combatPower, coefficient } = viewData;
+    const { player, martialArts, martialArtsList, combatPower, coefficient, silverChange } = viewData;
     const { ctx, width, padding, colors, topSafeArea } = this;
 
     // 背景
@@ -41,7 +41,7 @@ export class MartialArtsView extends BaseComponent {
     ctx.fillRect(0, 0, width, this.height);
 
     // 渲染统一顶部Banner
-    this.renderBanner(player, combatPower, coefficient);
+    this.renderBanner(player, combatPower, coefficient, silverChange);
 
     // 内容区域从Banner下方开始
     const bannerHeight = 50;

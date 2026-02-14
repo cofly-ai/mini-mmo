@@ -33,7 +33,7 @@ export class BaseComponent {
   }
 
   // 渲染统一顶部Banner
-  renderBanner(player, combatPower, coefficient = 1) {
+  renderBanner(player, combatPower, coefficient = 1, silverChange = null) {
     const { ctx, width, padding, colors, topSafeArea, avatarSize } = this;
 
     // 顶部安全区域留空（避开刘海屏）
@@ -91,6 +91,23 @@ export class BaseComponent {
     ctx.fillText('💰', silverX, centerY);
     // 银两数值
     ctx.fillText(formatNumber(player.silver), silverX + 22, centerY);
+
+    // 银两增加动画（显示飘字 +X）
+    if (silverChange && silverChange.amount > 0) {
+      const elapsed = Date.now() - silverChange.time;
+      if (elapsed < 1500) {
+        // 动画持续1.5秒
+        const alpha = 1 - elapsed / 1500;
+        const offsetY = elapsed / 15; // 向上飘动
+
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = colors.green;
+        ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
+        // 显示在银两数值旁边
+        ctx.fillText(`+${formatNumber(silverChange.amount)}`, silverX + 35, centerY - offsetY);
+        ctx.globalAlpha = 1;
+      }
+    }
   }
 
   // 渲染人物详情弹层

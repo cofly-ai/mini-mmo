@@ -60,6 +60,9 @@ export class Game {
     // 游戏状态
     this.lastSaveTime = 0;
     this.saveInterval = 10000; // 10秒保存一次
+
+    // 银两动画状态
+    this.silverChange = { amount: 0, time: 0 };
   }
 
   // 初始化游戏
@@ -185,10 +188,19 @@ export class Game {
     return totalPhysique;
   }
 
+  // 触发银两增加动画
+  triggerSilverAnimation(amount) {
+    this.silverChange = { amount, time: Date.now() };
+  }
+
   // 游戏更新
   update(deltaTime) {
     // 更新动画
     this.uiManager.updateAnimation(deltaTime);
+
+    // 记录上一帧战斗状态，用于检测状态变化
+    const prevBattle = this.playerManager.getBattle();
+    const prevState = prevBattle.state;
 
     // 计算所有已学会武学的根骨总和
     const totalPhysique = this.calculateTotalPhysique();
@@ -196,8 +208,21 @@ export class Game {
     // 更新战斗（传入总根骨用于计算战斗系数）
     this.playerManager.updateBattle(deltaTime, totalPhysique);
 
-    // 自动开始战斗：任何战力都可开始（当前空闲时）
+    // 检测战斗状态变化，触发银两动画
     const battle = this.playerManager.getBattle();
+    if (prevState !== 'win' && battle.state === 'win') {
+      // 战斗胜利，触发银两动画
+      const reward = 50 + (battle.level - 1) * 50;
+      this.triggerSilverAnimation(reward);
+    } else if (prevState !== 'lose' && battle.state === 'lose') {
+      // 战斗失败，触发鼓励奖动画
+      const reward = Math.floor((50 + battle.level * 50) * 0.1);
+      if (reward > 0) {
+        this.triggerSilverAnimation(reward);
+      }
+    }
+
+    // 自动开始战斗：任何战力都可开始（当前空闲时）
 
     if (battle.state === 'idle') {
       this.playerManager.startBattle();
@@ -240,7 +265,8 @@ export class Game {
       coefficient: combatPower.coefficient,
       rankData: this.rankManager.getLocalRank(),
       battle: battle,
-      levelRequirement: levelRequirement
+      levelRequirement: levelRequirement,
+      silverChange: this.silverChange
     };
 
     this.uiManager.render(viewData);
