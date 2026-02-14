@@ -213,7 +213,8 @@ export class InventoryView extends BaseComponent {
 
     // 渲染右侧详情面板
     const detailPanelY = listStartY;
-    const detailPanelHeight = Math.min(listPanelHeight, maxDetailHeight);
+    // 使用列表面板的完整高度，确保内容能完全显示
+    const detailPanelHeight = listPanelHeight;
 
     // 详情背景
     ctx.fillStyle = colors.panel;
@@ -307,10 +308,13 @@ export class InventoryView extends BaseComponent {
       currentY += 35;
 
       // 操作按钮 - 使用动态位置
-      const btnY = currentY;
-      const btnWidth = (detailPanelWidth - detailPadding * 2 - btnGap) / 2;
+      // 按钮位置：限制在面板底部范围内
       const btnHeight = 36;
       const btnGap = 15;
+      const btnWidth = (detailPanelWidth - detailPadding * 2 - btnGap) / 2;
+      // 确保按钮不超过面板底部
+      const maxBtnY = detailPanelY + detailPanelHeight - btnHeight - 10;
+      const btnY = Math.min(currentY, maxBtnY);
 
       // 检查是否已装备
       const isEquipped = Object.values(equipment).some(eq => eq && eq.id === item.id);
