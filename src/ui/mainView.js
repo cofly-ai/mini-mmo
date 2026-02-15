@@ -379,27 +379,34 @@ export class MainView extends BaseComponent {
 
     const detailStartX = padding + 35;
     const detailStartY = detailPanelY + 35;
+    const detailPadding = 70;
 
     ctx.textBaseline = 'middle';
     ctx.font = '11px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'left';
 
-    // 第一行：总攻击、总防御、总回避
+    // 第一行：攻击、防御、回避、根骨
     ctx.fillStyle = colors.attack;
     ctx.fillText(`攻击 ${totalAttack}`, detailStartX, detailStartY);
 
     ctx.fillStyle = colors.defense;
-    ctx.fillText(`防御 ${totalDefense}`, detailStartX + 70, detailStartY);
+    ctx.fillText(`防御 ${totalDefense}`, detailStartX + detailPadding, detailStartY);
 
     ctx.fillStyle = colors.dodge;
-    ctx.fillText(`回避 ${totalDodge}`, detailStartX + 140, detailStartY);
+    ctx.fillText(`回避 ${totalDodge}`, detailStartX + detailPadding * 2, detailStartY);
 
-    // 第二行：根骨、系数
     ctx.fillStyle = colors.physique;
-    ctx.fillText(`根骨 ${totalPhysique}`, detailStartX, detailStartY + 20);
+    ctx.fillText(`根骨 ${totalPhysique}`, detailStartX + detailPadding * 3, detailStartY);
+
+    // 第二行：暴击、爆伤、系数
+    ctx.fillStyle = colors.crit;
+    ctx.fillText(`暴击 ${combatPower.crit || 5}%`, detailStartX, detailStartY + 20);
+
+    ctx.fillStyle = colors.critDamage;
+    ctx.fillText(`爆伤 ${Math.round((combatPower.critDamage || 1.5) * 100)}%`, detailStartX + detailPadding, detailStartY + 20);
 
     ctx.fillStyle = colors.coefficient;
-    ctx.fillText(`系数 ${coef.toFixed(1)}x`, detailStartX + 70, detailStartY + 20);
+    ctx.fillText(`系数 ${coef.toFixed(1)}x`, detailStartX + detailPadding * 2, detailStartY + 20);
 
     // 恢复默认
     ctx.textBaseline = 'alphabetic';

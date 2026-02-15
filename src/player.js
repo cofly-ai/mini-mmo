@@ -9,6 +9,8 @@ function createDefaultPlayer() {
   return {
     name: '侠客',
     silver: 1000,            // 银两
+    crit: 5,               // 暴击率（默认5%）
+    critDamage: 1.5,       // 暴击伤害（默认150%）
     equipment: {
       // 武器
       weapon: null,          // 兵器
@@ -93,6 +95,16 @@ export class PlayerManager {
         saved.battle.isLooping = false;
       }
 
+      // 兼容旧存档：如果没有crit，默认为5
+      if (saved.crit === undefined) {
+        saved.crit = 5;
+      }
+
+      // 兼容旧存档：如果没有critDamage，默认为1.5
+      if (saved.critDamage === undefined) {
+        saved.critDamage = 1.5;
+      }
+
       // 兼容旧存档：stayOnCurrentLevel 迁移到 isLooping
       if (saved.battle.stayOnCurrentLevel !== undefined) {
         saved.battle.isLooping = saved.battle.stayOnCurrentLevel;
@@ -138,6 +150,16 @@ export class PlayerManager {
   // 获取银两
   getSilver() {
     return this.player.silver;
+  }
+
+  // 获取暴击率
+  getCrit() {
+    return this.player.crit || 5;
+  }
+
+  // 获取暴击伤害
+  getCritDamage() {
+    return this.player.critDamage || 1.5;
   }
 
   // 增加银两
@@ -258,6 +280,8 @@ export class PlayerManager {
       physique: totalPhysique,
       coefficient: attackCoefficient,
       damage: damage,
+      crit: this.player.crit || 5,
+      critDamage: this.player.critDamage || 1.5,
       total: basePower  // 战力 = 攻击 + 防御 + 回避（不含系数）
     };
   }
@@ -325,9 +349,18 @@ export class PlayerManager {
 
     // 如果距离上次攻击超过1秒，执行攻击
     if (timeSinceLastAttack >= 1) {
+      // 获取暴击率和暴击伤害
+      const critRate = this.player.crit || 5;
+      const critDamage = this.player.critDamage || 1.5;
+      const isCrit = Math.random() * 100 < critRate;
+
+      // 计算伤害（暴击时伤害乘以暴击伤害系数）
+      const critMultiplier = isCrit ? critDamage : 1;
+      const finalDamage = Math.floor(damagePerHit * critMultiplier);
+
       // 扣除BOSS血量
       const prevBossHp = battle.bossHp;
-      battle.bossHp -= damagePerHit;
+      battle.bossHp -= finalDamage;
 
       // 计算当前战力用于显示
       const basePower = combatPower.total || 0;
@@ -337,11 +370,19 @@ export class PlayerManager {
       // 记录攻击日志
       const battleTime = Math.floor(30 - battle.timeLeft);
       if (battle.bossHp > 0) {
-        this.addLog(`你造成 ${formatNumber(damagePerHit)} 伤害(战力${formatNumber(currentPower)})，BOSS剩余 ${formatNumber(Math.ceil(battle.bossHp))} 血量`, 'battle', battleTime);
+        if (isCrit) {
+          this.addLog(`暴击！造成 ${formatNumber(finalDamage)} 伤害(战力${formatNumber(currentPower)})，BOSS剩余 ${formatNumber(Math.ceil(battle.bossHp))} 血量`, 'battle', battleTime);
+        } else {
+          this.addLog(`你造成 ${formatNumber(finalDamage)} 伤害(战力${formatNumber(currentPower)})，BOSS剩余 ${formatNumber(Math.ceil(battle.bossHp))} 血量`, 'battle', battleTime);
+        }
       } else {
         // BOSS被击败
         battle.bossHp = 0;
-        this.addLog(`你造成 ${formatNumber(damagePerHit)} 伤害(战力${formatNumber(currentPower)})，BOSS击败！`, 'battle', battleTime);
+        if (isCrit) {
+          this.addLog(`暴击！造成 ${formatNumber(finalDamage)} 伤害(战力${formatNumber(currentPower)})，BOSS击败！`, 'battle', battleTime);
+        } else {
+          this.addLog(`你造成 ${formatNumber(finalDamage)} 伤害(战力${formatNumber(currentPower)})，BOSS击败！`, 'battle', battleTime);
+        }
       }
 
       battle.lastAttackTime = now;

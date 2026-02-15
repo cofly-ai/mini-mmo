@@ -28,6 +28,7 @@ export class BaseComponent {
       dodge: '#5fb344',      // 回避
       physique: '#00ffe1',   // 根骨
       crit: '#ffae00',       // 暴击
+      critDamage: '#fff200', // 爆伤
       power: '#a855f7',      // 战力
       coefficient: '#ff69b4', // 系数
       panel: 'rgba(22, 33, 62, 0.95)',
@@ -198,6 +199,14 @@ export class BaseComponent {
     // 根骨
     ctx.fillStyle = colors.physique;
     ctx.fillText(`根骨: ${formatNumber(combatPower.physique || 0)}`, panelX + panelWidth / 2, attrY + 25);
+
+    // 暴击
+    ctx.fillStyle = colors.crit;
+    ctx.fillText(`暴击: ${combatPower.crit || 5}%`, panelX + 25, attrY + 50);
+
+    // 爆伤
+    ctx.fillStyle = colors.critDamage;
+    ctx.fillText(`爆伤: ${Math.round((combatPower.critDamage || 1.5) * 100)}%`, panelX + panelWidth / 2, attrY + 50);
 
     // 已装备武学标题
     ctx.fillStyle = colors.text;
