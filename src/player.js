@@ -36,12 +36,13 @@ function createDefaultPlayer() {
       level: 1,              // 当前关卡
       maxUnlockedLevel: 1,   // 最高通关关卡
       bossHp: 300,          // BOSS当前血量
-      maxBossHp: 300,       // BOSS最大血量
+      maxBossHp: 300,      // BOSS最大血量
       timeLeft: 30,         // 剩余时间（秒）
       state: 'idle',         // 战斗状态: idle, fighting, win, lose
       lastUpdate: Date.now(), // 上次更新时间
       isLooping: false,      // 是否处于循环模式（失败后在上一关循环）
-      logs: []              // 战斗日志数组
+      logs: [],             // 战斗日志数组
+      lastAttackTime: 0  // 上次攻击的时间
     },
     lastSaveTime: Date.now()
   };
@@ -281,9 +282,8 @@ export class PlayerManager {
     const isLooping = battle.isLooping;
     const maxUnlockedLevel = battle.maxUnlockedLevel;
 
-    // 清空并开始新的战斗日志
-    this.clearBattleLogs();
-    this.addBattleLog(`第${level}关 BOSS出现`);
+    // 记录BOSS出现日志（不清理之前的日志，保留跨关卡历史）
+    this.addLog(`第${level}关 BOSS出现`, 'battle', 0);
 
     battle.level = level;
     battle.bossHp = maxHp;
@@ -293,6 +293,7 @@ export class PlayerManager {
     battle.lastUpdate = Date.now();
     battle.isLooping = isLooping;
     battle.maxUnlockedLevel = maxUnlockedLevel;
+    battle.lastAttackTime = Date.now(); // 重置攻击计时器
     this.savePlayer();
   }
 
@@ -312,21 +313,38 @@ export class PlayerManager {
     // 更新时间
     battle.timeLeft -= elapsed;
 
-    // 扣除BOSS血量（使用伤害）
+    // 获取战力（每秒伤害）
     const combatPower = this.calculateCombatPower(totalPhysique);
-    const damage = combatPower.damage * elapsed;
-    const prevBossHp = battle.bossHp;
-    battle.bossHp -= damage;
+    const damagePerHit = combatPower.damage; // 每次攻击的伤害
 
-    // 记录伤害日志（每秒记录一次，避免日志过多）
-    if (elapsed >= 0.5 || battle.bossHp <= 0) {
-      const actualDamage = prevBossHp - Math.max(0, battle.bossHp);
-      if (actualDamage > 0) {
-        this.addBattleLog(`造成 ${formatNumber(Math.floor(actualDamage))} 伤害`);
-        if (battle.bossHp > 0) {
-          this.addBattleLog(`BOSS剩余 ${formatNumber(Math.ceil(battle.bossHp))} 血量`);
-        }
+    // 每秒执行一次攻击
+    if (!battle.lastAttackTime) {
+      battle.lastAttackTime = now;
+    }
+    const timeSinceLastAttack = (now - battle.lastAttackTime) / 1000;
+
+    // 如果距离上次攻击超过1秒，执行攻击
+    if (timeSinceLastAttack >= 1) {
+      // 扣除BOSS血量
+      const prevBossHp = battle.bossHp;
+      battle.bossHp -= damagePerHit;
+
+      // 计算当前战力用于显示
+      const basePower = combatPower.total || 0;
+      const attackCoeff = combatPower.coefficient || 1;
+      const currentPower = Math.floor(basePower * attackCoeff);
+
+      // 记录攻击日志
+      const battleTime = Math.floor(30 - battle.timeLeft);
+      if (battle.bossHp > 0) {
+        this.addLog(`你造成 ${formatNumber(damagePerHit)} 伤害(战力${formatNumber(currentPower)})，BOSS剩余 ${formatNumber(Math.ceil(battle.bossHp))} 血量`, 'battle', battleTime);
+      } else {
+        // BOSS被击败
+        battle.bossHp = 0;
+        this.addLog(`你造成 ${formatNumber(damagePerHit)} 伤害(战力${formatNumber(currentPower)})，BOSS击败！`, 'battle', battleTime);
       }
+
+      battle.lastAttackTime = now;
     }
 
     // 检查是否胜利
@@ -342,7 +360,8 @@ export class PlayerManager {
       this.addSilver(reward);
 
       // 战斗胜利日志
-      this.addBattleLog(`战斗胜利！获得 ${formatNumber(reward)} 银两`);
+      const winBattleTime = Math.floor(30 - battle.timeLeft);
+      this.addLog(`战斗胜利！获得 ${formatNumber(reward)} 银两`, 'pickup', winBattleTime);
 
       // 延迟后自动处理，让玩家有时间点击按钮
       setTimeout(() => {
@@ -371,8 +390,9 @@ export class PlayerManager {
         this.addSilver(partialReward);
       }
 
-      // 战斗失败日志
-      this.addBattleLog(`挑战失败！获得 ${formatNumber(partialReward)} 银两`);
+      // 战斗失败日志（也是拾取奖励）
+      const loseBattleTime = Math.floor(30 - battle.timeLeft);
+      this.addLog(`挑战失败！获得 ${formatNumber(partialReward)} 银两`, 'pickup', loseBattleTime);
 
       // 退回上一关（如果大于1）
       if (battle.level > 1) {
@@ -488,20 +508,39 @@ export class PlayerManager {
     return this.player.battle.logs || [];
   }
 
-  // 添加战斗日志
-  addBattleLog(message) {
+  // 添加日志
+  // type: 'battle' | 'pickup' | 'system'
+  // battleTime: 战斗进行的时间（秒），用于battle类型日志显示时间戳
+  addLog(message, type = 'battle', battleTime = null) {
     const battle = this.player.battle;
     if (!battle.logs) {
       battle.logs = [];
     }
     battle.logs.push({
       time: Date.now(),
-      message: message
+      message: message,
+      type: type,
+      battleTime: battleTime // 战斗时间戳（秒）
     });
-    // 最多保留100条日志
-    if (battle.logs.length > 100) {
-      battle.logs = battle.logs.slice(-100);
+    // 最多保留200条日志
+    if (battle.logs.length > 200) {
+      battle.logs = battle.logs.slice(-200);
     }
+  }
+
+  // 添加战斗日志（兼容旧接口）
+  addBattleLog(message) {
+    this.addLog(message, 'battle');
+  }
+
+  // 添加拾取日志
+  addPickupLog(message) {
+    this.addLog(message, 'pickup');
+  }
+
+  // 添加系统日志
+  addSystemLog(message) {
+    this.addLog(message, 'system');
   }
 
   // 清空战斗日志

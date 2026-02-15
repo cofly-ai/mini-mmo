@@ -6,6 +6,20 @@ import { formatNumber, QUALITY_COLORS, EQUIP_SLOTS } from '../utils';
 export class MainView extends BaseComponent {
   constructor(ctx, width, height) {
     super(ctx, width, height);
+
+    // 战斗日志滚动偏移量
+    this.logScrollOffset = 0;
+
+    // 日志类型筛选
+    this.logFilter = 'all'; // all | pickup | battle | system
+
+    // 日志类型标签配置
+    this.logTabs = [
+      { key: 'all', name: '全部' },
+      { key: 'pickup', name: '拾取' },
+      { key: 'battle', name: '战斗' },
+      { key: 'system', name: '系统' }
+    ];
   }
 
   // 渲染主界面内容（不包含banner和底部导航）
@@ -342,24 +356,116 @@ export class MainView extends BaseComponent {
     ctx.fillStyle = colors.text;
     ctx.font = 'bold 12px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('战斗日志', padding + 15, logPanelY + 20);
+    ctx.fillText('日志', padding + 15, logPanelY + 18);
+
+    // 渲染日志类型标签
+    const tabY = logPanelY + 5;
+    const tabStartX = padding + 55;
+    const tabWidth = 35;
+    const tabGap = 3;
+    const tabs = this.logTabs;
+
+    // 标签背景
+    tabs.forEach((tab, index) => {
+      const x = tabStartX + index * (tabWidth + tabGap);
+      const isActive = this.logFilter === tab.key;
+
+      ctx.fillStyle = isActive ? colors.accent : colors.bgLight;
+      this.drawRoundedRect(x, tabY, tabWidth, 18, 4);
+      ctx.fill();
+
+      ctx.fillStyle = isActive ? colors.text : colors.textSecondary;
+      ctx.font = '9px PingFang SC, Microsoft YaHei, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tab.name, x + tabWidth / 2, tabY + 9);
+    });
+    ctx.textBaseline = 'alphabetic';
+
+    // 保存标签区域供点击处理
+    this.logTabArea = {
+      x: tabStartX,
+      y: tabY,
+      width: tabWidth,
+      height: 18,
+      tabs: tabs,
+      gap: tabGap
+    };
+
+    // 获取所有日志并按类型筛选
+    const allLogs = battleLogs || [];
+    let filteredLogs = allLogs;
+    if (this.logFilter !== 'all') {
+      filteredLogs = allLogs.filter(log => log.type === this.logFilter);
+    }
+
+    const logItemHeight = 16;
+    const maxVisibleLogs = Math.floor((logPanelHeight - 40) / logItemHeight);
+    const canScroll = filteredLogs.length > maxVisibleLogs;
+
+    // 如果筛选后的日志数量减少，需要重置滚动偏移
+    if (this.lastFilteredCount !== filteredLogs.length) {
+      this.logScrollOffset = 0;
+    }
+    this.lastFilteredCount = filteredLogs.length;
+
+    // 如果有新的日志，自动滚动到底部
+    if (this.lastLogCount !== allLogs.length && allLogs.length > 0) {
+      this.logScrollOffset = Math.max(0, filteredLogs.length - maxVisibleLogs);
+    }
+    this.lastLogCount = allLogs.length;
+
+    // 确保滚动偏移在有效范围内
+    if (this.logScrollOffset < 0) this.logScrollOffset = 0;
+    if (canScroll && this.logScrollOffset > filteredLogs.length - maxVisibleLogs) {
+      this.logScrollOffset = Math.max(0, filteredLogs.length - maxVisibleLogs);
+    }
+
+    // 绘制滚动箭头
+    if (this.logScrollOffset > 0) {
+      ctx.fillStyle = colors.textSecondary;
+      ctx.font = '10px PingFang SC, Microsoft YaHei, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('▲', width - padding - 15, logPanelY + 18);
+    }
+
+    if (canScroll && this.logScrollOffset < filteredLogs.length - maxVisibleLogs) {
+      ctx.fillStyle = colors.textSecondary;
+      ctx.font = '10px PingFang SC, Microsoft YaHei, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('▼', width - padding - 15, logPanelY + logPanelHeight - 8);
+    }
 
     // 日志内容区域
-    const logContentY = logPanelY + 35;
-    const logContentHeight = logPanelHeight - 45;
-    const logItemHeight = 16;
+    const logContentY = logPanelY + 28;
+    const logContentHeight = logPanelHeight - 40;
 
-    // 获取可见的日志条目（最多显示5条）
-    const logs = battleLogs || [];
-    const maxVisibleLogs = Math.floor(logContentHeight / logItemHeight);
-    const displayLogs = logs.slice(-maxVisibleLogs);
+    // 获取可见的日志条目（根据滚动偏移）
+    const displayLogs = canScroll
+      ? filteredLogs.slice(this.logScrollOffset, this.logScrollOffset + maxVisibleLogs)
+      : filteredLogs.slice(-maxVisibleLogs);
 
     // 绘制日志内容
-    ctx.font = '11px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.font = '10px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'left';
 
     displayLogs.forEach((log, index) => {
       const y = logContentY + index * logItemHeight + 12;
+
+      // 根据日志类型设置颜色前缀
+      let typeLabel = '';
+      let typeColor = colors.textSecondary;
+
+      if (log.type === 'pickup') {
+        typeLabel = '[拾取] ';
+        typeColor = colors.gold;
+      } else if (log.type === 'battle') {
+        typeLabel = '[战斗] ';
+        typeColor = colors.accent;
+      } else if (log.type === 'system') {
+        typeLabel = '[系统] ';
+        typeColor = '#3b9dfe';
+      }
 
       // 根据日志内容设置颜色
       if (log.message.includes('胜利')) {
@@ -376,19 +482,40 @@ export class MainView extends BaseComponent {
         ctx.fillStyle = colors.textSecondary;
       }
 
-      ctx.fillText(log.message.substring(0, 20), padding + 15, y);
+      // 格式化时间戳为 MM:SS
+      const formatTime = (seconds) => {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+      };
+
+      // 构建日志文本：时间戳 + 类型标签 + 消息
+      const timeStr = log.battleTime !== undefined && log.battleTime !== null
+        ? `[${formatTime(log.battleTime)}] `
+        : '';
+      const fullMessage = timeStr + typeLabel + log.message;
+
+      // 绘制日志文本（移除字符限制，让文字完整显示）
+      ctx.fillText(fullMessage, padding + 15, y);
     });
 
     // 如果没有日志
     if (displayLogs.length === 0) {
       ctx.fillStyle = colors.textSecondary;
-      ctx.fillText('等待战斗开始...', padding + 15, logContentY + 20);
+      ctx.font = '11px PingFang SC, Microsoft YaHei, sans-serif';
+      ctx.textAlign = 'center';
+      const emptyText = this.logFilter === 'all' ? '等待战斗开始...' : '暂无此类日志...';
+      ctx.fillText(emptyText, width / 2, logContentY + 25);
     }
 
-    // 保存滚动信息供点击处理
-    this.battleLogScrollInfo = {
-      canScroll: logs.length > maxVisibleLogs,
-      totalLogs: logs.length,
+    // 保存日志面板区域供手势滚动处理
+    this.battleLogPanel = {
+      x: padding,
+      y: logPanelY,
+      width: width - padding * 2,
+      height: logPanelHeight,
+      canScroll: canScroll,
+      totalLogs: filteredLogs.length,
       maxVisible: maxVisibleLogs
     };
   }
@@ -425,8 +552,41 @@ export class MainView extends BaseComponent {
     ctx.textBaseline = 'alphabetic';
   }
 
+  // 处理手势滚动（用于战斗日志）
+  handleScroll(deltaY) {
+    // 检查是否在战斗日志面板区域内
+    const panel = this.battleLogPanel;
+    if (!panel || !panel.canScroll) return;
+
+    // 每滚动 20 像素移动一行
+    const scrollAmount = Math.ceil(Math.abs(deltaY) / 20);
+    if (deltaY > 0) {
+      // 向上滚动（查看更早的日志）
+      this.logScrollOffset = Math.max(0, this.logScrollOffset - scrollAmount);
+    } else if (deltaY < 0) {
+      // 向下滚动（查看最新的日志）
+      this.logScrollOffset = Math.min(this.logScrollOffset + scrollAmount, panel.totalLogs - panel.maxVisible);
+    }
+  }
+
   // 处理点击
   handleClick(x, y) {
+    // 检查是否点击了日志类型标签
+    if (this.logTabArea) {
+      const tab = this.logTabArea;
+      for (let i = 0; i < tab.tabs.length; i++) {
+        const tabX = tab.x + i * (tab.width + tab.gap);
+        if (x >= tabX && x <= tabX + tab.width && y >= tab.y && y <= tab.y + tab.height) {
+          const newFilter = tab.tabs[i].key;
+          if (newFilter !== this.logFilter) {
+            this.logFilter = newFilter;
+            this.logScrollOffset = 0;
+            return;
+          }
+        }
+      }
+    }
+
     // 检查是否点击了挑战按钮
     if (this.challengeButton) {
       const btn = this.challengeButton;
