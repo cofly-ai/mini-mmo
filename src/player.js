@@ -67,11 +67,17 @@ export class PlayerManager {
   constructor() {
     this.player = this.loadPlayer();
     this.onSilverChange = null; // 银两变化回调
+    this.onAttack = null; // 攻击回调 (damage, isCrit)
   }
 
   // 设置银两变化回调
   setSilverChangeCallback(callback) {
     this.onSilverChange = callback;
+  }
+
+  // 设置攻击回调
+  setAttackCallback(callback) {
+    this.onAttack = callback;
   }
 
   // 加载玩家数据
@@ -386,6 +392,11 @@ export class PlayerManager {
       }
 
       battle.lastAttackTime = now;
+
+      // 触发攻击回调（用于动画）
+      if (this.onAttack) {
+        this.onAttack(finalDamage, isCrit);
+      }
     }
 
     // 检查是否胜利

@@ -6,6 +6,72 @@ import { formatNumber } from '../utils';
 export class BattlePanel extends BaseComponent {
   constructor(ctx, width, height) {
     super(ctx, width, height);
+
+    // 加载图片
+    this.playerImg = null;
+    this.bossImg = null;
+    this.loadImages();
+
+    // 动画状态
+    this.attackState = 'idle'; // idle | attacking
+    this.attackStartTime = 0;
+    this.attackDuration = 500; // 攻击动画时长 500ms
+
+    // 伤害飘字列表
+    this.damageTexts = []; // {value, x, y, alpha, startTime, isCrit}
+    this.damageTextDuration = 1500; // 飘字时长 1500ms
+  }
+
+  // 加载图片
+  loadImages() {
+    // 创建 Image 对象
+    this.playerImg = new Image();
+    this.playerImg.src = './src/assets/player.png';
+
+    this.bossImg = new Image();
+    this.bossImg.src = './src/assets/boss.png';
+  }
+
+  // 触发攻击动画
+  triggerAttack(damage, isCrit) {
+    this.attackState = 'attacking';
+    this.attackStartTime = Date.now();
+
+    // 添加伤害飘字
+    const bossCenterX = this.width * 0.75;
+    const bossTopY = this.topSafeArea + 200;
+    this.damageTexts.push({
+      value: damage,
+      x: bossCenterX,
+      y: bossTopY,
+      alpha: 1,
+      startTime: Date.now(),
+      isCrit: isCrit
+    });
+
+    // 限制飘字数量
+    if (this.damageTexts.length > 10) {
+      this.damageTexts.shift();
+    }
+  }
+
+  // 更新动画状态
+  updateAnimation(deltaTime) {
+    const now = Date.now();
+
+    // 更新攻击动画状态
+    if (this.attackState === 'attacking') {
+      const elapsed = now - this.attackStartTime;
+      if (elapsed >= this.attackDuration) {
+        this.attackState = 'idle';
+      }
+    }
+
+    // 更新伤害飘字
+    this.damageTexts = this.damageTexts.filter(dt => {
+      const elapsed = now - dt.startTime;
+      return elapsed < this.damageTextDuration;
+    });
   }
 
   // 渲染战斗面板
@@ -106,19 +172,20 @@ export class BattlePanel extends BaseComponent {
       ctx.fillText(`剩余时间: ${Math.ceil(battle.timeLeft)}秒`, width / 2, battlePanelY + 120);
     }
 
-    // 战力要求 vs 伤害
-    const requirementY = battlePanelY + 145;
-    ctx.textAlign = 'left';
+    // 战力要求（右上角）
+    ctx.textAlign = 'right';
     ctx.fillStyle = colors.textSecondary;
     ctx.font = '13px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.fillText(`战力要求: ${formatNumber(levelRequirement)}`, hpBarX, requirementY);
+    ctx.fillText(`战力要求: ${formatNumber(levelRequirement)}`, battlePanelX + battlePanelWidth - 30, battlePanelY + 35);
 
-    ctx.textAlign = 'right';
-    ctx.fillStyle = colors.green;
-    ctx.fillText(`伤害: ${formatNumber(combatPower.damage)}`, hpBarX + hpBarWidth, requirementY);
+    // 渲染战斗角色图片（在血条下方）
+    this.renderBattleCharacters(ctx, battlePanelX, battlePanelY, battlePanelWidth);
+
+    // 渲染伤害飘字
+    this.renderDamageTexts(ctx);
 
     // 挑战按钮
-    const buttonY = battlePanelY + 180;
+    const buttonY = battlePanelY + 200;
     const buttonWidth = 140;
     const buttonHeight = 35;
     const buttonX = (width - buttonWidth) / 2;
@@ -169,7 +236,7 @@ export class BattlePanel extends BaseComponent {
     this.challengeButton = { x: buttonX, y: buttonY, width: buttonWidth, height: buttonHeight, action: buttonAction, enabled: buttonEnabled };
 
     // 状态文字说明
-    const hintY = battlePanelY + 230;
+    const hintY = battlePanelY + 250;
     ctx.textAlign = 'center';
     ctx.fillStyle = colors.textSecondary;
     ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
@@ -206,5 +273,107 @@ export class BattlePanel extends BaseComponent {
   // 获取挑战按钮
   getChallengeButton() {
     return this.challengeButton;
+  }
+
+  // 渲染战斗角色图片
+  renderBattleCharacters(ctx, panelX, panelY, panelWidth) {
+    const now = Date.now();
+    const charSize = 60; // 角色图片大小
+    const centerY = panelY + 155; // 垂直居中位置（在血条下方）
+
+    // 计算攻击动画位移
+    let playerOffsetX = 0;
+    let bossOffsetX = 0;
+
+    if (this.attackState === 'attacking') {
+      const elapsed = now - this.attackStartTime;
+      const progress = Math.min(elapsed / this.attackDuration, 1);
+
+      if (progress < 0.4) {
+        // 0-40%: 玩家向右移动 (0 -> 30px)
+        const moveProgress = progress / 0.4;
+        playerOffsetX = 30 * Math.sin(moveProgress * Math.PI / 2);
+      } else if (progress < 0.6) {
+        // 40-60%: 玩家返回，Boss受击移动
+        const hitProgress = (progress - 0.4) / 0.2;
+        playerOffsetX = 30 * Math.cos(hitProgress * Math.PI / 2);
+        bossOffsetX = 10 * Math.sin(hitProgress * Math.PI);
+      } else {
+        // 60-100%: 全部返回
+        const returnProgress = (progress - 0.6) / 0.4;
+        playerOffsetX = 30 * Math.cos(returnProgress * Math.PI / 2) * 0.3;
+        bossOffsetX = 10 * Math.cos(returnProgress * Math.PI) * 0.3;
+      }
+    }
+
+    // 渲染玩家（左侧 1/4 处）
+    const playerX = panelX + panelWidth * 0.25 - charSize / 2 + playerOffsetX;
+    if (this.playerImg && this.playerImg.complete) {
+      ctx.drawImage(this.playerImg, playerX, centerY - charSize / 2, charSize, charSize);
+    } else {
+      // 备用：绘制占位符
+      ctx.fillStyle = '#5FB344';
+      ctx.beginPath();
+      ctx.arc(playerX + charSize / 2, centerY, charSize / 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '20px PingFang SC, Microsoft YaHei, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('侠', playerX + charSize / 2, centerY);
+    }
+
+    // 渲染Boss（右侧 1/4 处）
+    const bossX = panelX + panelWidth * 0.75 - charSize / 2 + bossOffsetX;
+    if (this.bossImg && this.bossImg.complete) {
+      ctx.drawImage(this.bossImg, bossX, centerY - charSize / 2, charSize, charSize);
+    } else {
+      // 备用：绘制占位符
+      ctx.fillStyle = '#e94560';
+      ctx.beginPath();
+      ctx.arc(bossX + charSize / 2, centerY, charSize / 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '20px PingFang SC, Microsoft YaHei, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('BOSS', bossX + charSize / 2, centerY);
+    }
+  }
+
+  // 渲染伤害飘字
+  renderDamageTexts(ctx) {
+    const now = Date.now();
+
+    this.damageTexts.forEach(dt => {
+      const elapsed = now - dt.startTime;
+      const progress = elapsed / this.damageTextDuration;
+
+      // 计算透明度（淡出）
+      const alpha = 1 - progress;
+
+      // 计算向上移动
+      const offsetY = progress * 50;
+
+      // 设置样式
+      ctx.globalAlpha = alpha;
+      ctx.textAlign = 'center';
+
+      if (dt.isCrit) {
+        // 暴击伤害样式
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = 'bold 20px PingFang SC, Microsoft YaHei, sans-serif';
+      } else {
+        // 普通伤害样式
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '16px PingFang SC, Microsoft YaHei, sans-serif';
+      }
+
+      // 绘制伤害数字
+      const displayText = dt.isCrit ? `暴击! ${formatNumber(dt.value)}` : formatNumber(dt.value);
+      ctx.fillText(displayText, dt.x, dt.y - offsetY);
+
+      ctx.globalAlpha = 1;
+    });
   }
 }

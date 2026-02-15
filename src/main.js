@@ -101,6 +101,14 @@ export class Game {
       this.triggerSilverAnimation(amount);
     });
 
+    // 设置攻击回调（触发战斗动画）
+    this.playerManager.setAttackCallback((damage, isCrit) => {
+      const mainView = this.uiManager.views.main;
+      if (mainView && mainView.battlePanel) {
+        mainView.battlePanel.triggerAttack(damage, isCrit);
+      }
+    });
+
     // 生成初始装备和武学（如果是新玩家）
     this.tryGenerateStarterItems();
 
@@ -232,6 +240,12 @@ export class Game {
   update(deltaTime) {
     // 更新动画
     this.uiManager.updateAnimation(deltaTime);
+
+    // 更新战斗面板动画
+    const mainView = this.uiManager.views.main;
+    if (mainView && mainView.battlePanel) {
+      mainView.battlePanel.updateAnimation(deltaTime);
+    }
 
     // 记录上一帧战斗状态
     const prevBattle = this.playerManager.getBattle();
