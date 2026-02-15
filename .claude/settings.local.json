@@ -12,5 +12,8 @@
       "Bash(dir:*)",
       "Bash(findstr:*)"
     ]
+  },
+  "enabledPlugins": {
+    "claude-mem@thedotmack": true
   }
 }

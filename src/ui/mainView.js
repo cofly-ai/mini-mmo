@@ -183,7 +183,7 @@ export class MainView extends BaseComponent {
     ctx.textBaseline = 'alphabetic';
 
     // 保存按钮区域供点击检测
-    this.challengeButton = { x: buttonX, y: buttonY, width: buttonWidth, height: buttonHeight, action: buttonAction };
+    this.challengeButton = { x: buttonX, y: buttonY, width: buttonWidth, height: buttonHeight, action: buttonAction, enabled: buttonEnabled };
 
     // 战斗状态文字说明
     const hintY = battlePanelY + 230;
@@ -220,6 +220,9 @@ export class MainView extends BaseComponent {
 
     // 装备展示区域 - 人物身体形状
     this.renderEquipmentDisplay(viewData);
+
+    // 战斗日志区域
+    this.renderBattleLogs(viewData);
   }
 
   // 渲染装备展示区域
@@ -310,6 +313,86 @@ export class MainView extends BaseComponent {
     ctx.textBaseline = 'alphabetic';
   }
 
+  // 渲染战斗日志区域
+  renderBattleLogs(viewData) {
+    const { battleLogs } = viewData;
+    const { ctx, width, padding, colors, topSafeArea } = this;
+
+    const bannerHeight = 50;
+    const contentStartY = topSafeArea + bannerHeight;
+    const battlePanelHeight = 260;
+
+    // 计算装备卡片区域高度
+    const slotSize = 36;
+    const slotGap = 10;
+    const rowGap = 7;
+    const cardPadding = 12;
+    const cardHeight = cardPadding * 2 + slotSize * 3 + rowGap * 4;
+
+    // 战斗日志面板位置
+    const logPanelY = contentStartY + battlePanelHeight + 15 + cardHeight + 15;
+    const logPanelHeight = 120;
+
+    // 战斗日志面板背景
+    ctx.fillStyle = colors.panel;
+    this.drawRoundedRect(padding, logPanelY, width - padding * 2, logPanelHeight, 10);
+    ctx.fill();
+
+    // 标题
+    ctx.fillStyle = colors.text;
+    ctx.font = 'bold 12px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('战斗日志', padding + 15, logPanelY + 20);
+
+    // 日志内容区域
+    const logContentY = logPanelY + 35;
+    const logContentHeight = logPanelHeight - 45;
+    const logItemHeight = 16;
+
+    // 获取可见的日志条目（最多显示5条）
+    const logs = battleLogs || [];
+    const maxVisibleLogs = Math.floor(logContentHeight / logItemHeight);
+    const displayLogs = logs.slice(-maxVisibleLogs);
+
+    // 绘制日志内容
+    ctx.font = '11px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.textAlign = 'left';
+
+    displayLogs.forEach((log, index) => {
+      const y = logContentY + index * logItemHeight + 12;
+
+      // 根据日志内容设置颜色
+      if (log.message.includes('胜利')) {
+        ctx.fillStyle = colors.green;
+      } else if (log.message.includes('失败')) {
+        ctx.fillStyle = '#e94560';
+      } else if (log.message.includes('BOSS剩余')) {
+        ctx.fillStyle = colors.textSecondary;
+      } else if (log.message.includes('造成')) {
+        ctx.fillStyle = colors.accent;
+      } else if (log.message.includes('出现')) {
+        ctx.fillStyle = colors.gold;
+      } else {
+        ctx.fillStyle = colors.textSecondary;
+      }
+
+      ctx.fillText(log.message.substring(0, 20), padding + 15, y);
+    });
+
+    // 如果没有日志
+    if (displayLogs.length === 0) {
+      ctx.fillStyle = colors.textSecondary;
+      ctx.fillText('等待战斗开始...', padding + 15, logContentY + 20);
+    }
+
+    // 保存滚动信息供点击处理
+    this.battleLogScrollInfo = {
+      canScroll: logs.length > maxVisibleLogs,
+      totalLogs: logs.length,
+      maxVisible: maxVisibleLogs
+    };
+  }
+
   // 绘制单个装备槽位
   drawEquipSlot(ctx, x, y, size, equip, slotKey) {
     const slotConfig = EQUIP_SLOTS[slotKey];
@@ -348,7 +431,7 @@ export class MainView extends BaseComponent {
     if (this.challengeButton) {
       const btn = this.challengeButton;
       // 增加点击区域范围以确保更容易点击
-      const padding = 10;
+      const padding = 20;
       const inButton = x >= btn.x - padding && x <= btn.x + btn.width + padding &&
                        y >= btn.y - padding && y <= btn.y + btn.height + padding;
       if (inButton) {

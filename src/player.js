@@ -1,6 +1,6 @@
 // 玩家数据管理模块
 
-import { loadData, saveData } from './utils';
+import { loadData, saveData, formatNumber } from './utils';
 
 const PLAYER_KEY = 'wuxia_player_data';
 
@@ -40,7 +40,8 @@ function createDefaultPlayer() {
       timeLeft: 30,         // 剩余时间（秒）
       state: 'idle',         // 战斗状态: idle, fighting, win, lose
       lastUpdate: Date.now(), // 上次更新时间
-      isLooping: false       // 是否处于循环模式（失败后在上一关循环）
+      isLooping: false,      // 是否处于循环模式（失败后在上一关循环）
+      logs: []              // 战斗日志数组
     },
     lastSaveTime: Date.now()
   };
@@ -280,6 +281,10 @@ export class PlayerManager {
     const isLooping = battle.isLooping;
     const maxUnlockedLevel = battle.maxUnlockedLevel;
 
+    // 清空并开始新的战斗日志
+    this.clearBattleLogs();
+    this.addBattleLog(`第${level}关 BOSS出现`);
+
     battle.level = level;
     battle.bossHp = maxHp;
     battle.maxBossHp = maxHp;
@@ -288,6 +293,7 @@ export class PlayerManager {
     battle.lastUpdate = Date.now();
     battle.isLooping = isLooping;
     battle.maxUnlockedLevel = maxUnlockedLevel;
+    this.savePlayer();
   }
 
   // 更新战斗（每帧调用）
@@ -308,7 +314,20 @@ export class PlayerManager {
 
     // 扣除BOSS血量（使用伤害）
     const combatPower = this.calculateCombatPower(totalPhysique);
-    battle.bossHp -= combatPower.damage * elapsed;
+    const damage = combatPower.damage * elapsed;
+    const prevBossHp = battle.bossHp;
+    battle.bossHp -= damage;
+
+    // 记录伤害日志（每秒记录一次，避免日志过多）
+    if (elapsed >= 0.5 || battle.bossHp <= 0) {
+      const actualDamage = prevBossHp - Math.max(0, battle.bossHp);
+      if (actualDamage > 0) {
+        this.addBattleLog(`造成 ${formatNumber(Math.floor(actualDamage))} 伤害`);
+        if (battle.bossHp > 0) {
+          this.addBattleLog(`BOSS剩余 ${formatNumber(Math.ceil(battle.bossHp))} 血量`);
+        }
+      }
+    }
 
     // 检查是否胜利
     if (battle.bossHp <= 0) {
@@ -322,17 +341,22 @@ export class PlayerManager {
       const reward = getLevelReward(battle.level);
       this.addSilver(reward);
 
-      // 根据 isLooping 决定下一步
-      if (battle.isLooping) {
-        // 在循环模式：战斗胜利后继续在当前关卡循环，延迟后自动重新挑战
-        setTimeout(() => {
-          this.retryCurrentLevel();
+      // 战斗胜利日志
+      this.addBattleLog(`战斗胜利！获得 ${formatNumber(reward)} 银两`);
+
+      // 延迟后自动处理，让玩家有时间点击按钮
+      setTimeout(() => {
+        if (battle.state === 'win') { // 确认状态还是 win
+          if (battle.isLooping) {
+            // 在循环模式：战斗胜利后继续在当前关卡循环
+            this.retryCurrentLevel();
+          } else {
+            // 不在循环模式：自动进入下一关
+            this.advanceToNextLevel();
+          }
           this.savePlayer();
-        }, 1500);
-      } else {
-        // 不在循环模式：自动进入下一关
-        this.advanceToNextLevel();
-      }
+        }
+      }, 1500);
     }
 
     // 检查是否失败
@@ -347,18 +371,20 @@ export class PlayerManager {
         this.addSilver(partialReward);
       }
 
-      // 退回上一关（如果大于1），并进入循环模式
+      // 战斗失败日志
+      this.addBattleLog(`挑战失败！获得 ${formatNumber(partialReward)} 银两`);
+
+      // 退回上一关（如果大于1）
       if (battle.level > 1) {
         battle.level--;
       }
-      // 设置为循环模式
-      battle.isLooping = true;
-      // 重置当前关卡战斗数据
+      // 重置当前关卡战斗数据，进入循环模式
       const maxHp = getBossHp(battle.level);
       battle.bossHp = maxHp;
       battle.maxBossHp = maxHp;
       battle.timeLeft = 30;
       battle.state = 'idle';
+      battle.isLooping = true;
       // 保存数据
       this.savePlayer();
     }
@@ -406,13 +432,13 @@ export class PlayerManager {
     if (battle.maxUnlockedLevel === undefined) {
       battle.maxUnlockedLevel = battle.level;
     }
-    // 只有当当前关卡已达到最高通关关卡时才能进入下一关
-    if (battle.level >= battle.maxUnlockedLevel) {
+    // 玩家可以进入下一关（最多到 maxUnlockedLevel + 1）
+    if (battle.level < battle.maxUnlockedLevel + 1) {
       battle.level++;
       battle.maxBossHp = getBossHp(battle.level);
       battle.bossHp = battle.maxBossHp;
       battle.timeLeft = 30;
-      battle.state = 'idle'; // 设置为 idle，让玩家点击挑战开始战斗
+      battle.state = 'idle';
       battle.lastUpdate = Date.now();
       // 退出循环模式
       battle.isLooping = false;
@@ -455,5 +481,31 @@ export class PlayerManager {
     battle.state = 'fighting';
     battle.lastUpdate = Date.now();
     // 保持 isLooping 状态
+  }
+
+  // 获取战斗日志
+  getBattleLogs() {
+    return this.player.battle.logs || [];
+  }
+
+  // 添加战斗日志
+  addBattleLog(message) {
+    const battle = this.player.battle;
+    if (!battle.logs) {
+      battle.logs = [];
+    }
+    battle.logs.push({
+      time: Date.now(),
+      message: message
+    });
+    // 最多保留100条日志
+    if (battle.logs.length > 100) {
+      battle.logs = battle.logs.slice(-100);
+    }
+  }
+
+  // 清空战斗日志
+  clearBattleLogs() {
+    this.player.battle.logs = [];
   }
 }

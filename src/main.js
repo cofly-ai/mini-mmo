@@ -243,10 +243,9 @@ export class Game {
     // 战斗胜利/失败的银两奖励通过 PlayerManager.addSilver 回调自动触发动画
     this.playerManager.updateBattle(deltaTime, totalPhysique);
 
-    // 自动开始战斗：idle 状态时自动开始（除非在循环模式）
+    // 自动开始战斗：idle 状态时自动开始
     const battle = this.playerManager.getBattle();
-    // isLooping 为 true 时不自动开始，让玩家选择
-    if (battle.state === 'idle' && battle.isLooping !== true) {
+    if (battle.state === 'idle') {
       this.playerManager.startBattle();
     }
 
@@ -298,6 +297,7 @@ export class Game {
       industryItems: this.equipmentSystem.getIndustryItems(),
       rankData: this.rankManager.getLocalRank(),
       battle: battle,
+      battleLogs: this.playerManager.getBattleLogs(),
       maxUnlockedLevel: this.playerManager.getMaxUnlockedLevel(),
       levelRequirement: levelRequirement,
       silverChange: this.silverChange,

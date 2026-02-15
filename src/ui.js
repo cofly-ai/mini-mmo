@@ -94,13 +94,16 @@ export class UIManager extends BaseComponent {
     // 1. 先处理公共UI的点击（人物详情弹层、头像、底部导航）
     const commonAction = this.handleCommonClick(x, y);
     if (commonAction !== undefined) {
+      console.log('commonAction:', commonAction);
       return commonAction;
     }
 
     // 2. 传递给当前视图处理特定逻辑
     const view = this.views[this.currentView];
+    console.log('currentView:', this.currentView, 'has handleClick:', !!view?.handleClick);
     if (view && view.handleClick) {
       const viewAction = view.handleClick(x, y);
+      console.log('viewAction:', viewAction);
       if (viewAction) {
         return viewAction;
       }
