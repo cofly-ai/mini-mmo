@@ -44,6 +44,26 @@ export class MartialArtsSystem {
     return this.martialArts.find(ma => ma.id === id) || null;
   }
 
+  // 根据名称、分类、品质查找武学（用于判断是否已学过）
+  findMartialArt(name, category, quality) {
+    return this.martialArts.find(ma => ma.name === name && ma.category === category && ma.quality === quality) || null;
+  }
+
+  // 添加或升级武学（已学过则升级，否则添加）
+  // 返回: { action: 'added' | 'upgraded', martialArt: object }
+  addOrUpgradeMartialArt(martialArt) {
+    const existing = this.findMartialArt(martialArt.name, martialArt.category, martialArt.quality);
+    if (existing) {
+      // 已学过，升级
+      this.upgradeMartialArt(existing.id);
+      return { action: 'upgraded', martialArt: existing };
+    } else {
+      // 未学过，添加
+      this.addMartialArt(martialArt);
+      return { action: 'added', martialArt };
+    }
+  }
+
   // 添加武学
   addMartialArt(martialArt) {
     this.martialArts.push(martialArt);

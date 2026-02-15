@@ -3,7 +3,7 @@
 import { PlayerManager } from './player';
 import { EquipmentSystem } from './equipment';
 import { MartialArtsSystem } from './martialArts';
-import { IndustrySystem } from './industry';
+import { IndustrySystem, INDUSTRY_ITEMS } from './industry';
 import { UIManager } from './ui';
 import { RankManager } from './rank';
 
@@ -107,6 +107,35 @@ export class Game {
       if (mainView && mainView.battlePanel) {
         mainView.battlePanel.triggerAttack(damage, isCrit);
       }
+    });
+
+    // 设置掉落回调（处理战斗掉落）
+    this.playerManager.setDropCallback((drops) => {
+      drops.forEach(drop => {
+        const qualityNames = { novice: '凡品', refined: '精品', epic: '珍品', legendary: '极品', divine: '神品' };
+        const qualityName = qualityNames[drop.quality];
+
+        if (drop.type === 'equipment') {
+          this.equipmentSystem.addItem(drop.item);
+          this.playerManager.addPickupLog(`获得 ${qualityName}${drop.item.name}`);
+        } else if (drop.type === 'martialArt') {
+          const result = this.martialArtsSystem.addOrUpgradeMartialArt(drop.item);
+          if (result.action === 'upgraded') {
+            const upgradedMa = this.martialArtsSystem.getMartialArt(result.martialArt.id);
+            const newLevel = upgradedMa ? upgradedMa.level : 1;
+            this.playerManager.addPickupLog(`${drop.item.name}升级至Lv.${newLevel}`);
+            // 同步已装备的武学数据（可能正在装备此武学）
+            this.syncEquippedMartialArts();
+          } else {
+            this.playerManager.addPickupLog(`学会 ${qualityName}${drop.item.name}`);
+          }
+        } else if (drop.type === 'industryItem') {
+          this.equipmentSystem.addIndustryItem(drop.item.type, drop.item.quality, drop.item.count);
+          const itemNames = INDUSTRY_ITEMS[drop.item.type] || {};
+          const itemName = itemNames[drop.item.quality] || '产业道具';
+          this.playerManager.addPickupLog(`获得 ${qualityName}${itemName}`);
+        }
+      });
     });
 
     // 生成初始装备和武学（如果是新玩家）

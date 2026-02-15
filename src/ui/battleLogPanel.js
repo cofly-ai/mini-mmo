@@ -156,17 +156,23 @@ export class BattleLogPanel extends BaseComponent {
       else if (log.message.includes('BOSS剩余')) contentColor = colors.textSecondary;
       else if (log.message.includes('造成')) contentColor = colors.accent;
       else if (log.message.includes('出现')) contentColor = colors.gold;
+      // 掉落物品品质颜色
+      else if (log.message.includes('神品')) contentColor = colors.gold;
+      else if (log.message.includes('极品')) contentColor = '#A855F7';
+      else if (log.message.includes('珍品')) contentColor = '#3B9DFE';
+      else if (log.message.includes('精品')) contentColor = '#5FB344';
+      else if (log.message.includes('凡品')) contentColor = '#BFBFBF';
 
-      // 格式化时间
-      const formatTime = (seconds) => {
-        const mins = Math.floor(seconds / 60);
-        const secs = seconds % 60;
-        return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+      // 格式化时间为真实时间 HH:MM:SS
+      const formatRealTime = (timestamp) => {
+        const date = new Date(timestamp);
+        const hours = date.getHours();
+        const minutes = date.getMinutes();
+        const seconds = date.getSeconds();
+        return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
       };
 
-      const timeStr = log.battleTime !== undefined && log.battleTime !== null
-        ? `[${formatTime(log.battleTime)}] `
-        : '';
+      const timeStr = log.time ? `[${formatRealTime(log.time)}] ` : '';
 
       ctx.fillStyle = contentColor;
       ctx.fillText(timeStr + log.message, padding + 15, y);

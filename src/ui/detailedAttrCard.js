@@ -80,7 +80,7 @@ export class DetailedAttrCard extends BaseComponent {
 
     // 第二行：暴击、爆伤、系数
     ctx.fillStyle = colors.crit;
-    ctx.fillText(`暴击 ${combatPower.crit || 5}%`, detailStartX, detailStartY + 20);
+    ctx.fillText(`暴击 ${combatPower.critRate || 5}%`, detailStartX, detailStartY + 20);
 
     ctx.fillStyle = colors.critDamage;
     ctx.fillText(`爆伤 ${Math.round((combatPower.critDamage || 1.5) * 100)}%`, detailStartX + detailPadding, detailStartY + 20);

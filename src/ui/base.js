@@ -202,7 +202,7 @@ export class BaseComponent {
 
     // 暴击
     ctx.fillStyle = colors.crit;
-    ctx.fillText(`暴击: ${combatPower.crit || 5}%`, panelX + 25, attrY + 50);
+    ctx.fillText(`暴击: ${combatPower.critRate || 5}%`, panelX + 25, attrY + 50);
 
     // 爆伤
     ctx.fillStyle = colors.critDamage;

@@ -1,8 +1,24 @@
 // 玩家数据管理模块
 
-import { loadData, saveData, formatNumber } from './utils';
+import { loadData, saveData, formatNumber, generateEquipment, generateMartialArt } from './utils';
 
 const PLAYER_KEY = 'wuxia_player_data';
+
+// 掉落系统配置
+const DROP_CONFIG = {
+  baseRates: {
+    novice: 10,      // 凡品 10%
+    refined: 3,      // 精品 3%
+    epic: 1,         // 珍品 1%
+    legendary: 0.5,  // 极品 0.5%
+    divine: 0.01     // 神品 0.01%
+  },
+  rateIncreasePerLevel: 0.001,  // 每关增加 0.001%
+  types: ['equipment', 'martialArt', 'industryItem'],
+  equipmentSlots: ['weapon', 'fist', 'hidden', 'head', 'chest', 'legs', 'feet', 'necklace', 'ring1', 'ring2'],
+  martialArtCategories: ['weapon', 'fist', 'hidden', 'internal', 'lightness'],
+  industryTypes: ['inn', 'restaurant', 'pawnshop', 'musicHall']
+};
 
 // 默认玩家数据
 function createDefaultPlayer() {
@@ -40,6 +56,7 @@ function createDefaultPlayer() {
       bossHp: 300,          // BOSS当前血量
       maxBossHp: 300,      // BOSS最大血量
       timeLeft: 30,         // 剩余时间（秒）
+      battleTime: 0,         // 战斗已进行时间（秒）
       state: 'idle',         // 战斗状态: idle, fighting, win, lose
       lastUpdate: Date.now(), // 上次更新时间
       isLooping: false,      // 是否处于循环模式（失败后在上一关循环）
@@ -68,6 +85,7 @@ export class PlayerManager {
     this.player = this.loadPlayer();
     this.onSilverChange = null; // 银两变化回调
     this.onAttack = null; // 攻击回调 (damage, isCrit)
+    this.onDrop = null; // 掉落回调
   }
 
   // 设置银两变化回调
@@ -78,6 +96,11 @@ export class PlayerManager {
   // 设置攻击回调
   setAttackCallback(callback) {
     this.onAttack = callback;
+  }
+
+  // 设置掉落回调
+  setDropCallback(callback) {
+    this.onDrop = callback;
   }
 
   // 加载玩家数据
@@ -123,6 +146,10 @@ export class PlayerManager {
         saved.battle.state = 'idle';
         saved.battle.bossHp = saved.battle.maxBossHp;
         saved.battle.timeLeft = 30;
+      }
+      // 兼容旧存档：没有battleTime字段则初始化为0
+      if (saved.battle.battleTime === undefined) {
+        saved.battle.battleTime = 0;
       }
       saved.battle.lastUpdate = Date.now();
 
@@ -244,6 +271,8 @@ export class PlayerManager {
 
   // 计算战力
   // totalPhysique: 来自所有已学会武学的根骨总和（不是只计算已装备的）
+  // 战力 = (攻击力 × 系数 × 暴击期望) + 防御价值 + 回避价值
+  // 暴击期望 = 1 + 暴击率 × (暴击伤害 - 1)
   calculateCombatPower(totalPhysique = 0) {
     const martialArts = this.player.equippedMartialArts;
     const equipment = this.player.equipment;
@@ -269,15 +298,32 @@ export class PlayerManager {
       }
     });
 
+    // 获取暴击率和暴击伤害
+    const critRate = this.player.crit || 5;
+    const critDamage = this.player.critDamage || 1.5;
+
     // 战斗系数 = 1 + (根骨 / 1000)，保留1位小数
     // 每100点根骨增加0.1系数
     const attackCoefficient = Math.round((1 + totalPhysique / 1000) * 10) / 10;
 
-    // 基础战力
-    const basePower = totalAttack + totalDefense + totalDodge;
+    // 暴击期望伤害加成 = 1 + 暴击率 × (暴击伤害 - 1)
+    // 例如：5%暴击率，150%暴击伤害 = 1 + 0.05 × 0.5 = 1.025
+    const critExpectation = 1 + (critRate / 100) * (critDamage - 1);
 
-    // 伤害 = 战力 × 系数
-    const damage = Math.floor(basePower * attackCoefficient);
+    // 有效攻击力 = 攻击力 × 系数 × 暴击期望
+    const effectiveAttack = totalAttack * attackCoefficient * critExpectation;
+
+    // 防御价值 = 防御力 × 0.3（防御提供生存能力）
+    const defenseValue = totalDefense * 0.3;
+
+    // 回避价值 = 回避 × 0.5（回避提供生存能力）
+    const dodgeValue = totalDodge * 0.5;
+
+    // 综合战力
+    const total = Math.floor(effectiveAttack + defenseValue + dodgeValue);
+
+    // 伤害 = 有效攻击力（每秒伤害）
+    const damage = Math.floor(effectiveAttack);
 
     return {
       attack: totalAttack,
@@ -285,10 +331,11 @@ export class PlayerManager {
       dodge: totalDodge,
       physique: totalPhysique,
       coefficient: attackCoefficient,
+      critRate: critRate,
+      critDamage: critDamage,
+      critExpectation: critExpectation,
       damage: damage,
-      crit: this.player.crit || 5,
-      critDamage: this.player.critDamage || 1.5,
-      total: basePower  // 战力 = 攻击 + 防御 + 回避（不含系数）
+      total: total
     };
   }
 
@@ -319,6 +366,7 @@ export class PlayerManager {
     battle.bossHp = maxHp;
     battle.maxBossHp = maxHp;
     battle.timeLeft = 30;
+    battle.battleTime = 0;  // 重置战斗时间
     battle.state = 'fighting';
     battle.lastUpdate = Date.now();
     battle.isLooping = isLooping;
@@ -340,8 +388,9 @@ export class PlayerManager {
     const elapsed = (now - battle.lastUpdate) / 1000;
     battle.lastUpdate = now;
 
-    // 更新时间
+    // 更新剩余时间和已战斗时间
     battle.timeLeft -= elapsed;
+    battle.battleTime += elapsed;
 
     // 获取战力（每秒伤害）
     const combatPower = this.calculateCombatPower(totalPhysique);
@@ -374,20 +423,20 @@ export class PlayerManager {
       const currentPower = Math.floor(basePower * attackCoeff);
 
       // 记录攻击日志
-      const battleTime = Math.floor(30 - battle.timeLeft);
+      const battleTime = Math.floor(battle.battleTime);
       if (battle.bossHp > 0) {
         if (isCrit) {
-          this.addLog(`暴击！造成 ${formatNumber(finalDamage)} 伤害(战力${formatNumber(currentPower)})，BOSS剩余 ${formatNumber(Math.ceil(battle.bossHp))} 血量`, 'battle', battleTime);
+          this.addLog(`暴击！造成 ${formatNumber(finalDamage)} 伤害(战力${formatNumber(currentPower)})，BOSS剩余 ${formatNumber(Math.ceil(battle.bossHp))} 血量`, 'battle');
         } else {
-          this.addLog(`你造成 ${formatNumber(finalDamage)} 伤害(战力${formatNumber(currentPower)})，BOSS剩余 ${formatNumber(Math.ceil(battle.bossHp))} 血量`, 'battle', battleTime);
+          this.addLog(`你造成 ${formatNumber(finalDamage)} 伤害(战力${formatNumber(currentPower)})，BOSS剩余 ${formatNumber(Math.ceil(battle.bossHp))} 血量`, 'battle');
         }
       } else {
         // BOSS被击败
         battle.bossHp = 0;
         if (isCrit) {
-          this.addLog(`暴击！造成 ${formatNumber(finalDamage)} 伤害(战力${formatNumber(currentPower)})，BOSS击败！`, 'battle', battleTime);
+          this.addLog(`暴击！造成 ${formatNumber(finalDamage)} 伤害(战力${formatNumber(currentPower)})，BOSS击败！`, 'battle');
         } else {
-          this.addLog(`你造成 ${formatNumber(finalDamage)} 伤害(战力${formatNumber(currentPower)})，BOSS击败！`, 'battle', battleTime);
+          this.addLog(`你造成 ${formatNumber(finalDamage)} 伤害(战力${formatNumber(currentPower)})，BOSS击败！`, 'battle');
         }
       }
 
@@ -412,8 +461,16 @@ export class PlayerManager {
       this.addSilver(reward);
 
       // 战斗胜利日志
-      const winBattleTime = Math.floor(30 - battle.timeLeft);
+      const winBattleTime = Math.floor(battle.battleTime);
       this.addLog(`战斗胜利！获得 ${formatNumber(reward)} 银两`, 'pickup', winBattleTime);
+
+      // 处理掉落
+      if (this.onDrop) {
+        const drops = this.handleBattleDrop(battle);
+        if (drops.length > 0) {
+          this.onDrop(drops);
+        }
+      }
 
       // 延迟后自动处理，让玩家有时间点击按钮
       setTimeout(() => {
@@ -443,7 +500,7 @@ export class PlayerManager {
       }
 
       // 战斗失败日志（也是拾取奖励）
-      const loseBattleTime = Math.floor(30 - battle.timeLeft);
+      const loseBattleTime = Math.floor(battle.battleTime);
       this.addLog(`挑战失败！获得 ${formatNumber(partialReward)} 银两`, 'pickup', loseBattleTime);
 
       // 退回上一关（如果大于1）
@@ -476,6 +533,7 @@ export class PlayerManager {
     battle.bossHp = maxHp;
     battle.maxBossHp = maxHp;
     battle.timeLeft = 30;
+    battle.battleTime = 0;  // 重置战斗时间
     battle.state = 'fighting';
     battle.lastUpdate = Date.now();
     battle.isLooping = isLooping;
@@ -550,6 +608,7 @@ export class PlayerManager {
     battle.bossHp = maxHp;
     battle.maxBossHp = maxHp;
     battle.timeLeft = 30;
+    battle.battleTime = 0;  // 重置战斗时间
     battle.state = 'fighting';
     battle.lastUpdate = Date.now();
     // 保持 isLooping 状态
@@ -562,8 +621,8 @@ export class PlayerManager {
 
   // 添加日志
   // type: 'battle' | 'pickup' | 'system'
-  // battleTime: 战斗进行的时间（秒），用于battle类型日志显示时间戳
-  addLog(message, type = 'battle', battleTime = null) {
+  // 日志自动记录真实时间戳
+  addLog(message, type = 'battle') {
     const battle = this.player.battle;
     if (!battle.logs) {
       battle.logs = [];
@@ -571,8 +630,7 @@ export class PlayerManager {
     battle.logs.push({
       time: Date.now(),
       message: message,
-      type: type,
-      battleTime: battleTime // 战斗时间戳（秒）
+      type: type
     });
     // 最多保留200条日志
     if (battle.logs.length > 200) {
@@ -598,5 +656,54 @@ export class PlayerManager {
   // 清空战斗日志
   clearBattleLogs() {
     this.player.battle.logs = [];
+  }
+
+  // 计算当前关卡的掉落率
+  calculateDropRates(level) {
+    const increase = (level - 1) * DROP_CONFIG.rateIncreasePerLevel;
+    return {
+      novice: DROP_CONFIG.baseRates.novice + increase,
+      refined: DROP_CONFIG.baseRates.refined + increase,
+      epic: DROP_CONFIG.baseRates.epic + increase,
+      legendary: DROP_CONFIG.baseRates.legendary + increase,
+      divine: DROP_CONFIG.baseRates.divine + increase
+    };
+  }
+
+  // 随机选择掉落类型
+  rollDropType() {
+    return DROP_CONFIG.types[Math.floor(Math.random() * DROP_CONFIG.types.length)];
+  }
+
+  // 生成掉落物品
+  generateDrop(level, dropType, quality) {
+    if (dropType === 'equipment') {
+      const slot = DROP_CONFIG.equipmentSlots[Math.floor(Math.random() * DROP_CONFIG.equipmentSlots.length)];
+      return generateEquipment(slot, quality);
+    } else if (dropType === 'martialArt') {
+      const category = DROP_CONFIG.martialArtCategories[Math.floor(Math.random() * DROP_CONFIG.martialArtCategories.length)];
+      return generateMartialArt(category, quality);
+    } else { // industryItem
+      const type = DROP_CONFIG.industryTypes[Math.floor(Math.random() * DROP_CONFIG.industryTypes.length)];
+      return { type, quality, count: 1 };
+    }
+  }
+
+  // 处理战斗掉落
+  handleBattleDrop(battle) {
+    const dropRates = this.calculateDropRates(battle.level);
+    const drops = [];
+
+    // 每种品质独立判定是否掉落
+    const qualities = ['divine', 'legendary', 'epic', 'refined', 'novice'];
+    qualities.forEach(quality => {
+      if (Math.random() * 100 < dropRates[quality]) {
+        const dropType = this.rollDropType();
+        const drop = this.generateDrop(battle.level, dropType, quality);
+        drops.push({ type: dropType, item: drop, quality });
+      }
+    });
+
+    return drops;
   }
 }
