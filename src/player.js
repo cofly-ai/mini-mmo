@@ -34,11 +34,13 @@ function createDefaultPlayer() {
     // 战斗系统数据
     battle: {
       level: 1,              // 当前关卡
+      maxUnlockedLevel: 1,   // 最高通关关卡
       bossHp: 300,          // BOSS当前血量
       maxBossHp: 300,       // BOSS最大血量
       timeLeft: 30,         // 剩余时间（秒）
       state: 'idle',         // 战斗状态: idle, fighting, win, lose
-      lastUpdate: Date.now() // 上次更新时间
+      lastUpdate: Date.now(), // 上次更新时间
+      isLooping: false       // 是否处于循环模式（失败后在上一关循环）
     },
     lastSaveTime: Date.now()
   };
@@ -79,10 +81,29 @@ export class PlayerManager {
       saved.equippedMartialArts = { ...defaultPlayer.equippedMartialArts, ...saved.equippedMartialArts };
       saved.battle = { ...defaultPlayer.battle, ...saved.battle };
 
-      // 重置战斗状态为idle，避免存档中的战斗状态导致问题
-      saved.battle.state = 'idle';
-      saved.battle.bossHp = saved.battle.maxBossHp;
-      saved.battle.timeLeft = 30;
+      // 兼容旧存档：如果没有maxUnlockedLevel，默认为1
+      if (saved.battle.maxUnlockedLevel === undefined) {
+        saved.battle.maxUnlockedLevel = 1;
+      }
+
+      // 兼容旧存档：如果没有isLooping，默认为false
+      if (saved.battle.isLooping === undefined) {
+        saved.battle.isLooping = false;
+      }
+
+      // 兼容旧存档：stayOnCurrentLevel 迁移到 isLooping
+      if (saved.battle.stayOnCurrentLevel !== undefined) {
+        saved.battle.isLooping = saved.battle.stayOnCurrentLevel;
+        delete saved.battle.stayOnCurrentLevel;
+      }
+
+      // 只有当存档中的状态是 fighting 时才重置为 idle
+      // 保留 win 和 lose 状态，让玩家可以继续操作
+      if (saved.battle.state === 'fighting') {
+        saved.battle.state = 'idle';
+        saved.battle.bossHp = saved.battle.maxBossHp;
+        saved.battle.timeLeft = 30;
+      }
       saved.battle.lastUpdate = Date.now();
 
       return saved;
@@ -251,17 +272,22 @@ export class PlayerManager {
 
   // 开始战斗
   startBattle() {
-    const level = this.player.battle.level;
+    const battle = this.player.battle;
+    const level = battle.level;
     const maxHp = getBossHp(level);
 
-    this.player.battle = {
-      level: level,
-      bossHp: maxHp,
-      maxBossHp: maxHp,
-      timeLeft: 30,
-      state: 'fighting',
-      lastUpdate: Date.now()
-    };
+    // 保留 isLooping 和 maxUnlockedLevel
+    const isLooping = battle.isLooping;
+    const maxUnlockedLevel = battle.maxUnlockedLevel;
+
+    battle.level = level;
+    battle.bossHp = maxHp;
+    battle.maxBossHp = maxHp;
+    battle.timeLeft = 30;
+    battle.state = 'fighting';
+    battle.lastUpdate = Date.now();
+    battle.isLooping = isLooping;
+    battle.maxUnlockedLevel = maxUnlockedLevel;
   }
 
   // 更新战斗（每帧调用）
@@ -288,18 +314,25 @@ export class PlayerManager {
     if (battle.bossHp <= 0) {
       battle.bossHp = 0;
       battle.state = 'win';
+      // 记录最高通关关卡
+      if (battle.level >= battle.maxUnlockedLevel) {
+        battle.maxUnlockedLevel = battle.level;
+      }
       // 发放奖励
       const reward = getLevelReward(battle.level);
       this.addSilver(reward);
 
-      // 延迟后进入下一关并自动开始战斗
-      setTimeout(() => {
-        battle.level++;
-        battle.maxBossHp = getBossHp(battle.level);
-        battle.bossHp = battle.maxBossHp;
-        battle.timeLeft = 30;
-        battle.state = 'idle';
-      }, 1500);
+      // 根据 isLooping 决定下一步
+      if (battle.isLooping) {
+        // 在循环模式：战斗胜利后继续在当前关卡循环，延迟后自动重新挑战
+        setTimeout(() => {
+          this.retryCurrentLevel();
+          this.savePlayer();
+        }, 1500);
+      } else {
+        // 不在循环模式：自动进入下一关
+        this.advanceToNextLevel();
+      }
     }
 
     // 检查是否失败
@@ -314,30 +347,41 @@ export class PlayerManager {
         this.addSilver(partialReward);
       }
 
-      // 延迟后重新开始当前关卡
-      setTimeout(() => {
-        const maxHp = getBossHp(battle.level);
-        battle.bossHp = maxHp;
-        battle.maxBossHp = maxHp;
-        battle.timeLeft = 30;
-        battle.state = 'idle';
-      }, 1500);
+      // 退回上一关（如果大于1），并进入循环模式
+      if (battle.level > 1) {
+        battle.level--;
+      }
+      // 设置为循环模式
+      battle.isLooping = true;
+      // 重置当前关卡战斗数据
+      const maxHp = getBossHp(battle.level);
+      battle.bossHp = maxHp;
+      battle.maxBossHp = maxHp;
+      battle.timeLeft = 30;
+      battle.state = 'idle';
+      // 保存数据
+      this.savePlayer();
     }
   }
 
   // 重新开始当前关卡
   restartBattle() {
-    const level = this.player.battle.level;
+    const battle = this.player.battle;
+    const level = battle.level;
     const maxHp = getBossHp(level);
 
-    this.player.battle = {
-      level: level,
-      bossHp: maxHp,
-      maxBossHp: maxHp,
-      timeLeft: 30,
-      state: 'fighting',
-      lastUpdate: Date.now()
-    };
+    // 保留 isLooping 和 maxUnlockedLevel
+    const isLooping = battle.isLooping;
+    const maxUnlockedLevel = battle.maxUnlockedLevel;
+
+    battle.level = level;
+    battle.bossHp = maxHp;
+    battle.maxBossHp = maxHp;
+    battle.timeLeft = 30;
+    battle.state = 'fighting';
+    battle.lastUpdate = Date.now();
+    battle.isLooping = isLooping;
+    battle.maxUnlockedLevel = maxUnlockedLevel;
   }
 
   // 获取当前关卡
@@ -345,8 +389,71 @@ export class PlayerManager {
     return this.player.battle.level;
   }
 
+  // 获取最高通关关卡
+  getMaxUnlockedLevel() {
+    return this.player.battle.maxUnlockedLevel;
+  }
+
   // 获取当前关卡战力要求
   getLevelRequirement() {
     return getLevelRequirement(this.player.battle.level);
+  }
+
+  // 进入下一关（玩家主动点击时调用）
+  advanceToNextLevel() {
+    const battle = this.player.battle;
+    // 兼容旧存档：确保 maxUnlockedLevel 存在
+    if (battle.maxUnlockedLevel === undefined) {
+      battle.maxUnlockedLevel = battle.level;
+    }
+    // 只有当当前关卡已达到最高通关关卡时才能进入下一关
+    if (battle.level >= battle.maxUnlockedLevel) {
+      battle.level++;
+      battle.maxBossHp = getBossHp(battle.level);
+      battle.bossHp = battle.maxBossHp;
+      battle.timeLeft = 30;
+      battle.state = 'idle'; // 设置为 idle，让玩家点击挑战开始战斗
+      battle.lastUpdate = Date.now();
+      // 退出循环模式
+      battle.isLooping = false;
+      this.savePlayer();
+      return true;
+    }
+    return false;
+  }
+
+  // 玩家主动放弃（返回上一关并进入循环模式）
+  giveUp() {
+    const battle = this.player.battle;
+    // 退回上一关
+    if (battle.level > 1) {
+      battle.level--;
+    }
+    // 进入循环模式
+    battle.isLooping = true;
+    // 重置战斗数据
+    battle.maxBossHp = getBossHp(battle.level);
+    battle.bossHp = battle.maxBossHp;
+    battle.timeLeft = 30;
+    battle.state = 'idle';
+    battle.lastUpdate = Date.now();
+    this.savePlayer();
+  }
+
+  // 玩家选择挑战下一关（与 advanceToNextLevel 相同，但用于 UI）
+  challengeNextLevel() {
+    return this.advanceToNextLevel();
+  }
+
+  // 重新挑战当前关卡
+  retryCurrentLevel() {
+    const battle = this.player.battle;
+    const maxHp = getBossHp(battle.level);
+    battle.bossHp = maxHp;
+    battle.maxBossHp = maxHp;
+    battle.timeLeft = 30;
+    battle.state = 'fighting';
+    battle.lastUpdate = Date.now();
+    // 保持 isLooping 状态
   }
 }

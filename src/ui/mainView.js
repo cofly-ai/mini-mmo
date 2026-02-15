@@ -10,7 +10,7 @@ export class MainView extends BaseComponent {
 
   // 渲染主界面内容（不包含banner和底部导航）
   renderContent(viewData) {
-    const { player, combatPower, battle, levelRequirement, coefficient, silverChange } = viewData;
+    const { player, combatPower, battle, maxUnlockedLevel, levelRequirement, coefficient, silverChange } = viewData;
     const { ctx, width, padding, colors, topSafeArea } = this;
 
     // 内容区域从Banner下方开始
@@ -21,7 +21,7 @@ export class MainView extends BaseComponent {
     const battlePanelX = padding;
     const battlePanelY = contentStartY + 10;
     const battlePanelWidth = width - padding * 2;
-    const battlePanelHeight = 200;
+    const battlePanelHeight = 260;
 
     // 战斗面板背景
     ctx.fillStyle = colors.panel;
@@ -43,7 +43,14 @@ export class MainView extends BaseComponent {
     let statusColor = colors.textSecondary;
 
     if (battle.state === 'idle') {
-      statusText = '等待战斗...';
+      // 判断是否已通关当前关卡
+      const isLevelCleared = battle.level <= maxUnlockedLevel;
+      if (isLevelCleared && battle.level < battle.maxBossHp / 300) {
+        // 已通关过，显示等待玩家挑战
+        statusText = '已通关，等待挑战';
+      } else {
+        statusText = '等待挑战...';
+      }
     } else if (battle.state === 'fighting') {
       statusText = '战斗中...';
       statusColor = colors.accent;
@@ -95,13 +102,15 @@ export class MainView extends BaseComponent {
     ctx.fillText(`${formatNumber(Math.ceil(battle.bossHp))} / ${formatNumber(battle.maxBossHp)}`, hpBarX + hpBarWidth / 2, hpBarY + hpBarHeight / 2);
     ctx.textBaseline = 'alphabetic';
 
-    // 剩余时间
-    ctx.fillStyle = colors.textSecondary;
-    ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.fillText(`剩余时间: ${Math.ceil(battle.timeLeft)}秒`, width / 2, battlePanelY + 120);
+    // 剩余时间（仅战斗进行中显示）
+    if (battle.state === 'fighting') {
+      ctx.fillStyle = colors.textSecondary;
+      ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
+      ctx.fillText(`剩余时间: ${Math.ceil(battle.timeLeft)}秒`, width / 2, battlePanelY + 120);
+    }
 
     // 战力要求 vs 伤害
-    const requirementY = battlePanelY + 150;
+    const requirementY = battlePanelY + 145;
     ctx.textAlign = 'left';
     ctx.fillStyle = colors.textSecondary;
     ctx.font = '13px PingFang SC, Microsoft YaHei, sans-serif';
@@ -112,22 +121,101 @@ export class MainView extends BaseComponent {
     // 显示伤害
     ctx.fillText(`伤害: ${formatNumber(combatPower.damage)}`, hpBarX + hpBarWidth, requirementY);
 
+    // 挑战按钮区域
+    const buttonY = battlePanelY + 180;
+    const buttonWidth = 140;
+    const buttonHeight = 35;
+    const buttonX = (width - buttonWidth) / 2;
+
+    // 按钮文本和状态
+    let buttonText = '挑战';
+    let buttonEnabled = true;
+    let buttonAction = 'challenge'; // challenge | advanceLevel | giveUp
+
+    if (battle.state === 'idle' || battle.state === 'fighting') {
+      if (battle.isLooping) {
+        // 在循环模式：显示"挑战下一关"
+        buttonText = '挑战下一关';
+        buttonAction = 'advanceLevel';
+      } else {
+        // 正常模式：显示"放弃"
+        buttonText = '放弃';
+        buttonAction = 'giveUp';
+      }
+    } else if (battle.state === 'win') {
+      // 战斗胜利后
+      if (battle.isLooping) {
+        // 在循环模式：继续自动战斗
+        buttonText = '即将再次挑战';
+        buttonEnabled = false;
+      } else {
+        // 正常模式：自动进入下一关
+        buttonText = '自动进入下一关';
+        buttonEnabled = false;
+      }
+    } else if (battle.state === 'lose') {
+      // 战斗失败后
+      if (battle.isLooping) {
+        // 在循环模式：显示"挑战下一关"
+        buttonText = '挑战下一关';
+        buttonAction = 'advanceLevel';
+      } else {
+        // 正常模式：显示"放弃"
+        buttonText = '放弃';
+        buttonAction = 'giveUp';
+      }
+    }
+
+    // 绘制按钮
+    if (buttonEnabled) {
+      ctx.fillStyle = colors.accent;
+    } else {
+      ctx.fillStyle = colors.textSecondary;
+    }
+    this.drawRoundedRect(buttonX, buttonY, buttonWidth, buttonHeight, 8);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(buttonText, buttonX + buttonWidth / 2, buttonY + buttonHeight / 2);
+    ctx.textBaseline = 'alphabetic';
+
+    // 保存按钮区域供点击检测
+    this.challengeButton = { x: buttonX, y: buttonY, width: buttonWidth, height: buttonHeight, action: buttonAction };
+
     // 战斗状态文字说明
-    const hintY = battlePanelY + 175;
+    const hintY = battlePanelY + 230;
     ctx.textAlign = 'center';
     ctx.fillStyle = colors.textSecondary;
     ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
 
-    if (battle.state === 'idle') {
-      ctx.fillText('自动战斗进行中', width / 2, hintY);
-    } else if (battle.state === 'fighting') {
-      ctx.fillText('自动战斗中进行中', width / 2, hintY);
+    if (battle.state === 'idle' || battle.state === 'fighting') {
+      if (battle.isLooping) {
+        ctx.fillText('点击挑战下一关进入新关卡', width / 2, hintY);
+      } else {
+        const isLevelCleared = battle.level <= maxUnlockedLevel;
+        if (isLevelCleared) {
+          ctx.fillText('点击放弃返回上一关，点击挑战继续', width / 2, hintY);
+        } else {
+          ctx.fillText('点击放弃返回上一关，点击挑战继续', width / 2, hintY);
+        }
+      }
     } else if (battle.state === 'win') {
-      ctx.fillText(`获得银两 +${formatNumber(50 + battle.level * 50)}`, width / 2, hintY);
+      if (battle.isLooping) {
+        ctx.fillText(`战斗胜利！再次挑战第${battle.level}关 +${formatNumber(50 + battle.level * 50)}银两`, width / 2, hintY);
+      } else {
+        ctx.fillText(`战斗胜利！自动进入第${battle.level + 1}关 +${formatNumber(50 + battle.level * 50)}银两`, width / 2, hintY);
+      }
     } else if (battle.state === 'lose') {
       // 失败获得10%奖励
       const reward = Math.floor((50 + battle.level * 50) * 0.1);
-      ctx.fillText(`挑战失败，获得鼓励奖 +${formatNumber(reward)}银两`, width / 2, hintY);
+      if (battle.isLooping) {
+        ctx.fillText(`挑战失败，返回上一关循环战斗 +${formatNumber(reward)}银两`, width / 2, hintY);
+      } else {
+        ctx.fillText(`挑战失败 +${formatNumber(reward)}银两`, width / 2, hintY);
+      }
     }
 
     // 装备展示区域 - 人物身体形状
@@ -141,7 +229,7 @@ export class MainView extends BaseComponent {
 
     const bannerHeight = 50;
     const contentStartY = topSafeArea + bannerHeight;
-    const battlePanelHeight = 200;
+    const battlePanelHeight = 260;
     const equipPanelY = contentStartY + battlePanelHeight + 15;
 
     // 计算装备卡片区域高度（只占用3行）
@@ -254,9 +342,22 @@ export class MainView extends BaseComponent {
     ctx.textBaseline = 'alphabetic';
   }
 
-  // 处理点击（主界面没有特定的点击逻辑，公共逻辑在UIManager处理）
+  // 处理点击
   handleClick(x, y) {
-    // 主界面的点击已被UIManager统一处理
+    // 检查是否点击了挑战按钮
+    if (this.challengeButton) {
+      const btn = this.challengeButton;
+      // 增加点击区域范围以确保更容易点击
+      const padding = 10;
+      const inButton = x >= btn.x - padding && x <= btn.x + btn.width + padding &&
+                       y >= btn.y - padding && y <= btn.y + btn.height + padding;
+      if (inButton) {
+        // 只有启用状态才能点击
+        if (btn.enabled) {
+          return { type: btn.action };
+        }
+      }
+    }
     return null;
   }
 }

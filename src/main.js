@@ -243,11 +243,10 @@ export class Game {
     // 战斗胜利/失败的银两奖励通过 PlayerManager.addSilver 回调自动触发动画
     this.playerManager.updateBattle(deltaTime, totalPhysique);
 
-    // 获取当前战斗状态
+    // 自动开始战斗：idle 状态时自动开始（除非在循环模式）
     const battle = this.playerManager.getBattle();
-
-    // 自动开始战斗：任何战力都可开始（当前空闲时）
-    if (battle.state === 'idle') {
+    // isLooping 为 true 时不自动开始，让玩家选择
+    if (battle.state === 'idle' && battle.isLooping !== true) {
       this.playerManager.startBattle();
     }
 
@@ -299,6 +298,7 @@ export class Game {
       industryItems: this.equipmentSystem.getIndustryItems(),
       rankData: this.rankManager.getLocalRank(),
       battle: battle,
+      maxUnlockedLevel: this.playerManager.getMaxUnlockedLevel(),
       levelRequirement: levelRequirement,
       silverChange: this.silverChange,
       combatPowerChange: this.combatPowerChange
@@ -355,6 +355,22 @@ export class Game {
         break;
       case 'closePlayerDetail':
         // 关闭人物详情弹层（已在UIManager中处理）
+        break;
+      case 'challenge':
+        // 玩家点击"挑战"按钮
+        if (this.playerManager.getBattle().state === 'idle') {
+          this.playerManager.startBattle();
+        }
+        break;
+      case 'advanceLevel':
+        // 玩家点击"挑战下一关"按钮，进入下一关并开始战斗
+        if (this.playerManager.advanceToNextLevel()) {
+          this.playerManager.startBattle();
+        }
+        break;
+      case 'giveUp':
+        // 玩家点击"放弃"按钮，返回上一关并进入循环模式
+        this.playerManager.giveUp();
         break;
     }
   }
