@@ -113,7 +113,7 @@ export class PlayerManager {
 
       // 只有当存档中的状态是 fighting 时才重置为 idle
       // 保留 win 和 lose 状态，让玩家可以继续操作
-      if (saved.battle.state === 'fighting') {
+      if (saved.battle.state === 'fighting' || saved.battle.state === 'win' || saved.battle.state === 'lose') {
         saved.battle.state = 'idle';
         saved.battle.bossHp = saved.battle.maxBossHp;
         saved.battle.timeLeft = 30;
