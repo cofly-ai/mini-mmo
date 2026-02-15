@@ -11,7 +11,8 @@
       "Bash(ls:*)",
       "Bash(dir:*)",
       "Bash(findstr:*)",
-      "Bash(node --check:*)"
+      "Bash(node --check:*)",
+      "Bash(node -c:*)"
     ]
   },
   "enabledPlugins": {

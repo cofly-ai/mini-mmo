@@ -1,7 +1,7 @@
 // 主界面组件 - 战斗界面
 
 import { BaseComponent } from './base';
-import { formatNumber, QUALITY_COLORS, EQUIP_SLOTS } from '../utils';
+import { formatNumber, QUALITY_COLORS, EQUIP_SLOTS, MARTIAL_ART_CATEGORIES } from '../utils';
 
 export class MainView extends BaseComponent {
   constructor(ctx, width, height) {
@@ -232,53 +232,53 @@ export class MainView extends BaseComponent {
       }
     }
 
-    // 装备展示区域 - 人物身体形状
-    this.renderEquipmentDisplay(viewData);
+    // 装备与武学展示区域（合并为一个卡片）
+    this.renderEquipAndMartialCard(viewData);
+
+    // 详细属性展示区域
+    this.renderDetailedAttributes(viewData);
 
     // 战斗日志区域
     this.renderBattleLogs(viewData);
   }
 
-  // 渲染装备展示区域
-  renderEquipmentDisplay(viewData) {
-    const { equipment, combatPower } = viewData;
+  // 渲染装备与武学卡片（合并）
+  renderEquipAndMartialCard(viewData) {
+    const { equipment, martialArts, combatPower, coefficient } = viewData;
     const { ctx, width, padding, colors, topSafeArea } = this;
 
     const bannerHeight = 50;
     const contentStartY = topSafeArea + bannerHeight;
     const battlePanelHeight = 260;
-    const equipPanelY = contentStartY + battlePanelHeight + 15;
+    const cardPanelY = contentStartY + battlePanelHeight + 15;
 
-    // 计算装备卡片区域高度（只占用3行）
     const slotSize = 36;
     const slotGap = 10;
     const rowGap = 7;
     const cardPadding = 12;
     const cardHeight = cardPadding * 2 + slotSize * 3 + rowGap * 4;
 
-    // 装备展示面板背景
+    // 合并后的卡片背景
     ctx.fillStyle = colors.panel;
-    this.drawRoundedRect(padding, equipPanelY, width - padding * 2, cardHeight, 10);
+    this.drawRoundedRect(padding, cardPanelY, width - padding * 2, cardHeight, 10);
     ctx.fill();
 
     // 标题
     ctx.fillStyle = colors.text;
     ctx.font = 'bold 12px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('装备属性', padding + 15, equipPanelY + 20);
+    ctx.fillText('装备与武学', padding + 15, cardPanelY + 20);
 
-    // 装备卡片区域 - 左侧放置
-    const cardStartX = padding + 35;
-    const cardStartY = equipPanelY + 48;
-
-    // 计算装备卡片区域的总宽度（4个防具槽位是最宽的）
-    const cardWidth = 4 * slotSize + 3 * slotGap;  // 159px
+    // ===== 左侧：装备槽位 =====
+    const equipStartX = padding + 35;
+    const cardStartY = cardPanelY + 48;
+    const cardWidth = 4 * slotSize + 3 * slotGap;
 
     // 第一行：武器（3个槽位）
     const weaponSlots = ['weapon', 'fist', 'hidden'];
     const row1Y = cardStartY;
     weaponSlots.forEach((slotKey, index) => {
-      const x = cardStartX + index * (slotSize + slotGap);
+      const x = equipStartX + index * (slotSize + slotGap);
       this.drawEquipSlot(ctx, x, row1Y, slotSize, equipment[slotKey], slotKey);
     });
 
@@ -286,7 +286,7 @@ export class MainView extends BaseComponent {
     const armorSlots = ['head', 'chest', 'legs', 'feet'];
     const row2Y = cardStartY + slotSize + rowGap;
     armorSlots.forEach((slotKey, index) => {
-      const x = cardStartX + index * (slotSize + slotGap);
+      const x = equipStartX + index * (slotSize + slotGap);
       this.drawEquipSlot(ctx, x, row2Y, slotSize, equipment[slotKey], slotKey);
     });
 
@@ -294,36 +294,154 @@ export class MainView extends BaseComponent {
     const accessorySlots = ['necklace', 'ring1', 'ring2'];
     const row3Y = cardStartY + (slotSize + rowGap) * 2;
     accessorySlots.forEach((slotKey, index) => {
-      const x = cardStartX + index * (slotSize + slotGap);
+      const x = equipStartX + index * (slotSize + slotGap);
       this.drawEquipSlot(ctx, x, row3Y, slotSize, equipment[slotKey], slotKey);
     });
 
-    // 装备提供的属性 - 放在装备卡片右侧，竖排显示
-    const equipAttack = combatPower.attack || 0;
-    const equipDefense = combatPower.defense || 0;
-    const equipDodge = combatPower.dodge || 0;
+    // ===== 右侧：武学槽位 =====
+    const martialStartX = equipStartX + cardWidth + 50;
 
-    // 右侧属性区域位置（装备卡片右侧）
-    const rightPanelX = cardStartX + cardWidth + 40;
+    // 武学分类配置
+    const martialCategories = [
+      { key: 'weapon', name: '兵器', icon: '⚔' },
+      { key: 'fist', name: '拳脚', icon: '👊' },
+      { key: 'hidden', name: '暗器', icon: '🗡️' },
+      { key: 'internal', name: '内功', icon: '🧘' },
+      { key: 'lightness', name: '轻功', icon: '🪶' }
+    ];
 
-    // 使用与装备槽位相同的垂直居中对齐方式
-    ctx.textBaseline = 'middle';
+    // 第一行：兵器、拳脚、暗器
+    martialCategories.slice(0, 3).forEach((cat, index) => {
+      const x = martialStartX + index * (slotSize + slotGap);
+      const martialArt = martialArts ? martialArts[cat.key] : null;
+      this.drawMartialSlot(ctx, x, row1Y, slotSize, martialArt, cat);
+    });
 
-    // 攻击 - 红色，在第一行位置
-    ctx.fillStyle = '#e94560';
-    ctx.font = '11px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(`攻击 +${equipAttack}`, rightPanelX, row1Y);
-
-    // 防御 - 蓝色，在第二行位置
-    ctx.fillStyle = '#3b9dfe';
-    ctx.fillText(`防御 +${equipDefense}`, rightPanelX, row2Y);
-
-    // 回避 - 绿色，在第三行位置
-    ctx.fillStyle = '#5fb344';
-    ctx.fillText(`回避 +${equipDodge}`, rightPanelX, row3Y);
+    // 第二行：内功、轻功
+    const secondRowStartX = martialStartX + slotSize + slotGap;
+    martialCategories.slice(3).forEach((cat, index) => {
+      const x = secondRowStartX + index * (slotSize + slotGap);
+      const martialArt = martialArts ? martialArts[cat.key] : null;
+      this.drawMartialSlot(ctx, x, row2Y, slotSize, martialArt, cat);
+    });
 
     // 恢复默认
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  // 渲染详细属性卡片
+  renderDetailedAttributes(viewData) {
+    const { martialArtsList, combatPower, coefficient } = viewData;
+    const { ctx, width, padding, colors, topSafeArea } = this;
+
+    const bannerHeight = 50;
+    const contentStartY = topSafeArea + bannerHeight;
+    const battlePanelHeight = 260;
+
+    const slotSize = 36;
+    const slotGap = 10;
+    const rowGap = 7;
+    const cardPadding = 12;
+    const cardHeight = cardPadding * 2 + slotSize * 3 + rowGap * 4;
+
+    // 详细属性卡片位置
+    const detailPanelY = contentStartY + battlePanelHeight + 15 + cardHeight + 15;
+    const detailPanelHeight = 70;
+
+    // 详细属性面板背景
+    ctx.fillStyle = colors.panel;
+    this.drawRoundedRect(padding, detailPanelY, width - padding * 2, detailPanelHeight, 10);
+    ctx.fill();
+
+    // 标题
+    ctx.fillStyle = colors.text;
+    ctx.font = 'bold 12px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('详细属性', padding + 15, detailPanelY + 18);
+
+    // 计算总根骨（从所有已学会的武学）
+    let totalPhysique = 0;
+    if (martialArtsList && Array.isArray(martialArtsList)) {
+      martialArtsList.forEach(ma => {
+        if (ma && ma.attrs && ma.attrs.physique) {
+          totalPhysique += ma.attrs.physique;
+        }
+      });
+    }
+
+    // 计算伤害系数
+    const coef = Math.round((1 + totalPhysique / 1000) * 10) / 10;
+
+    // 属性显示
+    const totalAttack = combatPower.attack || 0;
+    const totalDefense = combatPower.defense || 0;
+    const totalDodge = combatPower.dodge || 0;
+
+    const detailStartX = padding + 35;
+    const detailStartY = detailPanelY + 35;
+
+    ctx.textBaseline = 'middle';
+    ctx.font = '11px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.textAlign = 'left';
+
+    // 第一行：总攻击、总防御、总回避
+    ctx.fillStyle = '#e94560';
+    ctx.fillText(`攻击 ${totalAttack}`, detailStartX, detailStartY);
+
+    ctx.fillStyle = '#3b9dfe';
+    ctx.fillText(`防御 ${totalDefense}`, detailStartX + 70, detailStartY);
+
+    ctx.fillStyle = '#5fb344';
+    ctx.fillText(`回避 ${totalDodge}`, detailStartX + 140, detailStartY);
+
+    // 第二行：根骨、系数
+    ctx.fillStyle = '#a855f7';
+    ctx.fillText(`根骨 ${totalPhysique}`, detailStartX, detailStartY + 20);
+
+    ctx.fillStyle = colors.pink;
+    ctx.fillText(`伤害系数 ${coef.toFixed(1)}x`, detailStartX + 70, detailStartY + 20);
+
+    // 恢复默认
+    ctx.textBaseline = 'alphabetic';
+
+    // 保存详细属性卡片区域供点击处理
+    this.detailedAttrCard = {
+      x: padding,
+      y: detailPanelY,
+      width: width - padding * 2,
+      height: detailPanelHeight
+    };
+  }
+
+  // 绘制单个武学槽位
+  drawMartialSlot(ctx, x, y, size, martialArt, category) {
+    // 槽位背景
+    ctx.fillStyle = martialArt ? (QUALITY_COLORS[martialArt.quality] || this.colors.bgLight) : this.colors.bgDark;
+    this.drawRoundedRect(x - size / 2, y - size / 2, size, size, 4);
+    ctx.fill();
+
+    // 槽位边框
+    ctx.strokeStyle = martialArt ? (QUALITY_COLORS[martialArt.quality] || this.colors.border) : this.colors.border;
+    ctx.lineWidth = martialArt ? 2 : 1;
+    this.drawRoundedRect(x - size / 2, y - size / 2, size, size, 4);
+    ctx.stroke();
+
+    // 武学图标/文字
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    if (martialArt) {
+      // 显示武学名称首字
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
+      const firstChar = martialArt.name ? martialArt.name.charAt(0) : category.icon;
+      ctx.fillText(firstChar, x, y);
+    } else {
+      // 未装备显示分类图标
+      ctx.fillStyle = this.colors.textSecondary;
+      ctx.font = '16px Arial';
+      ctx.fillText(category.icon, x, y);
+    }
     ctx.textBaseline = 'alphabetic';
   }
 
@@ -343,8 +461,11 @@ export class MainView extends BaseComponent {
     const cardPadding = 12;
     const cardHeight = cardPadding * 2 + slotSize * 3 + rowGap * 4;
 
-    // 战斗日志面板位置
-    const logPanelY = contentStartY + battlePanelHeight + 15 + cardHeight + 15;
+    // 详细属性卡片高度
+    const detailCardHeight = 70;
+
+    // 战斗日志面板位置（装备与武学卡片下方 + 详细属性卡片下方 + 间距）
+    const logPanelY = contentStartY + battlePanelHeight + 15 + cardHeight + 15 + detailCardHeight + 15;
     const logPanelHeight = 120;
 
     // 战斗日志面板背景
