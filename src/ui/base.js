@@ -21,7 +21,15 @@ export class BaseComponent {
       green: '#5fb344',
       gold: '#f59e0b',
       purple: '#a855f7',
-      pink: '#ff69b4',  // 粉红色 - 系数显示
+      pink: '#ff69b4',
+      // 统一属性颜色
+      attack: '#e94560',     // 攻击力
+      defense: '#3b9dfe',    // 防御力
+      dodge: '#5fb344',      // 回避
+      physique: '#00ffe1',   // 根骨
+      crit: '#ffae00',       // 暴击
+      power: '#a855f7',      // 战力
+      coefficient: '#ff69b4', // 系数
       panel: 'rgba(22, 33, 62, 0.95)',
       border: 'rgba(233, 69, 96, 0.3)'
     };
@@ -71,7 +79,7 @@ export class BaseComponent {
     const centerY = bannerY + bannerHeight / 2;
 
     // 第一行：战力
-    ctx.fillStyle = colors.purple;
+    ctx.fillStyle = colors.power;
     ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
@@ -96,8 +104,8 @@ export class BaseComponent {
       }
     }
 
-    // 第二行：系数（粉红色）
-    ctx.fillStyle = colors.pink;
+    // 第二行：系数
+    ctx.fillStyle = colors.coefficient;
     ctx.font = '13px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.fillText(`系数: ${coefficient.toFixed(1)}x`, statsX, centerY + 12);
 
@@ -158,7 +166,7 @@ export class BaseComponent {
     ctx.fillText(player.name, width / 2, panelY + 30);
 
     // 战力
-    ctx.fillStyle = colors.purple;
+    ctx.fillStyle = colors.power;
     ctx.font = 'bold 18px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.fillText(`总战力: ${formatNumber(combatPower.total)}`, width / 2, panelY + 60);
 
@@ -175,20 +183,20 @@ export class BaseComponent {
     ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
     const attrY = panelY + 100;
 
-    // 攻击力 - 红色
-    ctx.fillStyle = '#e94560';
+    // 攻击力
+    ctx.fillStyle = colors.attack;
     ctx.fillText(`攻击力: ${formatNumber(combatPower.attack)}`, panelX + 25, attrY);
 
-    // 防御力 - 蓝色
-    ctx.fillStyle = '#3b9dfe';
+    // 防御力
+    ctx.fillStyle = colors.defense;
     ctx.fillText(`防御力: ${formatNumber(combatPower.defense)}`, panelX + panelWidth / 2, attrY);
 
-    // 回避 - 绿色
-    ctx.fillStyle = '#5fb344';
+    // 回避
+    ctx.fillStyle = colors.dodge;
     ctx.fillText(`回避: ${formatNumber(combatPower.dodge)}`, panelX + 25, attrY + 25);
 
-    // 根骨 - 金色
-    ctx.fillStyle = colors.gold;
+    // 根骨
+    ctx.fillStyle = colors.physique;
     ctx.fillText(`根骨: ${formatNumber(combatPower.physique || 0)}`, panelX + panelWidth / 2, attrY + 25);
 
     // 已装备武学标题

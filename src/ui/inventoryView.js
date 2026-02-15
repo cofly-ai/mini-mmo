@@ -254,14 +254,14 @@ export class InventoryView extends BaseComponent {
       currentY += 25;
 
       // 基础属性
-      ctx.fillStyle = '#e94560';
+      ctx.fillStyle = colors.attack;
       ctx.font = '13px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.fillText(`攻击力: +${item.baseAttrs?.attack || item.attrs?.attack || 0}`, detailPanelX + detailPadding, currentY);
       currentY += 22;
-      ctx.fillStyle = '#3b9dfe';
+      ctx.fillStyle = colors.defense;
       ctx.fillText(`防御力: +${item.baseAttrs?.defense || item.attrs?.defense || 0}`, detailPanelX + detailPadding, currentY);
       currentY += 22;
-      ctx.fillStyle = '#5fb344';
+      ctx.fillStyle = colors.dodge;
       ctx.fillText(`回避力: +${item.baseAttrs?.dodge || item.attrs?.dodge || 0}`, detailPanelX + detailPadding, currentY);
       currentY += 30;
 
@@ -274,7 +274,7 @@ export class InventoryView extends BaseComponent {
         currentY += 25;
 
         affixes.forEach((affix) => {
-          const affixColor = affix.attr === 'attack' ? '#e94560' : affix.attr === 'defense' ? '#3b9dfe' : '#5fb344';
+          const affixColor = affix.attr === 'attack' ? colors.attack : affix.attr === 'defense' ? colors.defense : colors.dodge;
           ctx.fillStyle = affixColor;
           ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
           const prefix = affix.type === 'prefix' ? '【' : '【';
@@ -296,14 +296,14 @@ export class InventoryView extends BaseComponent {
       const totalDefense = item.attrs?.defense || 0;
       const totalDodge = item.attrs?.dodge || 0;
 
-      ctx.fillStyle = '#e94560';
+      ctx.fillStyle = colors.attack;
       ctx.font = '13px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.fillText(`攻击力: ${totalAttack}`, detailPanelX + detailPadding, currentY);
       currentY += 22;
-      ctx.fillStyle = '#3b9dfe';
+      ctx.fillStyle = colors.defense;
       ctx.fillText(`防御力: ${totalDefense}`, detailPanelX + detailPadding, currentY);
       currentY += 22;
-      ctx.fillStyle = '#5fb344';
+      ctx.fillStyle = colors.dodge;
       ctx.fillText(`回避力: ${totalDodge}`, detailPanelX + detailPadding, currentY);
       currentY += 35;
 

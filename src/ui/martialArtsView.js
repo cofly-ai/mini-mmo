@@ -169,18 +169,18 @@ export class MartialArtsView extends BaseComponent {
       // 主属性 - 根据类型显示不同颜色
       let mainAttrColor;
       if (mainAttr === 'attack') {
-        mainAttrColor = '#e94560'; // 红色 - 攻击
+        mainAttrColor = this.colors.attack;
       } else if (mainAttr === 'defense') {
-        mainAttrColor = '#3b9dfe'; // 蓝色 - 防御
+        mainAttrColor = this.colors.defense;
       } else {
-        mainAttrColor = '#5fb344'; // 绿色 - 回避
+        mainAttrColor = this.colors.dodge;
       }
       ctx.fillStyle = mainAttrColor;
       ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.fillText(`${mainAttrName}: +${ma.attrs[mainAttr] || 0}`, detailPanelX + 15, attrY);
 
-      // 根骨 - 金色
-      ctx.fillStyle = colors.gold;
+      // 根骨
+      ctx.fillStyle = colors.physique;
       ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.fillText(`根骨: +${ma.attrs.physique || 0}`, detailPanelX + 15, attrY + 30);
 

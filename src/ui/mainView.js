@@ -73,7 +73,7 @@ export class MainView extends BaseComponent {
       statusColor = colors.green;
     } else if (battle.state === 'lose') {
       statusText = '挑战失败';
-      statusColor = '#e94560';
+      statusColor = colors.attack;
     }
 
     ctx.fillStyle = statusColor;
@@ -100,7 +100,7 @@ export class MainView extends BaseComponent {
     } else if (hpPercent > 0.3) {
       ctx.fillStyle = colors.gold;
     } else {
-      ctx.fillStyle = '#e94560';
+      ctx.fillStyle = colors.attack;
     }
 
     if (hpWidth > 0) {
@@ -299,7 +299,7 @@ export class MainView extends BaseComponent {
     });
 
     // ===== 右侧：武学槽位 =====
-    const martialStartX = equipStartX + cardWidth + 50;
+    const martialStartX = equipStartX + cardWidth + 15;
 
     // 武学分类配置
     const martialCategories = [
@@ -385,21 +385,21 @@ export class MainView extends BaseComponent {
     ctx.textAlign = 'left';
 
     // 第一行：总攻击、总防御、总回避
-    ctx.fillStyle = '#e94560';
+    ctx.fillStyle = colors.attack;
     ctx.fillText(`攻击 ${totalAttack}`, detailStartX, detailStartY);
 
-    ctx.fillStyle = '#3b9dfe';
+    ctx.fillStyle = colors.defense;
     ctx.fillText(`防御 ${totalDefense}`, detailStartX + 70, detailStartY);
 
-    ctx.fillStyle = '#5fb344';
+    ctx.fillStyle = colors.dodge;
     ctx.fillText(`回避 ${totalDodge}`, detailStartX + 140, detailStartY);
 
     // 第二行：根骨、系数
-    ctx.fillStyle = '#a855f7';
+    ctx.fillStyle = colors.physique;
     ctx.fillText(`根骨 ${totalPhysique}`, detailStartX, detailStartY + 20);
 
-    ctx.fillStyle = colors.pink;
-    ctx.fillText(`伤害系数 ${coef.toFixed(1)}x`, detailStartX + 70, detailStartY + 20);
+    ctx.fillStyle = colors.coefficient;
+    ctx.fillText(`系数 ${coef.toFixed(1)}x`, detailStartX + 70, detailStartY + 20);
 
     // 恢复默认
     ctx.textBaseline = 'alphabetic';
@@ -585,14 +585,14 @@ export class MainView extends BaseComponent {
         typeColor = colors.accent;
       } else if (log.type === 'system') {
         typeLabel = '[系统] ';
-        typeColor = '#3b9dfe';
+        typeColor = colors.defense;
       }
 
       // 根据日志内容设置颜色
       if (log.message.includes('胜利')) {
         ctx.fillStyle = colors.green;
       } else if (log.message.includes('失败')) {
-        ctx.fillStyle = '#e94560';
+        ctx.fillStyle = colors.attack;
       } else if (log.message.includes('BOSS剩余')) {
         ctx.fillStyle = colors.textSecondary;
       } else if (log.message.includes('造成')) {
