@@ -211,7 +211,7 @@ export class BaseComponent {
     // 已装备武学标题
     ctx.fillStyle = colors.text;
     ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.fillText('已装备武学:', panelX + 25, attrY + 65);
+    ctx.fillText('已装备武学:', panelX + 25, attrY + 80);
 
     // 武学列表
     const maCategories = [
@@ -226,7 +226,7 @@ export class BaseComponent {
     maCategories.forEach((cat, index) => {
       const ma = martialArts[cat.key];
       const x = panelX + 25 + (index % 2) * (panelWidth / 2 - 30);
-      const y = attrY + 90 + Math.floor(index / 2) * 20;
+      const y = attrY + 100 + Math.floor(index / 2) * 20;
       const maName = ma ? ma.name : '未装备';
       // 使用品质颜色
       ctx.fillStyle = ma ? (QUALITY_COLORS[ma.quality] || colors.textSecondary) : colors.textSecondary;
@@ -236,7 +236,7 @@ export class BaseComponent {
     // 已穿戴装备标题
     ctx.fillStyle = colors.text;
     ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.fillText('已穿戴装备:', panelX + 25, attrY + 155);
+    ctx.fillText('已穿戴装备:', panelX + 25, attrY + 175);
 
     // 装备列表 - 10个槽位
     const equipSlots = [
@@ -257,7 +257,7 @@ export class BaseComponent {
     equipSlots.forEach((slot, index) => {
       const equip = equipment[slot.key];
       const x = panelX + 25 + (index % 2) * (panelWidth / 2 - 30);
-      const y = attrY + 180 + Math.floor(index / 2) * 20;
+      const y = attrY + 195 + Math.floor(index / 2) * 20;
       const equipName = equip ? equip.name : '未装备';
       ctx.fillText(`${slot.icon}${equipName.substring(0, 3)}`, x, y);
     });
@@ -272,16 +272,6 @@ export class BaseComponent {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('删除存档', width / 2, deleteBtnY + 17.5);
-    ctx.textBaseline = 'alphabetic';
-
-    // 关闭按钮
-    const closeBtnY = panelY + panelHeight + 15;
-    ctx.fillStyle = colors.bgLight;
-    this.drawRoundedRect(width / 2 - 40, closeBtnY, 80, 35, 8);
-    ctx.fill();
-    ctx.fillStyle = colors.text;
-    ctx.textBaseline = 'middle';
-    ctx.fillText('关闭', width / 2, closeBtnY + 17.5);
     ctx.textBaseline = 'alphabetic';
   }
 
