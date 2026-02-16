@@ -1,0 +1,131 @@
+// UI Engine - 按钮组件
+
+import { BaseComponent } from './base';
+
+export class Button extends BaseComponent {
+  constructor(options = {}) {
+    super(options);
+
+    this.text = options.text || '';
+    this.textColor = options.textColor || '#ffffff';
+    this.font = options.font || '14px PingFang SC, Microsoft YaHei, sans-serif';
+    this.icon = options.icon || null;
+    this.state = options.state || 'normal';
+
+    // 样式
+    this.normalColor = options.normalColor || '#e94560';
+    this.pressedColor = options.pressedColor || '#c73e54';
+    this.hoverColor = options.hoverColor || '#ff6b6b';
+    this.disabledColor = options.disabledColor || '#666666';
+
+    // 内部状态
+    this._isPressed = false;
+    this._isHovered = false;
+
+    // 点击区域
+    this._hitArea = {
+      x: this.x,
+      y: this.y,
+      width: this.width,
+      height: this.height
+    };
+  }
+
+  // 渲染
+  render(ctx) {
+    if (!this.visible) return;
+
+    ctx.save();
+
+    // 确定背景色
+    let bgColor = this.normalColor;
+    if (!this.enabled) {
+      bgColor = this.disabledColor;
+    } else if (this._isPressed) {
+      bgColor = this.pressedColor;
+    } else if (this._isHovered) {
+      bgColor = this.hoverColor;
+    }
+
+    // 绘制背景
+    ctx.fillStyle = bgColor;
+    this.drawRoundedRect(ctx, this.x, this.y, this.width, this.height, this.borderRadius || 6);
+    ctx.fill();
+
+    // 绘制文字
+    if (this.text || this.icon) {
+      ctx.fillStyle = this.textColor;
+      ctx.font = this.font;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const content = this.icon ? `${this.icon} ${this.text}` : this.text;
+      ctx.fillText(content, this.x + this.width / 2, this.y + this.height / 2);
+    }
+
+    ctx.restore();
+  }
+
+  // 设置文本
+  setText(text) {
+    this.text = text;
+  }
+
+  // 设置状态
+  setState(state) {
+    this.state = state;
+    this.enabled = state !== 'disabled';
+  }
+
+  // 鼠标按下
+  handleMouseDown(x, y) {
+    if (!this.enabled || !this.contains(x, y)) return false;
+
+    this._isPressed = true;
+    return true;
+  }
+
+  // 鼠标释放
+  handleMouseUp(x, y) {
+    if (!this.enabled) return false;
+
+    const wasPressed = this._isPressed;
+    this._isPressed = false;
+
+    if (wasPressed && this.contains(x, y)) {
+      this.dispatchEvent('click', { x, y, button: this });
+      return true;
+    }
+    return false;
+  }
+
+  // 鼠标移动
+  handleMouseMove(x, y) {
+    if (!this.enabled) return false;
+
+    const wasHovered = this._isHovered;
+    this._isHovered = this.contains(x, y);
+
+    if (this._isHovered && !wasHovered) {
+      this.dispatchEvent('mouseenter', { x, y });
+    } else if (!this._isHovered && wasHovered) {
+      this.dispatchEvent('mouseleave', { x, y });
+    }
+
+    return this._isHovered;
+  }
+
+  // 更新尺寸时更新点击区域
+  setSize(width, height) {
+    super.setSize(width, height);
+    this._hitArea.width = width;
+    this._hitArea.height = height;
+  }
+
+  // 设置位置时更新点击区域
+  setPosition(x, y) {
+    super.setPosition(x, y);
+    this._hitArea.x = x;
+    this._hitArea.y = y;
+  }
+}

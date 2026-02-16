@@ -10,18 +10,19 @@ UI 引擎模块提供游戏界面所需的常用控件。所有控件继承自�
 
 ```
 UIEngine/
-├── BaseComponent        # 所有控件的基类
-├── Button              # 按钮控件
-├── TextBlock           # 文本控件
-├── TabView             # 标签页视图
-├── TablePanel          # 表格面板
-├── ListView            # 列表视图
-├── ListItem            # 列表项
-├── TreeView            # 树形视图
-├── TreeItem            # 树形项
-├── ScrollView          # 滚动视图
-├── Image               # 图片控件
-└── ProgressBar         # 进度条
+├── index.js            # 主入口，UIEngine 类
+├── base.js            # 基类 BaseComponent
+├── button.js          # 按钮控件
+├── textBlock.js       # 文本控件
+├── tabView.js         # 标签页视图
+├── listView.js        # 列表视图
+├── treeView.js        # 树形视图
+├── tablePanel.js      # 表格面板
+├── scrollView.js      # 滚动视图
+├── progressBar.js     # 进度条
+├── image.js           # 图片和图标
+├── panel.js           # 面板和模态框
+└── layout.js         # 布局容器
 ```
 
 ## 3. 基类 BaseComponent
