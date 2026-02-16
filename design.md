@@ -1104,6 +1104,7 @@ mini-mmo/
 ## 7. 数值平衡
 
 ### 7.1 装备属性（示例）
+
 | 品质 | 兵器攻击 | 拳掌攻击 | 暗器攻击 | 防具防御 | 饰品综合 |
 |------|----------|----------|----------|----------|----------|
 | 凡品 | 10 | 8 | 12 | 15 | 5/5/5 |
@@ -1112,7 +1113,8 @@ mini-mmo/
 | 极品 | 80 | 64 | 96 | 120 | 40/40/40 |
 | 神品 | 160 | 128 | 192 | 240 | 80/80/80 |
 
-### 7.2 武学属性（示例）
+### 8.2 武学属性（示例）
+
 | 品质 | 兵器/拳脚/暗器(攻击) | 内功(防御) | 轻功(回避) | 根骨 |
 |------|---------------------|------------|------------|------------|
 | 凡品 | 5 | 5 | 5 | 5 |
@@ -1123,7 +1125,291 @@ mini-mmo/
 
 ---
 
-## 8. 统一界面配色规范
+## 9. 统一界面配色规范
+
+### 属性颜色
+
+游戏中所有界面使用的属性颜色保持统一：
+
+  // 方法
+  setColumns(columns)      // 设置列配置
+  setRows(rows)            // 设置行数据
+  addRow(row)              // 添加行
+  removeRow(index)         // 移除行
+  getCell(row, col)        // 获取单元格
+  setCell(row, col, value) // 设置单元格值
+}
+```
+
+#### 6.4.5 ListView (列表视图)
+
+```javascript
+class ListView extends BaseComponent {
+  // 属性
+  items                     // 列表项数据
+  itemHeight                // 项高度
+  itemRenderer              // 项渲染器 (函数)
+  selectedIndex             // 选中的索引
+  multiSelect               // 是否支持多选
+  selectedItems             // 选中的项集合
+
+  // 滚动
+  scrollY                   // 滚动位置
+  maxScrollY                // 最大滚动位置
+  scrollSpeed               // 滚动速度
+
+  // 事件
+  onItemClick(handler)      // 项点击事件
+  onItemSelect(handler)     // 项选中事件
+  onScroll(handler)         // 滚动事件
+
+  // 方法
+  setItems(items)           // 设置列表项
+  addItem(item)             // 添加项
+  removeItem(index)         // 移除项
+  scrollTo(index)           // 滚动到指定项
+  scrollToTop()             // 滚动到顶部
+  scrollToBottom()          // 滚动到底部
+  clearSelection()          // 清除选择
+}
+```
+
+**渲染效果**：
+- 垂直滚动列表
+- 点击选中高亮
+- 支持滚轮/拖拽滚动
+
+#### 6.4.6 ListItem (列表项)
+
+```javascript
+class ListItem extends BaseComponent {
+  // 属性
+  data                      // 绑定的数据
+  index                     // 索引
+  selected                  // 是否选中
+  hover                     // 是否悬停
+
+  // 样式
+  selectedBgColor          // 选中背景色
+  hoverBgColor             // 悬停背景色
+
+  // 子控件
+  icon                      // 图标组件
+  title                     // 标题文本
+  subtitle                  // 副标题文本
+  accessory                 // 附件 (如箭头、复选框)
+
+  // 方法
+  setData(data)            // 设置数据
+  setSelected(selected)    // 设置选中状态
+}
+```
+
+#### 6.4.7 TreeView (树形视图)
+
+```javascript
+class TreeView extends BaseComponent {
+  // 属性
+  root                      // 根节点
+  expandedNodes             // 展开的节点集合
+  indent                    // 缩进距离
+  nodeHeight                // 节点高度
+
+  // 样式
+  nodeIconColor            // 节点图标颜色
+  expandIcon               // 展开图标
+  collapseIcon             // 收起图标
+  selectedBgColor          // 选中背景色
+  hoverBgColor             // 悬停背景色
+
+  // 事件
+  onNodeClick(handler)     // 节点点击事件
+  onNodeExpand(handler)    // 节点展开事件
+  onNodeCollapse(handler)  // 节点收起事件
+
+  // 方法
+  setRoot(root)            // 设置根节点
+  expandNode(node)         // 展开节点
+  collapseNode(node)       // 收起节点
+  toggleNode(node)         // 切换节点状态
+  getExpandedNodes()       // 获取展开的节点
+}
+```
+
+#### 6.4.8 TreeItem (树形项)
+
+```javascript
+class TreeItem extends BaseComponent {
+  // 属性
+  data                      // 节点数据
+  children                  // 子节点数组
+  depth                    // 深度
+  expanded                  // 是否展开
+  selected                  // 是否选中
+
+  // 子控件
+  expandIcon               // 展开/收起图标
+  icon                     // 节点图标
+  label                    // 节点标签
+  checkbox                  // 复选框 (可选)
+
+  // 方法
+  addChild(child)          // 添加子节点
+  removeChild(child)       // 移除子节点
+  setExpanded(expanded)    // 设置展开状态
+  setSelected(selected)    // 设置选中状态
+  getChildren()            // 获取子节点
+}
+```
+
+#### 6.4.9 ScrollView (滚动视图)
+
+```javascript
+class ScrollView extends BaseComponent {
+  // 属性
+  content                   // 内容组件
+  scrollX                  // 水平滚动位置
+  scrollY                  // 垂直滚动位置
+  maxScrollX               // 最大水平滚动
+  maxScrollY               // 最大垂直滚动
+
+  // 滚动条
+  showScrollBar            // 是否显示滚动条
+  scrollBarWidth           // 滚动条宽度
+  scrollBarColor           // 滚动条颜色
+
+  // 事件
+  onScroll(handler)        // 滚动事件
+
+  // 方法
+  scrollTo(x, y)           // 滚动到指定位置
+  scrollBy(deltaX, deltaY)// 滚动指定增量
+  setContent(content)      // 设置内容
+}
+```
+
+#### 6.4.10 ProgressBar (进度条)
+
+```javascript
+class ProgressBar extends BaseComponent {
+  // 属性
+  value                     // 当前值
+  min                       // 最小值
+  max                       // 最大值
+  direction                 // 方向: horizontal | vertical
+
+  // 样式
+  trackColor               // 轨道颜色
+  progressColor            // 进度颜色
+  borderRadius              // 圆角
+
+  // 方法
+  setValue(value)          // 设置值
+  setProgress(percent)      // 设置百分比 (0-100)
+  getValue()               // 获取当前值
+  getPercent()             // 获取百分比
+}
+```
+
+### 6.5 布局系统
+
+#### 6.5.1 布局容器
+
+```javascript
+// 水平布局
+class HBox extends BaseComponent {
+  gap                       // 元素间距
+  align                     // 对齐方式: top | middle | bottom
+  justify                   // 主轴分布: start | center | end | space-between
+}
+
+// 垂直布局
+class VBox extends BaseComponent {
+  gap                       // 元素间距
+  align                     // 对齐方式: left | center | right
+  justify                   // 主轴分布: start | center | end | space-between
+}
+
+// 绝对定位
+class Container extends BaseComponent {
+  // 子控件使用 x, y 绝对定位
+}
+```
+
+### 6.6 事件系统
+
+```javascript
+// 事件类型
+const EventType = {
+  CLICK: 'click',
+  HOVER: 'hover',
+  CHANGE: 'change',
+  SCROLL: 'scroll',
+  KEYDOWN: 'keydown',
+  KEYUP: 'keyup',
+  FOCUS: 'focus',
+  BLUR: 'blur'
+};
+
+// 事件处理
+component.on(EventType.CLICK, (event) => {
+  console.log('Clicked at:', event.x, event.y);
+});
+
+// 事件冒泡
+event.stopPropagation()     // 停止冒泡
+event.preventDefault()     // 阻止默认行为
+```
+
+### 6.7 使用示例
+
+```javascript
+// 创建带标签页的界面
+const tabView = new TabView({
+  x: 0, y: 60,
+  width: 400, height: 600,
+  tabs: [
+    { id: 'weapon', title: '兵器', icon: '⚔' },
+    { id: 'fist', title: '拳脚', icon: '👊' },
+    { id: 'hidden', title: '暗器', icon: '🗡' }
+  ]
+});
+
+// 创建列表视图
+const listView = new ListView({
+  x: 20, y: 100,
+  width: 150, height: 400,
+  itemHeight: 50,
+  itemRenderer: (item, index) => ({
+    icon: item.icon,
+    title: item.name,
+    subtitle: item.desc
+  })
+---
+
+## 8. 数值平衡
+
+### 8.1 装备属性（示例）
+| 品质 | 兵器攻击 | 拳掌攻击 | 暗器攻击 | 防具防御 | 饰品综合 |
+|------|----------|----------|----------|----------|----------|
+| 凡品 | 10 | 8 | 12 | 15 | 5/5/5 |
+| 精品 | 20 | 16 | 24 | 30 | 10/10/10 |
+| 珍品 | 40 | 32 | 48 | 60 | 20/20/20 |
+| 极品 | 80 | 64 | 96 | 120 | 40/40/40 |
+| 神品 | 160 | 128 | 192 | 240 | 80/80/80 |
+
+### 8.2 武学属性（示例）
+| 品质 | 兵器/拳脚/暗器(攻击) | 内功(防御) | 轻功(回避) | 根骨 |
+|------|---------------------|------------|------------|------------|
+| 凡品 | 5 | 5 | 5 | 5 |
+| 精品 | 10 | 10 | 10 |
+| 珍品 | 20 | 20 | 20 |
+| 极品 | 40 | 40 | 40 |
+| 神品 | 80 | 80 | 80 |
+
+---
+
+## 9. 统一界面配色规范
 
 ### 属性颜色
 
@@ -1152,7 +1438,7 @@ mini-mmo/
 
 ---
 
-## 9. 后续优化方向
+## 10. 后续优化方向
 
 1. **社交系统**：添加好友互动、师门系统
 2. **装备强化**：装备强化、升星

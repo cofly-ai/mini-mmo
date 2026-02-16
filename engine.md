@@ -1,0 +1,417 @@
+# UI 引擎模块设计文档
+
+基于 Canvas 2D 渲染的游戏 UI 引擎，提供常用控件封装。
+
+## 1. 模块概述
+
+UI 引擎模块提供游戏界面所需的常用控件。所有控件继承自基类 `BaseComponent`，支持事件处理、样式定制和布局管理。
+
+## 2. 核心类设计
+
+```
+UIEngine/
+├── BaseComponent        # 所有控件的基类
+├── Button              # 按钮控件
+├── TextBlock           # 文本控件
+├── TabView             # 标签页视图
+├── TablePanel          # 表格面板
+├── ListView            # 列表视图
+├── ListItem            # 列表项
+├── TreeView            # 树形视图
+├── TreeItem            # 树形项
+├── ScrollView          # 滚动视图
+├── Image               # 图片控件
+└── ProgressBar         # 进度条
+```
+
+## 3. 基类 BaseComponent
+
+所有 UI 控件继承以下属性和方法：
+
+```javascript
+class BaseComponent {
+  // 属性
+  x, y, width, height       // 位置和尺寸
+  visible                    // 是否可见
+  enabled                    // 是否启用
+  backgroundColor           // 背景色
+  borderColor               // 边框色
+  borderWidth               // 边框宽度
+  padding                   // 内边距
+  margin                    // 外边距
+  opacity                   // 透明度 (0-1)
+  rotation                  // 旋转角度
+  zIndex                    // 层级
+
+  // 方法
+  render(ctx)               // 渲染方法
+  update(dt)                // 更新方法
+  contains(x, y)            // 检测点是否在控件范围内
+  onClick(handler)          // 点击事件
+  onHover(handler)          // 悬停事件
+  setPosition(x, y)         // 设置位置
+  setSize(width, height)    // 设置尺寸
+}
+```
+
+## 4. 控件详细设计
+
+### 4.1 Button (按钮)
+
+```javascript
+class Button extends BaseComponent {
+  // 属性
+  text                      // 按钮文字
+  textColor                 // 文字颜色
+  font                      // 字体
+  icon                      // 图标 (可选)
+  state                     // 状态: normal | pressed | disabled | hover
+
+  // 样式
+  normalColor               // 正常状态背景色
+  pressedColor              // 按下状态背景色
+  hoverColor                // 悬停状态背景色
+  disabledColor             // 禁用状态背景色
+  borderRadius              // 圆角
+
+  // 方法
+  setText(text)             // 设置按钮文字
+  setIcon(icon)             // 设置图标
+  setState(state)           // 设置状态
+}
+```
+
+**渲染效果**：
+- 圆角矩形背景
+- 文字居中显示
+- 点击时有颜色反馈
+- 禁用状态显示灰色
+
+### 4.2 TextBlock (文本)
+
+```javascript
+class TextBlock extends BaseComponent {
+  // 属性
+  text                      // 文本内容
+  color                     // 文字颜色
+  font                      // 字体 (如 "14px PingFang SC")
+  textAlign                 // 对齐方式: left | center | right
+  verticalAlign             // 垂直对齐: top | middle | bottom
+  maxWidth                  // 最大宽度 (超出自动换行)
+  lineHeight                // 行高
+  wordWrap                  // 是否自动换行
+  overflow                  // 溢出处理: visible | hidden | ellipsis
+
+  // 方法
+  setText(text)             // 设置文本
+  setColor(color)           // 设置颜色
+  setFont(font)             // 设置字体
+  measureText(ctx)          // 测量文本尺寸
+}
+```
+
+### 4.3 TabView (标签页)
+
+```javascript
+class TabView extends BaseComponent {
+  // 属性
+  tabs                      // 标签数组 [{id, title, icon}]
+  activeTab                 // 当前激活的标签ID
+  tabPosition               // 标签位置: top | bottom
+  tabHeight                 // 标签栏高度
+
+  // 样式
+  tabBgColor               // 标签背景色
+  activeTabBgColor         // 激活标签背景色
+  tabTextColor             // 标签文字颜色
+  activeTabTextColor       // 激活标签文字颜色
+
+  // 子控件
+  contentPanel              // 内容面板容器
+
+  // 方法
+  addTab(id, title, icon)  // 添加标签
+  removeTab(id)            // 移除标签
+  setActiveTab(id)         // 激活标签
+  getActiveTab()           // 获取当前激活标签
+  onTabChange(handler)     // 标签切换事件
+}
+```
+
+### 4.4 TablePanel (表格面板)
+
+```javascript
+class TablePanel extends BaseComponent {
+  // 属性
+  columns                   // 列配置 [{width, title, align}]
+  rows                      // 行数据
+  rowHeight                 // 行高
+  headerHeight              // 表头高度
+  showHeader                // 是否显示表头
+
+  // 样式
+  headerBgColor            // 表头背景色
+  rowBgColor               // 行背景色 (交替)
+  rowAltBgColor            // 交替行背景色
+  gridColor                // 网格线颜色
+  gridWidth                // 网格线宽度
+
+  // 方法
+  setColumns(columns)      // 设置列配置
+  setRows(rows)            // 设置行数据
+  addRow(row)              // 添加行
+  removeRow(index)         // 移除行
+  getCell(row, col)        // 获取单元格
+  setCell(row, col, value) // 设置单元格值
+}
+```
+
+### 4.5 ListView (列表视图)
+
+```javascript
+class ListView extends BaseComponent {
+  // 属性
+  items                     // 列表项数据
+  itemHeight                // 项高度
+  itemRenderer              // 项渲染器 (函数)
+  selectedIndex             // 选中的索引
+  multiSelect               // 是否支持多选
+  selectedItems             // 选中的项集合
+
+  // 滚动
+  scrollY                   // 滚动位置
+  maxScrollY                // 最大滚动位置
+  scrollSpeed               // 滚动速度
+
+  // 事件
+  onItemClick(handler)      // 项点击事件
+  onItemSelect(handler)     // 项选中事件
+  onScroll(handler)         // 滚动事件
+
+  // 方法
+  setItems(items)           // 设置列表项
+  addItem(item)             // 添加项
+  removeItem(index)         // 移除项
+  scrollTo(index)           // 滚动到指定项
+  scrollToTop()             // 滚动到顶部
+  scrollToBottom()          // 滚动到底部
+  clearSelection()          // 清除选择
+}
+```
+
+### 4.6 ListItem (列表项)
+
+```javascript
+class ListItem extends BaseComponent {
+  // 属性
+  data                      // 绑定的数据
+  index                     // 索引
+  selected                  // 是否选中
+  hover                     // 是否悬停
+
+  // 样式
+  selectedBgColor          // 选中背景色
+  hoverBgColor             // 悬停背景色
+
+  // 子控件
+  icon                      // 图标组件
+  title                     // 标题文本
+  subtitle                  // 副标题文本
+  accessory                 // 附件 (如箭头、复选框)
+
+  // 方法
+  setData(data)            // 设置数据
+  setSelected(selected)    // 设置选中状态
+}
+```
+
+### 4.7 TreeView (树形视图)
+
+```javascript
+class TreeView extends BaseComponent {
+  // 属性
+  root                      // 根节点
+  expandedNodes             // 展开的节点集合
+  indent                    // 缩进距离
+  nodeHeight                // 节点高度
+
+  // 样式
+  nodeIconColor            // 节点图标颜色
+  expandIcon               // 展开图标
+  collapseIcon             // 收起图标
+  selectedBgColor          // 选中背景色
+  hoverBgColor             // 悬停背景色
+
+  // 事件
+  onNodeClick(handler)     // 节点点击事件
+  onNodeExpand(handler)    // 节点展开事件
+  onNodeCollapse(handler)  // 节点收起事件
+
+  // 方法
+  setRoot(root)            // 设置根节点
+  expandNode(node)         // 展开节点
+  collapseNode(node)       // 收起节点
+  toggleNode(node)         // 切换节点状态
+  getExpandedNodes()       // 获取展开的节点
+}
+```
+
+### 4.8 TreeItem (树形项)
+
+```javascript
+class TreeItem extends BaseComponent {
+  // 属性
+  data                      // 节点数据
+  children                  // 子节点数组
+  depth                     // 深度
+  expanded                  // 是否展开
+  selected                  // 是否选中
+
+  // 子控件
+  expandIcon                // 展开/收起图标
+  icon                      // 节点图标
+  label                     // 节点标签
+  checkbox                  // 复选框 (可选)
+
+  // 方法
+  addChild(child)           // 添加子节点
+  removeChild(child)        // 移除子节点
+  setExpanded(expanded)     // 设置展开状态
+  setSelected(selected)     // 设置选中状态
+  getChildren()            // 获取子节点
+}
+```
+
+### 4.9 ScrollView (滚动视图)
+
+```javascript
+class ScrollView extends BaseComponent {
+  // 属性
+  content                   // 内容组件
+  scrollX                   // 水平滚动位置
+  scrollY                   // 垂直滚动位置
+  maxScrollX                // 最大水平滚动
+  maxScrollY                // 最大垂直滚动
+
+  // 滚动条
+  showScrollBar            // 是否显示滚动条
+  scrollBarWidth           // 滚动条宽度
+  scrollBarColor           // 滚动条颜色
+
+  // 事件
+  onScroll(handler)         // 滚动事件
+
+  // 方法
+  scrollTo(x, y)            // 滚动到指定位置
+  scrollBy(deltaX, deltaY) // 滚动指定增量
+  setContent(content)       // 设置内容
+}
+```
+
+### 4.10 ProgressBar (进度条)
+
+```javascript
+class ProgressBar extends BaseComponent {
+  // 属性
+  value                     // 当前值
+  min                       // 最小值
+  max                       // 最大值
+  direction                 // 方向: horizontal | vertical
+
+  // 样式
+  trackColor               // 轨道颜色
+  progressColor            // 进度颜色
+  borderRadius              // 圆角
+
+  // 方法
+  setValue(value)           // 设置值
+  setProgress(percent)      // 设置百分比 (0-100)
+  getValue()                // 获取当前值
+  getPercent()             // 获取百分比
+}
+```
+
+## 5. 布局系统
+
+### 5.1 布局容器
+
+```javascript
+// 水平布局
+class HBox extends BaseComponent {
+  gap                       // 元素间距
+  align                     // 对齐方式: top | middle | bottom
+  justify                   // 主轴分布: start | center | end | space-between
+}
+
+// 垂直布局
+class VBox extends BaseComponent {
+  gap                       // 元素间距
+  align                     // 对齐方式: left | center | right
+  justify                   // 主轴分布: start | center | end | space-between
+}
+
+// 绝对定位
+class Container extends BaseComponent {
+  // 子控件使用 x, y 绝对定位
+}
+```
+
+## 6. 事件系统
+
+```javascript
+// 事件类型
+const EventType = {
+  CLICK: 'click',
+  HOVER: 'hover',
+  CHANGE: 'change',
+  SCROLL: 'scroll',
+  KEYDOWN: 'keydown',
+  KEYUP: 'keyup',
+  FOCUS: 'focus',
+  BLUR: 'blur'
+};
+
+// 事件处理
+component.on(EventType.CLICK, (event) => {
+  console.log('Clicked at:', event.x, event.y);
+});
+
+// 事件冒泡
+event.stopPropagation()      // 停止冒泡
+event.preventDefault()      // 阻止默认行为
+```
+
+## 7. 使用示例
+
+```javascript
+// 创建带标签页的界面
+const tabView = new TabView({
+  x: 0, y: 60,
+  width: 400, height: 600,
+  tabs: [
+    { id: 'weapon', title: '兵器', icon: '⚔' },
+    { id: 'fist', title: '拳脚', icon: '👊' },
+    { id: 'hidden', title: '暗器', icon: '🗡' }
+  ]
+});
+
+// 创建列表视图
+const listView = new ListView({
+  x: 20, y: 100,
+  width: 150, height: 400,
+  itemHeight: 50,
+  itemRenderer: (item, index) => ({
+    icon: item.icon,
+    title: item.name,
+    subtitle: item.desc
+  })
+});
+
+// 创建按钮
+const upgradeBtn = new Button({
+  x: 280, y: 400,
+  width: 80, height: 32,
+  text: '升级',
+  onClick: () => handleUpgrade()
+});
+```

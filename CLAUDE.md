@@ -27,6 +27,8 @@ mini-mmo/
 ├── game.js              # Game entry point - initializes Game instance
 ├── game.json            # Douyin mini-game config
 ├── project.config.json  # Project configuration
+├── design.md           # Product design document (用户需求)
+├── engine.md           # UI engine design document (引擎设计)
 └── src/
     ├── main.js          # Game class - orchestrates all modules, runs game loop
     ├── player.js        # PlayerManager - player data, equipment, martial arts, battle system
@@ -48,6 +50,11 @@ mini-mmo/
         ├── industryView.js   # Industry management UI
         └── inventoryView.js  # Inventory UI
 ```
+
+## Documentation
+
+- **design.md**: Product requirements and game design (用户需求和产品设计)
+- **engine.md**: UI engine module design (UI引擎模块设计)
 
 ## Data Flow
 
@@ -153,14 +160,21 @@ Damage = Combat Power × Attack Coefficient
 | pawnshop | 当铺 | 抵押→珠宝→古玩→契约→天机 |
 | musicHall | 乐坊 | 乐器→舞谱→舞衣→脂粉→花灯 |
 
-**Income Formula**:
+**Income Formula** (updated: 每10级指数翻倍，每级+2):
 ```
-Per Second = 10 × 2^floor(level / 10)
-- Level 1-9: 10/s
-- Level 10-19: 20/s
-- Level 20-29: 40/s
-...
-- Level 100: 110/s
+Per Second = base + offset × 2
+base = 10 × 2^tier
+tier = floor(level / 10)
+offset = level % 10 (非10的倍数) 或 0 (10的倍数)
+
+Examples:
+- Level 1: 10/s
+- Level 2: 12/s (+2)
+- Level 9: 26/s
+- Level 10: 20/s (翻倍!)
+- Level 11: 22/s (+2)
+- Level 20: 40/s (翻倍!)
+- Level 100: 10240/s
 ```
 
 ## UI Layout
@@ -219,5 +233,5 @@ Per Second = 10 × 2^floor(level / 10)
 - `src/player.js:253` - Battle system
 - `src/equipment.js:138` - Equipment/inventory sync
 - `src/martialArts.js:99` - Martial art upgrade
-- `src/industry.js:51` - Industry income calculation
+- `src/industry.js:51` - Industry income calculation (updated: 每10级翻倍，每级+2)
 - `src/ui.js:154` - UI rendering pipeline
