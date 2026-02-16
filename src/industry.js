@@ -50,8 +50,27 @@ const QUALITY_ORDER = ['novice', 'refined', 'epic', 'legendary', 'divine'];
 // 计算每秒收入
 export function calculateIndustryIncome(level) {
   if (level <= 0) return 0;
-  const exponent = Math.floor(level / 10);
-  return Math.floor(10 * Math.pow(2, exponent));
+  // design.md: 每10级指数翻倍，每级+2
+  // tier: 1-9级=0, 10-19级=1, 20-29级=2, ...
+  let tier = Math.floor(level / 10);
+  const mod = level % 10;
+
+  let offset;
+
+  if (mod === 0) {
+    // 10, 20, 30... 作为档次起点，offset=0
+    offset = 0;
+  } else {
+    // 非10的倍数
+    if (level <= 9) {
+      offset = level - 1;
+    } else {
+      offset = mod;
+    }
+  }
+
+  const base = 10 * Math.pow(2, tier);
+  return base + offset * 2;
 }
 
 // 计算升级所需道具（需要传入产业类型）
@@ -160,7 +179,7 @@ export class IndustrySystem {
 
     const requirements = getUpgradeItemRequirements(industry.level, type);
     if (requirements.length === 0) {
-      // 1-10级可以直接升级
+      // 达到满级（100级）后无法再升级
       if (industry.level < 100) {
         industry.level++;
       }

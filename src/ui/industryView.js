@@ -26,8 +26,24 @@ export class IndustryView extends BaseComponent {
   // 计算产业收入
   calculateIndustryIncome(level) {
     if (level <= 0) return 0;
-    const exponent = Math.floor(level / 10);
-    return Math.floor(10 * Math.pow(2, exponent));
+    // design.md: 每10级指数翻倍，每级+2
+    let tier = Math.floor(level / 10);
+    const mod = level % 10;
+
+    let offset;
+
+    if (mod === 0) {
+      offset = 0;
+    } else {
+      if (level <= 9) {
+        offset = level - 1;
+      } else {
+        offset = mod;
+      }
+    }
+
+    const base = 10 * Math.pow(2, tier);
+    return base + offset * 2;
   }
 
   // 渲染产业界面内容
