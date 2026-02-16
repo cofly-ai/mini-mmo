@@ -66,6 +66,56 @@ export class UIEvent {
   }
 }
 
+// 事件发射器（用于组件）
+export class EventEmitter {
+  constructor() {
+    this._listeners = {};
+  }
+
+  // 添加事件监听
+  on(type, handler) {
+    if (!this._listeners[type]) {
+      this._listeners[type] = [];
+    }
+    this._listeners[type].push(handler);
+  }
+
+  // 添加一次性事件监听
+  once(type, handler) {
+    const wrapper = (...args) => {
+      handler.apply(this, args);
+      this.off(type, wrapper);
+    };
+    this.on(type, wrapper);
+  }
+
+  // 移除事件监听
+  off(type, handler) {
+    if (!this._listeners[type]) return;
+    const index = this._listeners[type].indexOf(handler);
+    if (index !== -1) {
+      this._listeners[type].splice(index, 1);
+    }
+  }
+
+  // 触发事件
+  emit(type, ...args) {
+    if (!this._listeners[type]) return;
+    this._listeners[type].forEach(handler => {
+      handler.apply(this, args);
+    });
+  }
+
+  // 移除所有事件监听
+  removeAllListeners(type) {
+    if (type) {
+      delete this._listeners[type];
+    } else {
+      this._listeners = {};
+    }
+  }
+}
+
 // 事件管理器
 export class EventManager {
   constructor() {

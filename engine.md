@@ -416,3 +416,163 @@ const upgradeBtn = new Button({
   onClick: () => handleUpgrade()
 });
 ```
+
+## 8. 补间动画系统
+
+```javascript
+// 缓动函数
+import { Easing, Tween, TweenManager } from './tween.js';
+
+const tweenManager = new TweenManager();
+
+// 创建补间动画
+const tween = tweenManager.create(sprite, {
+  to: { x: 200, y: 100, alpha: 1 },
+  duration: 1000,
+  easing: Easing.quadOut,
+  delay: 0,
+  repeat: 0,
+  yoyo: false
+}).play();
+
+// 快捷方法
+tweenManager.to(sprite, { x: 200, y: 100 }, 1000, Easing.elasticOut);
+
+// 监听事件
+tween.on('complete', () => {
+  console.log('Animation complete!');
+});
+
+tween.on('update', ({ progress, target }) => {
+  console.log(`Progress: ${progress * 100}%`);
+});
+```
+
+### 缓动函数
+
+| 函数 | 描述 |
+|------|------|
+| linear | 线性 |
+| quadIn/quadOut/quadInOut | 二次 |
+| cubicIn/cubicOut/cubicInOut | 三次 |
+| sineIn/sineOut/sineInOut | 正弦 |
+| expoIn/expoOut/expoInOut | 指数 |
+| circIn/circOut/circInOut | 圆 |
+| backIn/backOut/backInOut | 回退 |
+| elasticIn/elasticOut/elasticInOut | 弹性 |
+| bounceIn/bounceOut/bounceInOut | 弹跳 |
+
+## 9. 粒子系统
+
+```javascript
+import { Particle, Emitter, ParticleSystem } from './particle.js';
+
+const particleSystem = new ParticleSystem();
+
+// 创建发射器
+const emitter = particleSystem.createEmitter({
+  x: 100,
+  y: 100,
+  particleCount: 50,
+  emissionRate: 20,
+  minLife: 500,
+  maxLife: 1000,
+  minSize: 5,
+  maxSize: 10,
+  colors: ['#ff0000', '#ff8800', '#ffff00'],
+  startColors: ['#ff0000', '#ff8800'],
+  endColors: ['#880000', '#444400'],
+  gravity: 100,
+  friction: 0.95
+});
+
+// 快捷效果
+particleSystem.explode(200, 200, {
+  count: 30,
+  colors: ['#ffcc00', '#ff6600', '#ff0000'],
+  speed: 150
+});
+
+particleSystem.fire(150, 300);
+particleSystem.smoke(150, 350);
+
+// 在游戏循环中更新和渲染
+function gameLoop(dt) {
+  particleSystem.update(dt);
+  particleSystem.render(ctx);
+}
+```
+
+### Emitter 配置
+
+| 属性 | 描述 | 默认值 |
+|------|------|--------|
+| x, y | 发射位置 | 0, 0 |
+| emissionRate | 每秒发射数量 | 10 |
+| particleCount | 最大粒子数 | 100 |
+| minLife, maxLife | 粒子生命周期(毫秒) | 500, 1000 |
+| minSize, maxSize | 粒子尺寸范围 | 5, 10 |
+| minSpeed, maxSpeed | 粒子速度范围 | 50, 100 |
+| speedAngle | 发射角度(弧度) | 0 |
+| speedAngleRange | 角度范围 | Math.PI * 2 |
+| colors | 粒子颜色数组 | ['#ffffff'] |
+| gravity | 重力加速度 | 0 |
+| friction | 摩擦系数 | 1 |
+
+## 10. 精灵和动画
+
+```javascript
+import { Sprite, SpriteAnimation } from './sprite.js';
+
+// 使用精灵图
+const player = new SpriteAnimation({
+  x: 100,
+  y: 100,
+  width: 64,
+  height: 64,
+  imageSrc: 'player.png',
+  frameWidth: 64,
+  frameHeight: 64,
+  totalFrames: 8,
+  columns: 4,
+  frameTime: 100,
+  loop: true
+});
+
+// 播放控制
+player.play();
+player.puse();
+player.stop();
+player.gotoFrame(0);
+player.playBackward();
+
+// 变换
+player.scaleX = 2;
+player.scaleY = 2;
+player.rotation = 45;
+player.flipX = true;
+```
+
+### Sprite 类
+
+| 属性 | 描述 |
+|------|------|
+| frames | 帧数组 [{x, y, width, height}] |
+| currentFrame | 当前帧索引 |
+| frameTime | 每帧时间(毫秒) |
+| playing | 是否播放 |
+| loop | 是否循环 |
+| scaleX, scaleY | 缩放 |
+| rotation | 旋转角度 |
+| flipX, flipY | 镜像 |
+
+| 方法 | 描述 |
+|------|------|
+| play() | 播放 |
+| pause() | 暂停 |
+| stop() | 停止 |
+| nextFrame() | 下一帧 |
+| gotoFrame(n) | 跳到指定帧 |
+| playBackward() | 倒放 |
+| setFrameRate(fps) | 设置帧率 |
+| setLoop(loop) | 设置循环 |

@@ -13,9 +13,16 @@ export { Image, Icon } from './image.js';
 export { TreeView, TreeItem } from './treeView.js';
 export { Panel, Modal, Dialog } from './panel.js';
 export { TablePanel } from './tablePanel.js';
+export { Sprite, SpriteAnimation } from './sprite.js';
 
 // 导出事件系统
-export { EventType, UIEvent, EventManager } from './event.js';
+export { EventType, UIEvent, EventManager, EventEmitter } from './event.js';
+
+// 导出动画系统
+export { Easing, Tween, TweenManager } from './tween.js';
+
+// 导出粒子系统
+export { Particle, Emitter, ParticleSystem } from './particle.js';
 
 // 版本信息
 export const VERSION = '1.0.0';
@@ -79,6 +86,10 @@ export class UIEngine {
 
     // 主题
     this.theme = { ...DEFAULT_THEME, ...options.theme };
+
+    // 动画系统
+    this.tweenManager = new TweenManager();
+    this.particleSystem = new ParticleSystem();
 
     // 动画帧
     this.lastTime = 0;
@@ -205,6 +216,9 @@ export class UIEngine {
 
   // 更新
   update(dt) {
+    const dtMs = dt * 1000;
+    this.tweenManager.update(dtMs);
+    this.particleSystem.update(dtMs);
     this.root.update(dt);
   }
 
@@ -213,6 +227,9 @@ export class UIEngine {
     // 清空画布
     this.ctx.fillStyle = this.theme.bg;
     this.ctx.fillRect(0, 0, this.width, this.height);
+
+    // 渲染粒子
+    this.particleSystem.render(this.ctx);
 
     // 渲染根容器
     this.root.render(this.ctx);
