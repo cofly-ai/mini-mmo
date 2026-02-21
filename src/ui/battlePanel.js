@@ -104,7 +104,6 @@ export class BattlePanel extends BaseComponent {
 
   // 渲染战斗面板
   render(viewData) {
-    console.log('BattlePanel.render called, ctx:', !!this.ctx, 'colors:', !!this.colors);
     const { battle, combatPower, maxUnlockedLevel, levelRequirement } = viewData;
     const { ctx, width, padding, colors, topSafeArea } = this;
 

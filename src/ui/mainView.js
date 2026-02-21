@@ -22,11 +22,6 @@ export class MainView extends Viewport {
 
   // 渲染主界面内容
   renderContent(viewData) {
-    // 测试：画一个覆盖整个屏幕的半透明红色矩形
-    this.ctx.fillStyle = 'rgba(255, 0, 0, 0.5)';
-    this.ctx.fillRect(0, 0, this.width, this.height);
-    console.log('Drew red overlay, width:', this.width, 'height:', this.height);
-
     // 1. 渲染战斗面板
     this.battlePanel.render(viewData);
 

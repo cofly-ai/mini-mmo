@@ -1,38 +1,39 @@
-// UI渲染模块
+// UI渲染模块 - 基于 UIEngine
 
-import { BaseComponent } from './ui/base';
+import { UIEngine } from './engine';
 import { MainView } from './ui/mainView';
 import { MartialArtsView } from './ui/martialArtsView';
 import { MarketView } from './ui/marketView';
 import { InventoryView } from './ui/inventoryView';
 import { IndustryView } from './ui/industryView';
 
-export class UIManager extends BaseComponent {
+export class UIManager extends UIEngine {
   constructor(ctx, canvasWidth, canvasHeight) {
+    // 调用父类构造函数
     super(ctx, canvasWidth, canvasHeight);
-
-    // 界面状态
-    this.currentView = 'main'; // main, martialArts, market, industry, inventory
-    this.lastClickTime = 0;
 
     // 公共UI状态
     this.showPlayerDetail = false;
 
-    // 创建各个视图组件（不继承BaseComponent的渲染方法）
-    this.views = {
-      main: new MainView(ctx, canvasWidth, canvasHeight),
-      martialArts: new MartialArtsView(ctx, canvasWidth, canvasHeight),
-      market: new MarketView(ctx, canvasWidth, canvasHeight),
-      industry: new IndustryView(ctx, canvasWidth, canvasHeight),
-      inventory: new InventoryView(ctx, canvasWidth, canvasHeight)
-    };
+    // 颜色主题（用于兼容现有渲染）
+    this.colors = this.theme;
 
-    // 绑定点击事件
-    this.bindEvents();
+    // 创建各个视图并注册（按照 UIEngine 模式）
+    this.registerView('main', new MainView(ctx, canvasWidth, canvasHeight));
+    this.registerView('martialArts', new MartialArtsView(ctx, canvasWidth, canvasHeight));
+    this.registerView('market', new MarketView(ctx, canvasWidth, canvasHeight));
+    this.registerView('industry', new IndustryView(ctx, canvasWidth, canvasHeight));
+    this.registerView('inventory', new InventoryView(ctx, canvasWidth, canvasHeight));
+
+    // 设置当前视图为 main（按照 UIEngine 模式）
+    this.setCurrentView('main');
+
+    // 绑定点击事件（小游戏环境）
+    this._bindTouchEvents();
   }
 
-  // 绑定点击事件
-  bindEvents() {
+  // 绑定触摸事件（小游戏环境）
+  _bindTouchEvents() {
     // 触摸开始
     tt.onTouchStart((e) => {
       const touch = e.touches[0];
@@ -57,9 +58,8 @@ export class UIManager extends BaseComponent {
         }
 
         // 传递给当前视图处理滚动
-        const view = this.views[this.currentView];
-        if (view && view.handleScroll) {
-          view.handleScroll(deltaY);
+        if (this.currentView && this.currentView.handleScroll) {
+          this.currentView.handleScroll(deltaY);
         }
       }
     });
@@ -73,7 +73,7 @@ export class UIManager extends BaseComponent {
 
       // 如果移动距离很小且时间短，认为是点击
       if (!this.isScrolling && deltaX < 10 && deltaY < 10 && deltaTime < 300) {
-        const action = this.handleClick(this.touchStartX, this.touchStartY);
+        const action = this._handleInteraction(this.touchStartX, this.touchStartY);
         if (action && this.onInteraction) {
           this.onInteraction(action);
         }
@@ -87,23 +87,19 @@ export class UIManager extends BaseComponent {
     });
   }
 
-  // 处理点击
-  handleClick(x, y) {
+  // 处理交互（替代 handleClick，避免与 UIEngine 冲突）
+  _handleInteraction(x, y) {
     this.lastClickTime = Date.now();
 
     // 1. 先处理公共UI的点击（人物详情弹层、头像、底部导航）
-    const commonAction = this.handleCommonClick(x, y);
+    const commonAction = this._handleCommonClick(x, y);
     if (commonAction !== undefined) {
-      console.log('commonAction:', commonAction);
       return commonAction;
     }
 
-    // 2. 传递给当前视图处理特定逻辑
-    const view = this.views[this.currentView];
-    console.log('currentView:', this.currentView, 'has handleClick:', !!view?.handleClick);
-    if (view && view.handleClick) {
-      const viewAction = view.handleClick(x, y);
-      console.log('viewAction:', viewAction);
+    // 2. 传递给当前视图处理特定逻辑（按照 UIEngine 模式）
+    if (this.currentView && this.currentView.handleClick) {
+      const viewAction = this.currentView.handleClick(x, y);
       if (viewAction) {
         return viewAction;
       }
@@ -111,19 +107,19 @@ export class UIManager extends BaseComponent {
   }
 
   // 处理公共UI点击（banner、底部导航、弹层）
-  handleCommonClick(x, y) {
+  _handleCommonClick(x, y) {
     // 处理人物详情弹层
     if (this.showPlayerDetail) {
       const panelHeight = 450;
 
       // 关闭按钮
-      if (this.isCloseButtonClicked(x, y, panelHeight)) {
+      if (this._isCloseButtonClicked(x, y, panelHeight)) {
         this.showPlayerDetail = false;
         return true;
       }
 
       // 删除存档按钮
-      if (this.isDeleteButtonClicked(x, y, panelHeight)) {
+      if (this._isDeleteButtonClicked(x, y, panelHeight)) {
         this.showPlayerDetail = false;
         return { type: 'deleteSave' };
       }
@@ -134,13 +130,13 @@ export class UIManager extends BaseComponent {
     }
 
     // 检测头像点击
-    if (this.isAvatarClicked(x, y)) {
+    if (this._isAvatarClicked(x, y)) {
       this.showPlayerDetail = true;
       return;
     }
 
     // 检测底部导航按钮点击
-    const bottomView = this.detectBottomButtonClick(x, y);
+    const bottomView = this._detectBottomButtonClick(x, y);
     if (bottomView) {
       return { type: 'switchView', view: bottomView };
     }
@@ -148,12 +144,7 @@ export class UIManager extends BaseComponent {
     return;
   }
 
-  // 更新动画
-  updateAnimation(deltaTime) {
-    // 目前没有动画需要更新
-  }
-
-  // 渲染
+  // 渲染（覆盖父类方法）
   render(viewData) {
     const { player, combatPower, coefficient, silverChange, combatPowerChange, equipment, martialArts } = viewData;
 
@@ -162,32 +153,240 @@ export class UIManager extends BaseComponent {
     this.ctx.fillRect(0, 0, this.width, this.height);
 
     // 2. 渲染统一顶部Banner
-    this.renderBanner(player, combatPower, coefficient, silverChange, combatPowerChange);
+    this._renderBanner(player, combatPower, coefficient, silverChange, combatPowerChange);
 
-    // 3. 渲染当前视图内容（只渲染内容区域，不渲染banner和底部）
-    const view = this.views[this.currentView];
-    if (view && view.renderContent) {
-      view.renderContent(viewData);
+    // 3. 渲染当前视图内容（按照 UIEngine 模式）
+    if (this.currentView && this.currentView.renderContent) {
+      this.currentView.renderContent(viewData);
     }
 
     // 4. 渲染底部导航
-    this.renderBottomButtons(this.currentView);
+    this._renderBottomButtons(this.currentViewName);
 
     // 5. 渲染人物详情弹层
     if (this.showPlayerDetail) {
-      this.renderPlayerDetailModal(player, combatPower, equipment, martialArts);
+      this._renderPlayerDetailModal(player, combatPower, equipment, martialArts);
     }
   }
 
-  // 调整尺寸
-  resize(width, height) {
-    super.resize(width, height);
+  // 切换视图（供外部调用）
+  switchView(viewName) {
+    this.setCurrentView(viewName);
+  }
 
-    // 更新所有视图的尺寸
-    Object.values(this.views).forEach(view => {
-      if (view.resize) {
-        view.resize(width, height);
+  // 更新动画
+  updateAnimation(deltaTime) {
+    // 动画更新逻辑
+  }
+
+  // ===== 以下是从 base.js 移植的方法 =====
+
+  // 渲染顶部Banner
+  _renderBanner(player, combatPower, coefficient = 1, silverChange = null, combatPowerChange = null) {
+    const { ctx, width, colors } = this;
+    const topSafeArea = 60;
+    const bannerHeight = 50;
+
+    // Banner背景
+    ctx.fillStyle = colors.bgLight;
+    ctx.fillRect(0, 0, width, topSafeArea + bannerHeight);
+
+    // 头像圆形背景
+    ctx.fillStyle = colors.accent;
+    ctx.beginPath();
+    ctx.arc(35, topSafeArea + 25, 25, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 头像文字
+    const playerName = player?.name || '侠';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 20px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(playerName[0], 35, topSafeArea + 25);
+    ctx.textBaseline = 'alphabetic';
+
+    // 战力文字
+    ctx.textAlign = 'left';
+    ctx.fillStyle = colors.text;
+    ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.fillText(`战力: ${combatPower.total}`, 70, topSafeArea + 15);
+
+    // 战力系数
+    ctx.fillStyle = colors.coefficient;
+    ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.fillText(`系数: ${coefficient.toFixed(1)}`, 70, topSafeArea + 32);
+
+    // 银两（右侧）
+    const silver = player?.silver || 0;
+    ctx.textAlign = 'right';
+    ctx.fillStyle = colors.gold;
+    ctx.font = 'bold 16px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.fillText(`💰 ${silver}`, width - 20, topSafeArea + 25);
+
+    // 战力变化动画
+    if (combatPowerChange && combatPowerChange.amount !== 0 && combatPowerChange.time > 0) {
+      const progress = 1 - (Date.now() - combatPowerChange.time) / 1000;
+      if (progress > 0) {
+        ctx.globalAlpha = Math.min(1, progress * 2);
+        ctx.fillStyle = combatPowerChange.amount > 0 ? colors.green : colors.attack;
+        ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
+        ctx.textAlign = 'left';
+        const changeText = combatPowerChange.amount > 0 ? `+${combatPowerChange.amount}` : combatPowerChange.amount;
+        ctx.fillText(changeText, 160, topSafeArea + 20);
+        ctx.globalAlpha = 1;
       }
+    }
+  }
+
+  // 渲染底部导航
+  _renderBottomButtons(currentView) {
+    const { ctx, width, height, colors } = this;
+    const buttonCount = 5;
+    const buttonWidth = width / buttonCount;
+    const buttonY = height - 80;
+    const buttonHeight = 60;
+
+    const tabs = [
+      { key: 'martialArts', name: '武学', icon: '🎓' },
+      { key: 'market', name: '坊市', icon: '🏪' },
+      { key: 'main', name: '江湖', icon: '⚔️' },
+      { key: 'industry', name: '产业', icon: '🏭' },
+      { key: 'inventory', name: '行囊', icon: '🎒' }
+    ];
+
+    tabs.forEach((tab, index) => {
+      const x = index * buttonWidth;
+      const isActive = currentView === tab.key;
+
+      // 按钮背景
+      ctx.fillStyle = isActive ? colors.accent : colors.bgLight;
+      ctx.fillRect(x, buttonY, buttonWidth, buttonHeight);
+
+      // 按钮文字
+      ctx.fillStyle = isActive ? '#ffffff' : colors.textSecondary;
+      ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(tab.name, x + buttonWidth / 2, buttonY + 35);
     });
+  }
+
+  // 渲染人物详情弹层
+  _renderPlayerDetailModal(player, combatPower, equipment, martialArts) {
+    const { ctx, width, colors } = this;
+    const panelWidth = width - 40;
+    const panelHeight = 450;
+    const panelX = 20;
+    const panelY = 100;
+
+    // 遮罩
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+    ctx.fillRect(0, 0, width, this.height);
+
+    // 面板背景
+    ctx.fillStyle = colors.panel;
+    this._drawRoundedRect(panelX, panelY, panelWidth, panelHeight, 12);
+    ctx.fill();
+
+    // 标题
+    ctx.fillStyle = colors.text;
+    ctx.font = 'bold 18px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${player?.name || '侠'} 的详情`, width / 2, panelY + 30);
+
+    // 战力信息
+    ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`总战力: ${combatPower?.total || 0}`, panelX + 20, panelY + 70);
+    ctx.fillText(`攻击: ${combatPower?.attack || 0}`, panelX + 20, panelY + 95);
+    ctx.fillText(`防御: ${combatPower?.defense || 0}`, panelX + 20, panelY + 120);
+    ctx.fillText(`闪避: ${combatPower?.dodge || 0}`, panelX + 20, panelY + 145);
+
+    // 关闭按钮
+    ctx.fillStyle = colors.accent;
+    const closeBtnX = panelX + panelWidth - 60;
+    const closeBtnY = panelY + 15;
+    this._drawRoundedRect(closeBtnX, closeBtnY, 40, 25, 5);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('关闭', closeBtnX + 20, closeBtnY + 17);
+
+    // 删除存档按钮
+    ctx.fillStyle = colors.attack;
+    this._drawRoundedRect(panelX + 20, panelY + panelHeight - 50, panelWidth - 40, 30, 5);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('删除存档', panelX + panelWidth / 2, panelY + panelHeight - 30);
+
+    ctx.textAlign = 'left';
+  }
+
+  // 检测头像点击
+  _isAvatarClicked(x, y) {
+    const topSafeArea = 60;
+    const bannerHeight = 50;
+    const avatarX = 35;
+    const avatarY = topSafeArea + 25;
+    const avatarRadius = 25;
+
+    const dx = x - avatarX;
+    const dy = y - avatarY;
+    return dx * dx + dy * dy <= avatarRadius * avatarRadius;
+  }
+
+  // 检测底部按钮点击
+  _detectBottomButtonClick(x, y) {
+    const buttonCount = 5;
+    const buttonWidth = this.width / buttonCount;
+    const buttonY = this.height - 80;
+    const buttonHeight = 60;
+
+    if (y < buttonY || y > buttonY + buttonHeight) return null;
+
+    const index = Math.floor(x / buttonWidth);
+    const tabs = ['martialArts', 'market', 'main', 'industry', 'inventory'];
+    return tabs[index];
+  }
+
+  // 检测关闭按钮点击
+  _isCloseButtonClicked(x, y, panelHeight) {
+    const panelX = 20;
+    const panelY = 100;
+    const panelWidth = this.width - 40;
+    const closeBtnX = panelX + panelWidth - 60;
+    const closeBtnY = panelY + 15;
+
+    return x >= closeBtnX && x <= closeBtnX + 40 && y >= closeBtnY && y <= closeBtnY + 25;
+  }
+
+  // 检测删除按钮点击
+  _isDeleteButtonClicked(x, y, panelHeight) {
+    const panelX = 20;
+    const panelY = 100;
+    const panelWidth = this.width - 40;
+
+    return x >= panelX + 20 && x <= panelX + panelWidth - 20 &&
+           y >= panelY + panelHeight - 50 && y <= panelY + panelHeight - 20;
+  }
+
+  // 绘制圆角矩形
+  _drawRoundedRect(x, y, width, height, radius) {
+    if (radius <= 0) {
+      this.ctx.rect(x, y, width, height);
+      return;
+    }
+    this.ctx.beginPath();
+    this.ctx.moveTo(x + radius, y);
+    this.ctx.lineTo(x + width - radius, y);
+    this.ctx.arcTo(x + width, y, x + width, y + radius, radius);
+    this.ctx.lineTo(x + width, y + height - radius);
+    this.ctx.arcTo(x + width, y + height, x + width - radius, y + height, radius);
+    this.ctx.lineTo(x + radius, y + height);
+    this.ctx.arcTo(x, y + height, x, y + height - radius, radius);
+    this.ctx.lineTo(x, y + radius);
+    this.ctx.arcTo(x, y, x + radius, y, radius);
+    this.ctx.closePath();
   }
 }

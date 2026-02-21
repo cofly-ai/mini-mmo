@@ -31,7 +31,7 @@ if (typeof tt === 'undefined') {
     onHide: (cb) => { window.addEventListener('blur', cb); },
     setStorageSync: (k, v) => localStorage.setItem(k, v),
     getStorageSync: (k) => localStorage.getItem(k),
-    showToast: (opts) => console.log('Toast:', opts.title),
+    showToast: (opts) => {},
     createSelectorQuery: () => ({
       select: () => ({ node: (cb) => cb({}) }),
       exec: () => {}
@@ -150,8 +150,6 @@ export class Game {
 
     // 启动游戏循环
     this.start();
-
-    console.log('游戏初始化完成');
   }
 
   // 启动游戏循环
@@ -326,7 +324,7 @@ export class Game {
 
     // 准备渲染数据
     const viewData = {
-      currentView: this.uiManager.currentView,
+      currentView: this.uiManager.currentViewName,
       player: player,
       equipment: equipment,
       martialArts: martialArts,
@@ -370,7 +368,7 @@ export class Game {
 
     switch (action.type) {
       case 'switchView':
-        this.uiManager.currentView = action.view;
+        this.uiManager.setCurrentView(action.view);
         break;
       case 'equipItem':
         this.handleEquipItem(action.item);
@@ -444,8 +442,6 @@ export class Game {
     if (mainView) {
       mainView.showPlayerDetail = false;
     }
-
-    console.log('存档已删除并重新初始化');
   }
 
   // 装备物品

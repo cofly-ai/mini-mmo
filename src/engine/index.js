@@ -79,11 +79,35 @@ export const DEFAULT_THEME = {
 // - 管理动画系统
 // - 统一渲染循环
 export class UIEngine {
-  constructor(canvas, options = {}) {
+  constructor(canvasOrCtx, widthOrOptions, height) {
+    // 兼容两种构造方式:
+    // 1. UIEngine(canvas) - 纯UI引擎方式
+    // 2. UIEngine(ctx, width, height) - 兼容现有架构，供UIManager继承使用
+
+    let canvas = null;
+    let ctx = null;
+    let width = 800;
+    let height = 600;
+
+    if (typeof canvasOrCtx === 'object') {
+      if (canvasOrCtx.getContext) {
+        // 方式1: canvas对象
+        canvas = canvasOrCtx;
+        ctx = canvas.getContext('2d');
+        width = canvas.width || 800;
+        height = canvas.height || 600;
+      } else {
+        // 方式2: ctx对象，第二个参数是width，第三个是height
+        ctx = canvasOrCtx;
+        width = widthOrOptions || 800;
+        height = height || 600;
+      }
+    }
+
     this.canvas = canvas;
-    this.ctx = canvas ? canvas.getContext('2d') : null;
-    this.width = canvas ? (canvas.width || 800) : 800;
-    this.height = canvas ? (canvas.height || 600) : 600;
+    this.ctx = ctx;
+    this.width = width;
+    this.height = height;
 
     // 根容器
     this.root = new Container({
@@ -91,14 +115,14 @@ export class UIEngine {
       y: 0,
       width: this.width,
       height: this.height,
-      backgroundColor: options.backgroundColor || DEFAULT_THEME.bg
+      backgroundColor: DEFAULT_THEME.bg
     });
 
     // 事件管理器
     this.eventManager = new EventManager();
 
     // 主题
-    this.theme = { ...DEFAULT_THEME, ...options.theme };
+    this.theme = { ...DEFAULT_THEME };
 
     // 动画系统
     this.tweenManager = new TweenManager();
@@ -116,8 +140,10 @@ export class UIEngine {
     this.lastTime = 0;
     this.running = false;
 
-    // 绑定事件
-    this._bindEvents();
+    // 绑定事件（仅在有canvas时）
+    if (canvas && canvas.addEventListener) {
+      this._bindEvents();
+    }
   }
 
   // 注册视图
@@ -383,8 +409,10 @@ export class UIEngine {
   resize(width, height) {
     this.width = width;
     this.height = height;
-    this.canvas.width = width;
-    this.canvas.height = height;
+    if (this.canvas) {
+      this.canvas.width = width;
+      this.canvas.height = height;
+    }
     this.root.setSize(width, height);
 
     // 更新所有视图的尺寸

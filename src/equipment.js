@@ -45,7 +45,6 @@ export class EquipmentSystem {
         }
       });
       if (unique.length !== saved.length) {
-        console.log(`去重：${saved.length} -> ${unique.length}`);
         saveData(INVENTORY_KEY, unique);
         return unique;
       }
@@ -115,7 +114,6 @@ export class EquipmentSystem {
     }
     // 检查是否已存在相同ID的物品
     if (this.inventory.some(existing => existing.id === item.id)) {
-      console.log(`物品 ${item.name} 已存在，跳过添加`);
       return false;
     }
     this.inventory.push(item);
