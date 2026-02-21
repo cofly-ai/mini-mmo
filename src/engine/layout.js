@@ -251,4 +251,44 @@ export class Container extends BaseComponent {
 
     return false;
   }
+
+  // 处理鼠标按下
+  handleMouseDown(x, y) {
+    if (!this.enabled || !this.visible) return null;
+
+    const localX = x - this.x;
+    const localY = y - this.y;
+
+    for (let i = this.children.length - 1; i >= 0; i--) {
+      const child = this.children[i];
+      if (child.contains && child.contains(localX, localY)) {
+        if (child.handleMouseDown) {
+          const result = child.handleMouseDown(localX, localY);
+          if (result) return result;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  // 处理鼠标释放
+  handleMouseUp(x, y) {
+    if (!this.enabled || !this.visible) return null;
+
+    const localX = x - this.x;
+    const localY = y - this.y;
+
+    for (let i = this.children.length - 1; i >= 0; i--) {
+      const child = this.children[i];
+      if (child.contains && child.contains(localX, localY)) {
+        if (child.handleMouseUp) {
+          const result = child.handleMouseUp(localX, localY);
+          if (result) return result;
+        }
+      }
+    }
+
+    return null;
+  }
 }

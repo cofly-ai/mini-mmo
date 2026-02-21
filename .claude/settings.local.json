@@ -14,7 +14,11 @@
       "Bash(node --check:*)",
       "Bash(node -c:*)",
       "Bash(git add:*)",
-      "Bash(git commit:*)"
+      "Bash(git commit:*)",
+      "Bash(node - floore:*)",
+      "Bash(git config:*)",
+      "Bash(git config user.name)",
+      "Bash(git push)"
     ]
   },
   "enabledPlugins": {
