@@ -25,7 +25,103 @@ UIEngine/
 └── layout.js         # 布局容器
 ```
 
-## 3. 基类 BaseComponent
+## 3. 视口 Viewport（场景视图基类）
+
+所有游戏场景视图都应继承自 `Viewport` 类，建立统一的组件管理规范。
+
+### 设计规范
+
+```
+1. 所有游戏视图(Scene)都应继承自 Viewport
+2. 所有子控件都应通过 addChild() 方法添加
+3. 事件处理通过组件的 contains 方法检测
+4. 渲染时自动渲染所有子控件
+```
+
+### Viewport API
+
+```javascript
+class Viewport extends Container {
+  constructor(options) {
+    this.name = options.name || 'viewport';  // 视图名称
+    this.visible = true;                      // 是否可见
+    this.enabled = true;                      // 是否启用
+    this.scrollOffset = { x: 0, y: 0 };      // 滚动偏移
+  }
+
+  // 设置渲染上下文
+  setContext(ctx, width, height)
+
+  // 渲染视口内容（子类重写）
+  renderContent(ctx)
+
+  // 处理点击事件
+  handleClick(x, y)
+
+  // 处理滚动
+  handleScroll(deltaY)
+
+  // 获取子控件
+  getChild(name)
+
+  // 清除所有子控件
+  clearChildren()
+
+  // 启用/禁用视口
+  setEnabled(enabled)
+
+  // 显示/隐藏视口
+  setVisible(visible)
+}
+```
+
+### 使用示例
+
+```javascript
+import { Viewport, Button, TextBlock } from '../engine';
+
+// 创建游戏场景视图
+class MainView extends Viewport {
+  constructor(ctx, width, height) {
+    super({ name: 'main', width, height });
+    this.ctx = ctx;
+
+    // 通过 addChild 添加子控件
+    this.title = new TextBlock({
+      name: 'title',
+      x: 100, y: 50,
+      text: '主界面'
+    });
+    this.addChild(this.title);
+
+    // 添加按钮
+    this.challengeBtn = new Button({
+      name: 'challengeBtn',
+      x: 100, y: 100,
+      width: 200, height: 40,
+      text: '挑战',
+      action: 'challenge'
+    });
+    this.addChild(this.challengeBtn);
+  }
+
+  // 渲染内容
+  renderContent(ctx) {
+    // 绘制背景等
+  }
+
+  // 处理点击
+  handleClick(x, y) {
+    const result = super.handleClick(x, y);
+    if (result && result.action) {
+      return result.action;
+    }
+    return null;
+  }
+}
+```
+
+## 4. 基类 BaseComponent
 
 所有 UI 控件继承以下属性和方法：
 
@@ -55,7 +151,7 @@ class BaseComponent {
 }
 ```
 
-## 4. 控件详细设计
+## 5. 控件详细设计
 
 ### 4.1 Button (按钮)
 
@@ -332,7 +428,7 @@ class ProgressBar extends BaseComponent {
 }
 ```
 
-## 5. 布局系统
+## 6. 布局系统
 
 ### 5.1 布局容器
 
@@ -357,7 +453,7 @@ class Container extends BaseComponent {
 }
 ```
 
-## 6. 事件系统
+## 7. 事件系统
 
 ```javascript
 // 事件类型
@@ -382,7 +478,73 @@ event.stopPropagation()      // 停止冒泡
 event.preventDefault()      // 阻止默认行为
 ```
 
-## 7. 使用示例
+## 8. UIEngine 核心组件
+
+UIEngine 是整个游戏 UI 的核心组件，负责管理所有视图、处理用户输入和渲染循环。
+
+### 主要功能
+
+| 功能 | 说明 |
+|------|------|
+| 视图管理 | 注册、切换、获取游戏视图 |
+| 事件处理 | 统一处理点击、触摸、鼠标事件 |
+| 动画系统 | 管理 Tween 和 Particle 系统 |
+| 渲染循环 | 统一的更新和渲染循环 |
+| 尺寸调整 | 响应窗口大小变化 |
+
+### UIEngine API
+
+```javascript
+// 创建 UIEngine
+const uiEngine = new UIEngine(canvas, {
+  theme: { ... },  // 自定义主题
+  backgroundColor: '#1a1a2e'
+});
+
+// 注册视图
+uiEngine.registerView('main', mainView);
+uiEngine.registerView('martialArts', martialArtsView);
+
+// 批量注册
+uiEngine.registerViews({
+  main: mainView,
+  martialArts: martialArtsView,
+  industry: industryView,
+  inventory: inventoryView
+});
+
+// 设置当前视图
+uiEngine.setCurrentView('main');
+
+// 设置交互回调
+uiEngine.onInteraction = (action) => {
+  // 处理游戏交互
+  game.handleInteraction(action);
+};
+
+// 开始渲染循环
+uiEngine.start();
+
+// 渲染（带游戏数据）
+uiEngine.renderWithData(viewData);
+
+// 切换视图
+uiEngine.setCurrentView('martialArts');
+
+// 调整尺寸
+uiEngine.resize(newWidth, newHeight);
+```
+
+### 设计规范
+
+```
+1. 所有游戏视图都应继承自 Viewport
+2. 使用 addChild() 添加子控件
+3. 交互回调统一通过 onInteraction 处理
+4. 渲染使用 renderWithData(viewData) 方法
+```
+
+## 9. 使用示例
 
 ```javascript
 // 创建带标签页的界面
@@ -417,7 +579,7 @@ const upgradeBtn = new Button({
 });
 ```
 
-## 8. 补间动画系统
+## 9. 补间动画系统
 
 ```javascript
 // 缓动函数
@@ -462,7 +624,7 @@ tween.on('update', ({ progress, target }) => {
 | elasticIn/elasticOut/elasticInOut | 弹性 |
 | bounceIn/bounceOut/bounceInOut | 弹跳 |
 
-## 9. 粒子系统
+## 10. 粒子系统
 
 ```javascript
 import { Particle, Emitter, ParticleSystem } from './particle.js';
@@ -519,7 +681,7 @@ function gameLoop(dt) {
 | gravity | 重力加速度 | 0 |
 | friction | 摩擦系数 | 1 |
 
-## 10. 精灵和动画
+## 11. 精灵和动画
 
 ```javascript
 import { Sprite, SpriteAnimation } from './sprite.js';

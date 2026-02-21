@@ -1,12 +1,16 @@
 // 产业界面组件
+// 继承自 Viewport，使用 addChild 添加子控件
 
-import { BaseComponent } from './base';
+import { Viewport } from '../engine/viewport';
 import { formatNumber, QUALITY_COLORS, INDUSTRY_TYPES, INDUSTRY_ITEMS } from '../utils';
 import { getUpgradeItemRequirements } from '../industry';
+import { Button } from '../engine/button.js';
 
-export class IndustryView extends BaseComponent {
+export class IndustryView extends Viewport {
   constructor(ctx, width, height) {
     super(ctx, width, height);
+
+    this.name = 'industryView';
 
     // 产业分类配置
     this.industryTypes = [
@@ -21,6 +25,9 @@ export class IndustryView extends BaseComponent {
     this.upgradeIndustryType = null;
     this.upgradeRequirements = [];
     this.lastViewData = null;
+
+    // 升级按钮数组（通过 addChild 添加）
+    this.upgradeButtons = [];
   }
 
   // 计算产业收入
@@ -54,8 +61,9 @@ export class IndustryView extends BaseComponent {
     // 保存viewData供弹窗使用
     this.lastViewData = viewData;
 
-    // 重置升级按钮数组
+    // 重置升级按钮数组（使用Button组件）
     this.upgradeButtons = [];
+    const industryKeys = Object.keys(industries);
 
     // 内容区域从Banner下方开始
     const bannerHeight = 50;
@@ -118,27 +126,30 @@ export class IndustryView extends BaseComponent {
       ctx.textAlign = 'left';
       ctx.fillText(ind.desc, padding + 15, cardY + 42);
 
-      // 升级按钮
+      // 升级按钮（使用Button组件）
       const btnWidth = 60;
       const btnHeight = 28;
       const btnX = padding + cardWidth - btnWidth - 15;
       const btnY = cardY + cardHeight - 38;
 
       const canUpgrade = industry.level < 100;
-      ctx.fillStyle = canUpgrade ? colors.accent : colors.bgLight;
-      this.drawRoundedRect(btnX, btnY, btnWidth, btnHeight, 6);
-      ctx.fill();
-
-      ctx.fillStyle = canUpgrade ? colors.text : colors.textSecondary;
-      ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(canUpgrade ? '升级' : '满级', btnX + btnWidth / 2, btnY + btnHeight / 2);
-      ctx.textBaseline = 'alphabetic';
-
-      // 存储按钮区域供点击检测
-      if (!this.upgradeButtons) this.upgradeButtons = [];
-      this.upgradeButtons.push({ x: btnX, y: btnY, width: btnWidth, height: btnHeight, type: ind.key });
+      const btn = new Button({
+        x: btnX,
+        y: btnY,
+        width: btnWidth,
+        height: btnHeight,
+        text: canUpgrade ? '升级' : '满级',
+        normalColor: canUpgrade ? colors.accent : colors.bgLight,
+        pressedColor: canUpgrade ? colors.accent : colors.bgLight,
+        textColor: canUpgrade ? colors.text : colors.textSecondary,
+        font: '12px PingFang SC, Microsoft YaHei, sans-serif',
+        borderRadius: 6,
+        enabled: canUpgrade,
+        action: canUpgrade ? 'openUpgradeModal' : null,
+        actionData: { industryType: ind.key }
+      });
+      btn.render(ctx);
+      this.upgradeButtons.push(btn);
     });
 
     // 渲染升级弹窗
@@ -274,12 +285,11 @@ export class IndustryView extends BaseComponent {
       return;
     }
 
-    // 升级按钮点击 - 打开弹窗
+    // 升级按钮点击 - 打开弹窗（使用Button的contains方法）
     if (this.upgradeButtons && this.upgradeButtons.length > 0) {
       for (const btn of this.upgradeButtons) {
-        const industry = this.lastViewData?.industries[btn.type];
-        if (industry && industry.level < 100 && x >= btn.x && x <= btn.x + btn.width && y >= btn.y && y <= btn.y + btn.height) {
-          this.upgradeIndustryType = btn.type;
+        if (btn.contains && btn.contains(x, y) && btn.enabled) {
+          this.upgradeIndustryType = btn.actionData.industryType;
           this.showUpgradeModal = true;
           return;
         }

@@ -2,6 +2,7 @@
 
 import { BaseComponent } from './base';
 import { formatNumber } from '../utils';
+import { Button } from '../engine/button.js';
 
 export class BattlePanel extends BaseComponent {
   constructor(ctx, width, height) {
@@ -20,6 +21,33 @@ export class BattlePanel extends BaseComponent {
     // 伤害飘字列表
     this.damageTexts = []; // {value, x, y, alpha, startTime, isCrit}
     this.damageTextDuration = 1500; // 飘字时长 1500ms
+
+    // 挑战按钮（使用新Button组件）
+    this.challengeButton = null;
+    this._initChallengeButton();
+  }
+
+  // 初始化挑战按钮
+  _initChallengeButton() {
+    const buttonY = 200; // 相对于battlePanelY
+    const buttonWidth = 140;
+    const buttonHeight = 35;
+    const buttonX = (this.width - buttonWidth) / 2;
+
+    this.challengeButton = new Button({
+      x: buttonX,
+      y: buttonY,
+      width: buttonWidth,
+      height: buttonHeight,
+      text: '挑战',
+      normalColor: this.colors.accent,
+      pressedColor: this.colors.accent,
+      textColor: '#ffffff',
+      font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
+      borderRadius: 8,
+      action: 'challenge',
+      actionData: {}
+    });
   }
 
   // 加载图片
@@ -76,6 +104,7 @@ export class BattlePanel extends BaseComponent {
 
   // 渲染战斗面板
   render(viewData) {
+    console.log('BattlePanel.render called, ctx:', !!this.ctx, 'colors:', !!this.colors);
     const { battle, combatPower, maxUnlockedLevel, levelRequirement } = viewData;
     const { ctx, width, padding, colors, topSafeArea } = this;
 
@@ -184,7 +213,7 @@ export class BattlePanel extends BaseComponent {
     // 渲染伤害飘字
     this.renderDamageTexts(ctx);
 
-    // 挑战按钮
+    // 挑战按钮（使用新Button组件）
     const buttonY = battlePanelY + 200;
     const buttonWidth = 140;
     const buttonHeight = 35;
@@ -220,20 +249,18 @@ export class BattlePanel extends BaseComponent {
       }
     }
 
-    // 绘制按钮
-    ctx.fillStyle = buttonEnabled ? colors.accent : colors.textSecondary;
-    this.drawRoundedRect(buttonX, buttonY, buttonWidth, buttonHeight, 8);
-    ctx.fill();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(buttonText, buttonX + buttonWidth / 2, buttonY + buttonHeight / 2);
-    ctx.textBaseline = 'alphabetic';
-
-    // 保存按钮区域
-    this.challengeButton = { x: buttonX, y: buttonY, width: buttonWidth, height: buttonHeight, action: buttonAction, enabled: buttonEnabled };
+    // 更新Button组件属性
+    if (this.challengeButton) {
+      this.challengeButton.setPosition(buttonX, buttonY);
+      this.challengeButton.setText(buttonText);
+      this.challengeButton.setState(buttonEnabled ? 'normal' : 'disabled');
+      this.challengeButton.setAction(buttonAction, {});
+      this.challengeButton.normalColor = buttonEnabled ? colors.accent : colors.textSecondary;
+      this.challengeButton._isPressed = false;
+      this.challengeButton._isHovered = false;
+      // 渲染Button
+      this.challengeButton.render(ctx);
+    }
 
     // 状态文字说明
     const hintY = battlePanelY + 250;

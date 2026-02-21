@@ -1,7 +1,9 @@
 // 行囊界面组件
+// 继承自 Viewport，使用 addChild 添加子控件
 
-import { BaseComponent } from './base';
+import { Viewport } from '../engine/viewport';
 import { QUALITY_COLORS, QUALITY_NAMES, EQUIP_SLOTS } from '../utils';
+import { Button } from '../engine/button.js';
 
 // 品质排序权重
 const QUALITY_ORDER = {
@@ -12,9 +14,11 @@ const QUALITY_ORDER = {
   novice: 1
 };
 
-export class InventoryView extends BaseComponent {
+export class InventoryView extends Viewport {
   constructor(ctx, width, height) {
     super(ctx, width, height);
+
+    this.name = 'inventoryView';
 
     // 当前选中的标签
     this.selectedTab = 'all';
@@ -307,12 +311,10 @@ export class InventoryView extends BaseComponent {
       ctx.fillText(`回避力: ${totalDodge}`, detailPanelX + detailPadding, currentY);
       currentY += 35;
 
-      // 操作按钮 - 使用动态位置
-      // 按钮位置：限制在面板底部范围内
+      // 操作按钮 - 使用动态位置（使用Button组件）
       const btnHeight = 36;
       const btnGap = 15;
       const btnWidth = (detailPanelWidth - detailPadding * 2 - btnGap) / 2;
-      // 确保按钮不超过面板底部
       const maxBtnY = detailPanelY + detailPanelHeight - btnHeight - 10;
       const btnY = Math.min(currentY, maxBtnY);
 
@@ -321,33 +323,46 @@ export class InventoryView extends BaseComponent {
 
       // 装备/卸下按钮
       const equipBtnX = detailPanelX + detailPadding;
-      ctx.fillStyle = isEquipped ? colors.bgLight : colors.accent;
-      this.drawRoundedRect(equipBtnX, btnY, btnWidth, btnHeight, 8);
-      ctx.fill();
-      ctx.strokeStyle = colors.border;
-      ctx.lineWidth = 1;
-      this.drawRoundedRect(equipBtnX, btnY, btnWidth, btnHeight, 8);
-      ctx.stroke();
-      ctx.fillStyle = colors.text;
-      ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(isEquipped ? '卸 下' : '装 备', equipBtnX + btnWidth / 2, btnY + btnHeight / 2);
+      this.equipBtn = new Button({
+        x: equipBtnX,
+        y: btnY,
+        width: btnWidth,
+        height: btnHeight,
+        text: isEquipped ? '卸 下' : '装 备',
+        normalColor: isEquipped ? colors.bgLight : colors.accent,
+        pressedColor: isEquipped ? colors.bgLight : colors.accent,
+        textColor: colors.text,
+        font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
+        borderRadius: 8,
+        borderColor: colors.border,
+        borderWidth: 1,
+        action: isEquipped ? 'unequipItem' : 'equipItem',
+        actionData: { slot: item.slot, item: item }
+      });
+      this.equipBtn.render(ctx);
 
       // 出售按钮
       const sellBtnX = detailPanelX + detailPadding + btnWidth + btnGap;
-      ctx.fillStyle = colors.gold;
-      this.drawRoundedRect(sellBtnX, btnY, btnWidth, btnHeight, 8);
-      ctx.fill();
-      ctx.fillStyle = colors.text;
-      ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.fillText('出 售', sellBtnX + btnWidth / 2, btnY + btnHeight / 2);
-      ctx.textBaseline = 'alphabetic';
+      this.sellBtn = new Button({
+        x: sellBtnX,
+        y: btnY,
+        width: btnWidth,
+        height: btnHeight,
+        text: '出 售',
+        normalColor: colors.gold,
+        pressedColor: colors.gold,
+        textColor: colors.text,
+        font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
+        borderRadius: 8,
+        action: 'sellItem',
+        actionData: { item: item }
+      });
+      this.sellBtn.render(ctx);
 
-      // 记录按钮区域
+      // 记录按钮区域（保留给handleClick使用）
       this.lastActionBtns = {
-        equip: { x: equipBtnX, y: btnY, width: btnWidth, height: btnHeight, item: item },
-        sell: { x: sellBtnX, y: btnY, width: btnWidth, height: btnHeight, item: item }
+        equip: this.equipBtn,
+        sell: this.sellBtn
       };
     } else {
       // 未选中物品
@@ -433,10 +448,10 @@ export class InventoryView extends BaseComponent {
     if (this.lastActionBtns && this.lastViewData) {
       const { equipment } = this.lastViewData;
 
-      // 装备/卸下按钮
+      // 装备/卸下按钮（使用Button的contains方法）
       const equipBtn = this.lastActionBtns.equip;
-      if (x >= equipBtn.x && x <= equipBtn.x + equipBtn.width && y >= equipBtn.y && y <= equipBtn.y + equipBtn.height) {
-        const item = equipBtn.item;
+      if (equipBtn && equipBtn.contains && equipBtn.contains(x, y)) {
+        const item = equipBtn.actionData.item;
         const isEquipped = Object.values(equipment).some(eq => eq && eq.id === item.id);
 
         if (isEquipped) {
@@ -448,10 +463,10 @@ export class InventoryView extends BaseComponent {
         }
       }
 
-      // 出售按钮
+      // 出售按钮（使用Button的contains方法）
       const sellBtn = this.lastActionBtns.sell;
-      if (x >= sellBtn.x && x <= sellBtn.x + sellBtn.width && y >= sellBtn.y && y <= sellBtn.y + sellBtn.height) {
-        const item = sellBtn.item;
+      if (sellBtn && sellBtn.contains && sellBtn.contains(x, y)) {
+        const item = sellBtn.actionData.item;
         return { type: 'sellItem', item: item };
       }
     }

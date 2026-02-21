@@ -1,5 +1,11 @@
 // UI Engine - 主入口文件
 
+// 导入内部组件
+import { Container } from './layout.js';
+import { EventManager, EventType } from './event.js';
+import { TweenManager } from './tween.js';
+import { ParticleSystem } from './particle.js';
+
 // 导出所有组件
 export { BaseComponent } from './base.js';
 export { Button } from './button.js';
@@ -14,6 +20,7 @@ export { TreeView, TreeItem } from './treeView.js';
 export { Panel, Modal, Dialog } from './panel.js';
 export { TablePanel } from './tablePanel.js';
 export { Sprite, SpriteAnimation } from './sprite.js';
+export { Viewport, Scene } from './viewport.js';
 
 // 导出事件系统
 export { EventType, UIEvent, EventManager, EventEmitter } from './event.js';
@@ -64,13 +71,19 @@ export const DEFAULT_THEME = {
   border: 'rgba(233, 69, 96, 0.3)'
 };
 
-// UIEngine 主类
+// UIEngine 主类 - 游戏UI核心组件
+//
+// 功能:
+// - 管理所有游戏视图(Viewport)
+// - 处理用户输入事件
+// - 管理动画系统
+// - 统一渲染循环
 export class UIEngine {
   constructor(canvas, options = {}) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
-    this.width = canvas.width || 800;
-    this.height = canvas.height || 600;
+    this.ctx = canvas ? canvas.getContext('2d') : null;
+    this.width = canvas ? (canvas.width || 800) : 800;
+    this.height = canvas ? (canvas.height || 600) : 600;
 
     // 根容器
     this.root = new Container({
@@ -91,6 +104,14 @@ export class UIEngine {
     this.tweenManager = new TweenManager();
     this.particleSystem = new ParticleSystem();
 
+    // 视图管理
+    this.views = {};           // 所有视图 { name: Viewport }
+    this.currentView = null;   // 当前显示的视图
+    this.currentViewName = ''; // 当前视图名称
+
+    // 交互回调
+    this.onInteraction = null; // 点击交互回调 (action) => void
+
     // 动画帧
     this.lastTime = 0;
     this.running = false;
@@ -99,8 +120,66 @@ export class UIEngine {
     this._bindEvents();
   }
 
+  // 注册视图
+  registerView(name, view) {
+    this.views[name] = view;
+    // 如果没有当前视图，默认设为第一个
+    if (!this.currentView) {
+      this.setCurrentView(name);
+    }
+    return this;
+  }
+
+  // 批量注册视图
+  registerViews(viewMap) {
+    for (const [name, view] of Object.entries(viewMap)) {
+      this.registerView(name, view);
+    }
+    return this;
+  }
+
+  // 设置当前视图
+  setCurrentView(name) {
+    if (this.views[name]) {
+      this.currentViewName = name;
+      this.currentView = this.views[name];
+      // 设置渲染上下文
+      if (this.currentView.setContext) {
+        this.currentView.setContext(this.ctx, this.width, this.height);
+      }
+    }
+    return this;
+  }
+
+  // 获取当前视图
+  getCurrentView() {
+    return this.currentView;
+  }
+
+  // 获取视图
+  getView(name) {
+    return this.views[name];
+  }
+
+  // 设置渲染上下文（兼容游戏架构）
+  setContext(ctx, width, height) {
+    this.ctx = ctx;
+    if (width) this.width = width;
+    if (height) this.height = height;
+
+    // 同时更新当前视图的上下文
+    if (this.currentView && this.currentView.setContext) {
+      this.currentView.setContext(ctx, width, height);
+    }
+  }
+
   // 绑定Canvas事件
   _bindEvents() {
+    // 检查是否支持浏览器事件（小游戏环境不支持）
+    if (typeof this.canvas.getBoundingClientRect !== 'function') {
+      return; // 小游戏环境不需要这些事件
+    }
+
     // 点击事件
     this.canvas.addEventListener('click', (e) => {
       const rect = this.canvas.getBoundingClientRect();
@@ -139,11 +218,28 @@ export class UIEngine {
     });
   }
 
-  // 处理点击
+  // 处理点击 - 分发给当前视图
   _handleClick(x, y) {
+    // 优先让当前视图处理点击
+    if (this.currentView && this.currentView.handleClick) {
+      const result = this.currentView.handleClick(x, y);
+      if (result) {
+        this.eventManager.emit(EventType.CLICK, result);
+        // 触发交互回调
+        if (this.onInteraction) {
+          this.onInteraction(result);
+        }
+        return;
+      }
+    }
+
+    // 然后让根容器处理
     const result = this.root.handleClick(x, y);
     if (result) {
       this.eventManager.emit(EventType.CLICK, result);
+      if (this.onInteraction) {
+        this.onInteraction(result);
+      }
     }
   }
 
@@ -219,10 +315,16 @@ export class UIEngine {
     const dtMs = dt * 1000;
     this.tweenManager.update(dtMs);
     this.particleSystem.update(dtMs);
+
+    // 更新当前视图
+    if (this.currentView && this.currentView.update) {
+      this.currentView.update(dt);
+    }
+
     this.root.update(dt);
   }
 
-  // 渲染
+  // 渲染（无数据版本）
   render() {
     // 清空画布
     this.ctx.fillStyle = this.theme.bg;
@@ -231,8 +333,50 @@ export class UIEngine {
     // 渲染粒子
     this.particleSystem.render(this.ctx);
 
+    // 渲染当前视图
+    if (this.currentView) {
+      this.currentView.render(this.ctx);
+    }
+
     // 渲染根容器
     this.root.render(this.ctx);
+  }
+
+  // 渲染（带数据版本）- 供游戏调用
+  renderWithData(viewData) {
+    // 清空画布
+    this.ctx.fillStyle = this.theme.bg;
+    this.ctx.fillRect(0, 0, this.width, this.height);
+
+    // 渲染粒子
+    this.particleSystem.render(this.ctx);
+
+    // 渲染当前视图（传入游戏数据）
+    // 确保 currentView 及子组件有 ctx
+    this._ensureContext(this.currentView);
+
+    try {
+      this.currentView.render(viewData);
+    } catch (e) {
+      console.error('Render error:', e);
+    }
+
+    // 渲染根容器
+    this.root.render(this.ctx);
+  }
+
+  // 递归确保所有子组件有 ctx
+  _ensureContext(component) {
+    if (!component) return;
+    // 确保总是有 ctx（即使之前是 null）
+    if (this.ctx) {
+      component.ctx = this.ctx;
+    }
+    if (component.children) {
+      for (const child of component.children) {
+        this._ensureContext(child);
+      }
+    }
   }
 
   // 调整尺寸
@@ -242,6 +386,13 @@ export class UIEngine {
     this.canvas.width = width;
     this.canvas.height = height;
     this.root.setSize(width, height);
+
+    // 更新所有视图的尺寸
+    for (const view of Object.values(this.views)) {
+      if (view.resize) {
+        view.resize(width, height);
+      }
+    }
   }
 
   // 添加事件监听

@@ -12,6 +12,10 @@ export class Button extends BaseComponent {
     this.icon = options.icon || null;
     this.state = options.state || 'normal';
 
+    // 游戏交互action（用于与游戏handleInteraction系统集成）
+    this.action = options.action || null;
+    this.actionData = options.actionData || null;
+
     // 样式
     this.normalColor = options.normalColor || '#e94560';
     this.pressedColor = options.pressedColor || '#c73e54';
@@ -29,6 +33,21 @@ export class Button extends BaseComponent {
       width: this.width,
       height: this.height
     };
+  }
+
+  // 获取点击后要执行的动作（用于游戏交互系统）
+  getAction() {
+    if (!this.enabled) return null;
+    return {
+      type: this.action,
+      ...this.actionData
+    };
+  }
+
+  // 设置动作
+  setAction(action, data = {}) {
+    this.action = action;
+    this.actionData = data;
   }
 
   // 渲染
@@ -93,8 +112,9 @@ export class Button extends BaseComponent {
     this._isPressed = false;
 
     if (wasPressed && this.contains(x, y)) {
-      this.dispatchEvent('click', { x, y, button: this });
-      return true;
+      const action = this.getAction();
+      this.dispatchEvent('click', { x, y, button: this, action });
+      return action || true;
     }
     return false;
   }

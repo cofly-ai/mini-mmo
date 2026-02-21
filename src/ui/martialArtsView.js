@@ -1,11 +1,15 @@
 // 武学界面组件
+// 继承自 Viewport，使用 addChild 添加子控件
 
-import { BaseComponent } from './base';
+import { Viewport } from '../engine/viewport';
 import { formatNumber, QUALITY_COLORS, QUALITY_NAMES, getMartialArtMainAttr, calcUpgradeCost } from '../utils';
+import { Button } from '../engine/button.js';
 
-export class MartialArtsView extends BaseComponent {
+export class MartialArtsView extends Viewport {
   constructor(ctx, width, height) {
     super(ctx, width, height);
+
+    this.name = 'martialArtsView';
 
     // 武学界面状态
     this.selectedCategory = 'weapon';
@@ -20,6 +24,10 @@ export class MartialArtsView extends BaseComponent {
       { key: 'internal', name: '内功' },
       { key: 'lightness', name: '轻功' }
     ];
+
+    // 按钮组件引用（通过 addChild 添加）
+    this.upgradeBtn = null;
+    this.equipBtn = null;
   }
 
   // 设置选中的分类
@@ -198,48 +206,49 @@ export class MartialArtsView extends BaseComponent {
       ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.fillText(isEquipped ? '已装备' : '未装备', detailPanelX + 15, attrY + 100);
 
-      // 升级按钮
+      // 升级按钮（使用Button组件）
       const btnY = attrY + 120;
       const btnWidth = 70;
+      const btnHeight = 35;
 
-      // 升级按钮
-      ctx.fillStyle = colors.gold;
-      this.drawRoundedRect(detailPanelX + 15, btnY, btnWidth, 35, 8);
-      ctx.fill();
-      ctx.fillStyle = colors.text;
-      ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('升级', detailPanelX + 15 + btnWidth / 2, btnY + 17.5);
+      this.upgradeBtn = new Button({
+        x: detailPanelX + 15,
+        y: btnY,
+        width: btnWidth,
+        height: btnHeight,
+        text: '升级',
+        normalColor: colors.gold,
+        pressedColor: colors.gold,
+        textColor: colors.text,
+        font: '14px PingFang SC, Microsoft YaHei, sans-serif',
+        borderRadius: 8,
+        action: 'upgradeMartialArt',
+        actionData: { martialArtId: ma.id }
+      });
+      this.upgradeBtn.render(ctx);
 
-      // 装备/卸下按钮
+      // 装备/卸下按钮（使用Button组件）
       const btn2Y = btnY + 45;
       const btn2X = detailPanelX + 15;
+      const isEquip = !isEquipped;
 
-      if (!isEquipped) {
-        // 装备按钮
-        ctx.fillStyle = colors.accent;
-        this.drawRoundedRect(btn2X, btn2Y, btnWidth, 35, 8);
-        ctx.fill();
-        ctx.fillStyle = colors.text;
-        ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('装备', btn2X + btnWidth / 2, btn2Y + 17.5);
-      } else {
-        // 卸下按钮
-        ctx.fillStyle = colors.bgLight;
-        this.drawRoundedRect(btn2X, btn2Y, btnWidth, 35, 8);
-        ctx.fill();
-        ctx.strokeStyle = colors.border;
-        ctx.lineWidth = 1;
-        this.drawRoundedRect(btn2X, btn2Y, btnWidth, 35, 8);
-        ctx.stroke();
-        ctx.fillStyle = colors.text;
-        ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('卸下', btn2X + btnWidth / 2, btn2Y + 17.5);
-      }
-      ctx.textBaseline = 'alphabetic';
+      this.equipBtn = new Button({
+        x: btn2X,
+        y: btn2Y,
+        width: btnWidth,
+        height: btnHeight,
+        text: isEquip ? '装备' : '卸下',
+        normalColor: isEquip ? colors.accent : colors.bgLight,
+        pressedColor: isEquip ? colors.accent : colors.bgLight,
+        textColor: colors.text,
+        font: '14px PingFang SC, Microsoft YaHei, sans-serif',
+        borderRadius: 8,
+        borderColor: isEquip ? 'transparent' : colors.border,
+        borderWidth: isEquip ? 0 : 1,
+        action: isEquip ? 'equipMartialArt' : 'unequipMartialArt',
+        actionData: isEquip ? { martialArt: ma } : { category: ma.category }
+      });
+      this.equipBtn.render(ctx);
     } else {
       // 没有选中武学
       ctx.fillStyle = colors.textSecondary;
@@ -308,23 +317,13 @@ export class MartialArtsView extends BaseComponent {
       }
     }
 
-    // 详情面板中的升级按钮点击
-    const detailPanelX = listPanelX + listPanelWidth + 10;
-    const detailPanelWidth = this.width - detailPanelX - this.padding;
-    const detailPanelY = listPanelY;
-    const hasDescription = this.selectedMartialArt && this.selectedMartialArt.description;
-    const attrY = detailPanelY + (hasDescription ? 110 : 90);
-    const upgradeBtnY = attrY + 120;
-    const btnWidth = 70;
-
-    if (this.selectedMartialArt && x >= detailPanelX + 15 && x <= detailPanelX + 15 + btnWidth && y >= upgradeBtnY && y <= upgradeBtnY + 35) {
+    // 详情面板中的升级按钮点击（使用Button的contains方法）
+    if (this.selectedMartialArt && this.upgradeBtn && this.upgradeBtn.contains && this.upgradeBtn.contains(x, y)) {
       return { type: 'upgradeMartialArt', martialArtId: this.selectedMartialArt.id };
     }
 
-    // 详情面板中的装备/卸下按钮点击
-    const btn2Y = upgradeBtnY + 45;
-
-    if (this.selectedMartialArt && x >= detailPanelX + 15 && x <= detailPanelX + 15 + btnWidth && y >= btn2Y && y <= btn2Y + 35) {
+    // 详情面板中的装备/卸下按钮点击（使用Button的contains方法）
+    if (this.selectedMartialArt && this.equipBtn && this.equipBtn.contains && this.equipBtn.contains(x, y)) {
       const equippedMa = this.lastViewData ? this.lastViewData.martialArts[this.selectedMartialArt.category] : null;
       const isEquipped = equippedMa && equippedMa.id === this.selectedMartialArt.id;
 

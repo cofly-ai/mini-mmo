@@ -1,6 +1,7 @@
 // 基础UI组件
 
 import { formatNumber, QUALITY_COLORS } from '../utils';
+import { Button } from '../engine/button.js';
 
 export class BaseComponent {
   constructor(ctx, width, height) {
@@ -39,6 +40,53 @@ export class BaseComponent {
     this.topSafeArea = 60;
     // 头像尺寸
     this.avatarSize = 50;
+
+    // 底部导航按钮（使用新Button组件）
+    this._initBottomButtons();
+  }
+
+  // 初始化底部导航按钮
+  _initBottomButtons() {
+    const btnY = this.height - 60;
+    const btnWidth = 60;
+    const gap = 10;
+    const totalWidth = btnWidth * 5 + gap * 4;
+    const startX = (this.width - totalWidth) / 2;
+
+    const buttonConfigs = [
+      { label: '武学', view: 'martialArts', action: 'switchView' },
+      { label: '坊市', view: 'market', action: 'switchView' },
+      { label: '江湖', view: 'main', action: 'switchView' },
+      { label: '产业', view: 'industry', action: 'switchView' },
+      { label: '行囊', view: 'inventory', action: 'switchView' }
+    ];
+
+    this.bottomButtons = [];
+
+    buttonConfigs.forEach((config, index) => {
+      const x = startX + index * (btnWidth + gap);
+      const btn = new Button({
+        x,
+        y: btnY,
+        width: btnWidth,
+        height: 40,
+        text: config.label,
+        normalColor: this.colors.bgLight,
+        pressedColor: this.colors.accent,
+        hoverColor: this.colors.bgLight,
+        textColor: this.colors.text,
+        font: '12px PingFang SC, Microsoft YaHei, sans-serif',
+        borderRadius: 8,
+        action: config.action,
+        actionData: { view: config.view }
+      });
+      this.bottomButtons.push(btn);
+    });
+  }
+
+  // 重新初始化底部按钮（用于窗口大小变化）
+  _reinitBottomButtons() {
+    this._initBottomButtons();
   }
 
   // 渲染统一顶部Banner
@@ -293,26 +341,15 @@ export class BaseComponent {
     return (dx * dx + dy * dy) <= (avatarSize / 2) * (avatarSize / 2);
   }
 
-  // 检测底部导航按钮点击
+  // 检测底部导航按钮点击（使用新Button组件）
   detectBottomButtonClick(x, y) {
-    const btnY = this.height - 60;
-    const btnWidth = 60;
-    const gap = 10;
-    const totalWidth = btnWidth * 5 + gap * 4;
-    const startX = (this.width - totalWidth) / 2;
+    if (!this.bottomButtons || this.bottomButtons.length === 0) {
+      this._initBottomButtons();
+    }
 
-    const buttons = [
-      { label: '武学', view: 'martialArts' },
-      { label: '坊市', view: 'market' },
-      { label: '江湖', view: 'main' },
-      { label: '产业', view: 'industry' },
-      { label: '行囊', view: 'inventory' }
-    ];
-
-    for (let i = 0; i < buttons.length; i++) {
-      const btnX = startX + i * (btnWidth + gap);
-      if (x >= btnX && x <= btnX + btnWidth && y >= btnY && y <= btnY + 40) {
-        return buttons[i].view;
+    for (const btn of this.bottomButtons) {
+      if (btn.contains(x, y)) {
+        return btn.actionData.view;
       }
     }
     return null;
@@ -365,37 +402,22 @@ export class BaseComponent {
     ctx.textBaseline = 'alphabetic';
   }
 
-  // 渲染底部按钮
+  // 渲染底部按钮（使用新Button组件）
   renderBottomButtons(currentView) {
-    const { ctx, width, height, padding, colors } = this;
-    const btnY = height - 60;
-    const btnWidth = 60;
-    const gap = 10;
-    const totalWidth = btnWidth * 5 + gap * 4;
-    const startX = (width - totalWidth) / 2;
+    const { ctx, bottomButtons, colors } = this;
 
-    const buttons = [
-      { label: '武学', view: 'martialArts' },
-      { label: '坊市', view: 'market' },
-      { label: '江湖', view: 'main' },
-      { label: '产业', view: 'industry' },
-      { label: '行囊', view: 'inventory' }
-    ];
+    if (!this.bottomButtons || this.bottomButtons.length === 0) {
+      this._initBottomButtons();
+    }
 
-    buttons.forEach((btn, index) => {
-      const x = startX + index * (btnWidth + gap);
-      const isActive = currentView === btn.view;
-
-      ctx.fillStyle = isActive ? colors.accent : colors.bgLight;
-      this.drawRoundedRect(x, btnY, btnWidth, 40, 8);
-      ctx.fill();
-
-      ctx.fillStyle = colors.text;
-      ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(btn.label, x + btnWidth / 2, btnY + 20);
-      ctx.textBaseline = 'alphabetic';
+    this.bottomButtons.forEach(btn => {
+      const isActive = currentView === btn.actionData.view;
+      // 更新激活状态颜色
+      btn.normalColor = isActive ? colors.accent : colors.bgLight;
+      btn._isPressed = false;
+      btn._isHovered = false;
+      // 渲染按钮
+      btn.render(ctx);
     });
   }
 

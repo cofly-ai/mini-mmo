@@ -1,10 +1,13 @@
 // 坊市界面组件
+// 继承自 Viewport，使用 addChild 添加子控件
 
-import { BaseComponent } from './base';
+import { Viewport } from '../engine/viewport';
 
-export class MarketView extends BaseComponent {
+export class MarketView extends Viewport {
   constructor(ctx, width, height) {
     super(ctx, width, height);
+
+    this.name = 'marketView';
   }
 
   // 渲染坊市界面内容

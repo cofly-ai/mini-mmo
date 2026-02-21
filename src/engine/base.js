@@ -1,7 +1,18 @@
 // UI Engine - 基础组件基类
 
 export class BaseComponent {
-  constructor(options = {}) {
+  constructor(...args) {
+    // 兼容两种构造方式
+    let options = {};
+    if (args.length === 1 && typeof args[0] === 'object') {
+      // BaseComponent(options)
+      options = args[0];
+    } else if (args.length >= 2) {
+      // BaseComponent(ctx, width, height) - 兼容现有架构
+      const [ctx, width, height] = args;
+      options = { ctx, width, height };
+    }
+
     this.x = options.x || 0;
     this.y = options.y || 0;
     this.width = options.width || 100;
@@ -22,6 +33,39 @@ export class BaseComponent {
     // 子控件
     this.children = [];
     this.parent = null;
+
+    // 兼容现有游戏架构的属性
+    this.ctx = options.ctx || null;
+
+    // 颜色主题（兼容现有架构）
+    this.colors = {
+      bg: '#1a1a2e',
+      bgLight: '#16213e',
+      bgDark: '#0f0f1a',
+      text: '#ffffff',
+      textSecondary: '#8892b0',
+      accent: '#e94560',
+      accentLight: '#ff6b6b',
+      green: '#5fb344',
+      gold: '#f59e0b',
+      purple: '#a855f7',
+      pink: '#ff69b4',
+      attack: '#e94560',
+      defense: '#3b9dfe',
+      dodge: '#5fb344',
+      physique: '#00ffe1',
+      crit: '#ffae00',
+      critDamage: '#fff200',
+      power: '#a855f7',
+      coefficient: '#ff69b4',
+      panel: 'rgba(22, 33, 62, 0.95)',
+      border: 'rgba(233, 69, 96, 0.3)'
+    };
+
+    // 顶部安全区域高度
+    this.topSafeArea = 60;
+    // 头像尺寸
+    this.avatarSize = 50;
   }
 
   // 添加子控件
@@ -40,8 +84,17 @@ export class BaseComponent {
   }
 
   // 渲染方法（子类重写）
-  render(ctx) {
-    if (!this.visible) return;
+  render(ctxOrData) {
+    // 兼容两种调用方式
+    // 1. render(ctx) - 纯UI引擎方式
+    // 2. render(viewData) - 兼容现有架构
+    if (ctxOrData && typeof ctxOrData === 'object' && !ctxOrData.getContext) {
+      // viewData 方式由子类重写的 render 方法处理
+      return;
+    }
+
+    const ctx = ctxOrData || this.ctx;
+    if (!this.visible || !ctx) return;
 
     ctx.save();
     ctx.globalAlpha = this.opacity;
