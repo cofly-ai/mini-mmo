@@ -15,8 +15,8 @@ const QUALITY_ORDER = {
 };
 
 export class InventoryView extends Viewport {
-  constructor(ctx, width, height) {
-    super(ctx, width, height);
+  constructor(options = {}) {
+    super(options);
 
     this.name = 'inventoryView';
 

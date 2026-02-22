@@ -6,8 +6,8 @@ import { formatNumber, QUALITY_COLORS, QUALITY_NAMES, getMartialArtMainAttr, cal
 import { Button } from '../engine/button.js';
 
 export class MartialArtsView extends Viewport {
-  constructor(ctx, width, height) {
-    super(ctx, width, height);
+  constructor(options = {}) {
+    super(options);
 
     this.name = 'martialArtsView';
 

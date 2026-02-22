@@ -1,18 +1,7 @@
 // UI Engine - 基础组件基类
 
 export class BaseComponent {
-  constructor(...args) {
-    // 兼容两种构造方式
-    let options = {};
-    if (args.length === 1 && typeof args[0] === 'object') {
-      // BaseComponent(options)
-      options = args[0];
-    } else if (args.length >= 2) {
-      // BaseComponent(ctx, width, height) - 兼容现有架构
-      const [ctx, width, height] = args;
-      options = { ctx, width, height };
-    }
-
+  constructor(options = {}) {
     this.x = options.x || 0;
     this.y = options.y || 0;
     this.width = options.width || 100;
@@ -34,10 +23,11 @@ export class BaseComponent {
     this.children = [];
     this.parent = null;
 
-    // 兼容现有游戏架构的属性
-    this.ctx = options.ctx || null;
+    // 渲染上下文（不通过构造函数传递，由父容器设置）
+    this.ctx = null;
+    this.canvas = null;
 
-    // 颜色主题（兼容现有架构）
+    // 颜色主题
     this.colors = {
       bg: '#1a1a2e',
       bgLight: '#16213e',
@@ -68,10 +58,42 @@ export class BaseComponent {
     this.avatarSize = 50;
   }
 
+  // 附加到父容器时调用，设置渲染上下文
+  _attachToParent(parent) {
+    if (parent) {
+      this.ctx = parent.ctx || parent.canvas?.getContext('2d');
+      this.canvas = parent.canvas || parent.ctx?.canvas;
+      this.colors = parent.colors || this.colors;
+    }
+
+    // 递归设置所有子控件
+    for (const child of this.children) {
+      if (child._attachToParent) {
+        child._attachToParent(this);
+      }
+    }
+  }
+
+  // 从父容器移除时调用
+  _detachFromParent() {
+    this.ctx = null;
+    this.canvas = null;
+
+    // 递归清除所有子控件的上下文
+    for (const child of this.children) {
+      if (child._detachFromParent) {
+        child._detachFromParent();
+      }
+    }
+  }
+
   // 添加子控件
   addChild(child) {
     child.parent = this;
     this.children.push(child);
+    // 附加到父容器时设置上下文
+    this._attachToParent(this);
+    return child;
   }
 
   // 移除子控件
@@ -80,11 +102,15 @@ export class BaseComponent {
     if (index !== -1) {
       this.children.splice(index, 1);
       child.parent = null;
+      child._detachFromParent();
     }
   }
 
   // 渲染方法（子类重写）
   render(ctxOrData) {
+    // 如果没有 ctx 或 canvas，不能渲染
+    if (!this.ctx && !this.canvas) return;
+
     // 兼容两种调用方式
     // 1. render(ctx) - 纯UI引擎方式
     // 2. render(viewData) - 兼容现有架构
@@ -202,8 +228,11 @@ export class BaseComponent {
     }
   }
 
-  // 绘制圆角矩形
-  drawRoundedRect(ctx, x, y, width, height, radius) {
+  // 绘制圆角矩形（实例方法，使用 this.ctx）
+  drawRoundedRect(x, y, width, height, radius) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+
     if (radius <= 0) {
       ctx.rect(x, y, width, height);
       return;

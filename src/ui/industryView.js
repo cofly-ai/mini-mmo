@@ -7,8 +7,8 @@ import { getUpgradeItemRequirements } from '../industry';
 import { Button } from '../engine/button.js';
 
 export class IndustryView extends Viewport {
-  constructor(ctx, width, height) {
-    super(ctx, width, height);
+  constructor(options = {}) {
+    super(options);
 
     this.name = 'industryView';
 

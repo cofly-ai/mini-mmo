@@ -4,8 +4,8 @@
 import { Viewport } from '../engine/viewport';
 
 export class MarketView extends Viewport {
-  constructor(ctx, width, height) {
-    super(ctx, width, height);
+  constructor(options = {}) {
+    super(options);
 
     this.name = 'marketView';
   }

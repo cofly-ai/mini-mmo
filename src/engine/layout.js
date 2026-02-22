@@ -13,8 +13,17 @@ export class HBox extends BaseComponent {
   }
 
   // 渲染
-  render(ctx) {
-    if (!this.visible) return;
+  render(ctxOrData) {
+    // 没有 ctx 不能渲染
+    if (!this.ctx && !this.canvas) return;
+
+    // 兼容两种调用方式
+    if (ctxOrData && typeof ctxOrData === 'object' && !ctxOrData.getContext) {
+      return;
+    }
+
+    const ctx = ctxOrData || this.ctx;
+    if (!this.visible || !ctx) return;
 
     // 计算子控件位置
     this._layoutChildren();
@@ -101,8 +110,17 @@ export class VBox extends BaseComponent {
   }
 
   // 渲染
-  render(ctx) {
-    if (!this.visible) return;
+  render(ctxOrData) {
+    // 没有 ctx 不能渲染
+    if (!this.ctx && !this.canvas) return;
+
+    // 兼容两种调用方式
+    if (ctxOrData && typeof ctxOrData === 'object' && !ctxOrData.getContext) {
+      return;
+    }
+
+    const ctx = ctxOrData || this.ctx;
+    if (!this.visible || !ctx) return;
 
     // 计算子控件位置
     this._layoutChildren();
@@ -185,8 +203,17 @@ export class Container extends BaseComponent {
   }
 
   // 渲染
-  render(ctx) {
-    if (!this.visible) return;
+  render(ctxOrData) {
+    // 没有 ctx 不能渲染
+    if (!this.ctx && !this.canvas) return;
+
+    // 兼容两种调用方式
+    if (ctxOrData && typeof ctxOrData === 'object' && !ctxOrData.getContext) {
+      return;
+    }
+
+    const ctx = ctxOrData || this.ctx;
+    if (!this.visible || !ctx) return;
 
     // 渲染背景
     this.renderBackground(ctx);

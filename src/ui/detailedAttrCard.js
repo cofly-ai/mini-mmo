@@ -1,10 +1,10 @@
 // 详细属性卡片组件
 
-import { BaseComponent } from './base';
+import { BaseComponent } from '../engine/base';
 
 export class DetailedAttrCard extends BaseComponent {
-  constructor(ctx, width, height) {
-    super(ctx, width, height);
+  constructor(options = {}) {
+    super(options);
 
     // 布局常量
     this.cardHeight = 70;

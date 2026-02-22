@@ -15,20 +15,7 @@ import { Container } from './layout.js';
 import { BaseComponent } from './base.js';
 
 export class Viewport extends BaseComponent {
-  constructor(...args) {
-    // 兼容两种构造方式
-    let options = {};
-    if (args.length === 1 && typeof args[0] === 'object') {
-      // Viewport(options)
-      options = args[0];
-    } else if (args.length >= 2) {
-      // Viewport(ctx, width, height) - 兼容现有架构
-      const ctx = args[0];
-      const width = args[1];
-      const height = args[2] || 600;
-      options = { ctx, width, height };
-    }
-
+  constructor(options = {}) {
     // 调用父类构造函数
     super(options);
 
@@ -37,8 +24,7 @@ export class Viewport extends BaseComponent {
     this.visible = options.visible !== false;
     this.enabled = options.enabled !== false;
 
-    // 兼容现有架构的属性
-    this.ctx = options.ctx || null;
+    // 尺寸属性
     this.width = options.width || 800;
     this.height = options.height || 600;
 
@@ -54,6 +40,34 @@ export class Viewport extends BaseComponent {
     // 游戏特定属性（兼容现有架构）
     this.padding = options.padding !== undefined ? options.padding : 20;
     this.topSafeArea = options.topSafeArea !== undefined ? options.topSafeArea : 60;
+  }
+
+  // 设置渲染上下文（兼容现有架构）- 也会设置所有子控件
+  setContext(ctx, width, height) {
+    this.ctx = ctx;
+    this.canvas = ctx?.canvas;
+    if (width) this.width = width;
+    if (height) this.height = height;
+
+    // 递归设置所有子控件的上下文
+    this._attachToParent(this);
+  }
+
+  // 重写 _attachToParent，设置所有子控件的上下文
+  _attachToParent(parent) {
+    // 设置自身的上下文
+    if (parent) {
+      this.ctx = parent.ctx || parent.canvas?.getContext('2d');
+      this.canvas = parent.canvas || parent.ctx?.canvas;
+      this.colors = parent.colors || this.colors;
+    }
+
+    // 递归设置所有子控件
+    for (const child of this.children) {
+      if (child._attachToParent) {
+        child._attachToParent(this);
+      }
+    }
   }
 
   // 绘制圆角矩形
@@ -122,6 +136,8 @@ export class Viewport extends BaseComponent {
   addChild(child) {
     child.parent = this;
     this.children.push(child);
+    // 附加到父容器时设置上下文
+    this._attachToParent(this);
     return child;
   }
 
@@ -147,13 +163,6 @@ export class Viewport extends BaseComponent {
   // 清除所有子控件
   clearChildren() {
     this.children = [];
-  }
-
-  // 设置渲染上下文（兼容现有架构）
-  setContext(ctx, width, height) {
-    this.ctx = ctx;
-    if (width) this.width = width;
-    if (height) this.height = height;
   }
 
   // 检测点是否在控件范围内（默认整个视口范围）

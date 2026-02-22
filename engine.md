@@ -6,7 +6,57 @@
 
 UI 引擎模块提供游戏界面所需的常用控件。所有控件继承自基类 `BaseComponent`，支持事件处理、样式定制和布局管理。
 
-## 2. 核心类设计
+## 2. 核心设计原则
+
+### 2.1 上下文传递机制
+
+UI 引擎采用**父容器向下传递**的上下文管理机制：
+
+```
+UIEngine → Viewport → 子控件
+```
+
+- **不通过构造函数传递 ctx**：控件在创建时不需要传入 ctx
+- **通过 addChild 自动获取**：控件添加到容器时自动获取父容器的 ctx
+- **渲染时检查 ctx**：只有 ctx 存在时才能渲染
+
+```javascript
+// 控件创建（不需要 ctx）
+const button = new Button({ x: 10, y: 10, width: 100, height: 40 });
+
+// 添加到容器时自动获取 ctx
+container.addChild(button);
+// button.ctx 现在等于 container.ctx
+
+// 渲染时检查
+button.render(); // 如果 button.ctx 为空，则不渲染
+```
+
+### 2.2 setContext 方法
+
+父容器调用 `setContext` 时，会递归设置所有子控件的上下文：
+
+```javascript
+// UIEngine 设置当前视图的上下文
+uiEngine.setCurrentView('main');
+// 内部调用: view.setContext(ctx, width, height)
+// setContext 会递归调用 _attachToParent 设置所有子控件
+```
+
+### 2.3 颜色主题
+
+颜色主题从根容器向下传递：
+
+```javascript
+// UIEngine 初始化时设置主题
+this.theme = { ...DEFAULT_THEME };
+this.root.colors = this.theme;
+
+// 子控件通过 _attachToParent 获取
+this.colors = parent.colors || this.colors;
+```
+
+## 3. 模块结构
 
 ```
 UIEngine/
@@ -44,16 +94,24 @@ UIEngine/
 class Viewport extends Container {
   constructor(options) {
     this.name = options.name || 'viewport';  // 视图名称
+    this.width = options.width || 800;      // 视口宽度
+    this.height = options.height || 600;    // 视口高度
     this.visible = true;                      // 是否可见
     this.enabled = true;                      // 是否启用
     this.scrollOffset = { x: 0, y: 0 };      // 滚动偏移
   }
 
-  // 设置渲染上下文
+  // 设置渲染上下文（会递归设置所有子控件）
   setContext(ctx, width, height)
 
+  // 内部方法：附加到父容器时设置上下文
+  _attachToParent(parent)
+
   // 渲染视口内容（子类重写）
-  renderContent(ctx)
+  renderContent(viewData)
+
+  // 渲染（包含子控件）
+  render(ctxOrData)
 
   // 处理点击事件
   handleClick(x, y)
@@ -72,6 +130,34 @@ class Viewport extends Container {
 
   // 显示/隐藏视口
   setVisible(visible)
+
+  // 调整尺寸
+  resize(width, height)
+}
+```
+
+### 视口渲染流程
+
+```javascript
+// UIManager 渲染流程
+render(viewData) {
+  // 1. 渲染背景
+  this.ctx.fillStyle = this.colors.bg;
+  this.ctx.fillRect(0, 0, this.width, this.height);
+
+  // 2. 渲染当前视图（传入 viewData）
+  this.currentView.render(viewData);
+
+  // 3. Viewport.render 会调用 renderContent + 子控件渲染
+}
+
+// 子类 Viewport 重写 renderContent
+class MainView extends Viewport {
+  renderContent(viewData) {
+    // 使用 viewData 渲染自定义内容
+    this.battlePanel.render(viewData);
+    this.equipMartialCard.render(viewData);
+  }
 }
 ```
 
@@ -134,20 +220,56 @@ class BaseComponent {
   backgroundColor           // 背景色
   borderColor               // 边框色
   borderWidth               // 边框宽度
+  borderRadius             // 圆角
   padding                   // 内边距
-  margin                    // 外边距
   opacity                   // 透明度 (0-1)
-  rotation                  // 旋转角度
   zIndex                    // 层级
 
+  // 渲染上下文（通过父容器传递）
+  ctx                       // Canvas 2D 渲染上下文
+  canvas                    // Canvas 元素
+  colors                    // 颜色主题
+
+  // 层级关系
+  parent                    // 父容器
+  children                  // 子控件数组
+
   // 方法
-  render(ctx)               // 渲染方法
+  _attachToParent(parent)   // 附加到父容器时设置 ctx
+  _detachFromParent()       // 从父容器移除时清除 ctx
+  addChild(child)           // 添加子控件
+  removeChild(child)        // 移除子控件
+
+  render(ctxOrData)         // 渲染方法（支持 ctx 或 viewData）
   update(dt)                // 更新方法
   contains(x, y)            // 检测点是否在控件范围内
-  onClick(handler)          // 点击事件
-  onHover(handler)          // 悬停事件
+  on(eventType, handler)    // 绑定事件
+  off(eventType, handler)   // 解绑事件
+  emit(eventType, event)    // 触发事件
+
   setPosition(x, y)         // 设置位置
   setSize(width, height)    // 设置尺寸
+
+  drawRoundedRect(x, y, w, h, r)  // 绘制圆角矩形（使用 this.ctx）
+}
+```
+
+### 4.1 渲染上下文说明
+
+```javascript
+// BaseComponent 不在构造函数中接收 ctx
+// 而是通过 addChild 自动从父容器获取
+
+class MyComponent extends BaseComponent {
+  render(viewData) {
+    // 方式1：使用 this.ctx（推荐）
+    if (!this.ctx) return;
+    this.ctx.fillRect(0, 0, 100, 100);
+
+    // 方式2：使用 drawRoundedRect（自动使用 this.ctx）
+    this.drawRoundedRect(0, 0, 100, 100, 10);
+    this.ctx.fill();
+  }
 }
 ```
 
@@ -495,11 +617,14 @@ UIEngine 是整个游戏 UI 的核心组件，负责管理所有视图、处理�
 ### UIEngine API
 
 ```javascript
-// 创建 UIEngine
-const uiEngine = new UIEngine(canvas, {
-  theme: { ... },  // 自定义主题
-  backgroundColor: '#1a1a2e'
-});
+// 创建 UIEngine（传入 canvas 和尺寸）
+const uiEngine = new UIEngine(canvas, width, height);
+
+// 根容器（用于整体布局）
+uiEngine.root  // Container 实例
+
+// 主题
+uiEngine.theme  // 颜色主题对象
 
 // 注册视图
 uiEngine.registerView('main', mainView);
@@ -513,8 +638,11 @@ uiEngine.registerViews({
   inventory: inventoryView
 });
 
-// 设置当前视图
+// 设置当前视图（会自动调用 setContext 设置 ctx）
 uiEngine.setCurrentView('main');
+
+// 获取当前视图
+uiEngine.getCurrentView();
 
 // 设置交互回调
 uiEngine.onInteraction = (action) => {
@@ -522,61 +650,104 @@ uiEngine.onInteraction = (action) => {
   game.handleInteraction(action);
 };
 
-// 开始渲染循环
-uiEngine.start();
-
-// 渲染（带游戏数据）
-uiEngine.renderWithData(viewData);
-
-// 切换视图
-uiEngine.setCurrentView('martialArts');
+// 设置渲染上下文
+uiEngine.setContext(ctx, width, height);
 
 // 调整尺寸
 uiEngine.resize(newWidth, newHeight);
+
+// 事件监听
+uiEngine.on('click', (event) => { ... });
 ```
 
 ### 设计规范
 
 ```
 1. 所有游戏视图都应继承自 Viewport
-2. 使用 addChild() 添加子控件
-3. 交互回调统一通过 onInteraction 处理
-4. 渲染使用 renderWithData(viewData) 方法
+2. 控件不通过构造函数接收 ctx，通过 addChild 自动获取
+3. 使用 setCurrentView 切换视图，会自动设置上下文
+4. 渲染使用 render(viewData) 方法，viewData 传递给所有子控件
 ```
 
 ## 9. 使用示例
 
+### 创建视图（不传递 ctx）
+
 ```javascript
-// 创建带标签页的界面
-const tabView = new TabView({
-  x: 0, y: 60,
-  width: 400, height: 600,
-  tabs: [
-    { id: 'weapon', title: '兵器', icon: '⚔' },
-    { id: 'fist', title: '拳脚', icon: '👊' },
-    { id: 'hidden', title: '暗器', icon: '🗡' }
-  ]
+import { Viewport, Button, Container } from '../engine';
+
+// 创建游戏场景视图
+class MainView extends Viewport {
+  constructor(options = {}) {
+    super(options);
+
+    // 创建子控件（不需要 ctx）
+    this.challengeBtn = new Button({
+      x: 100, y: 200,
+      width: 140, height: 40,
+      text: '挑战',
+      action: 'challenge'
+    });
+    // 通过 addChild 添加，ctx 会自动从父容器获取
+    this.addChild(this.challengeBtn);
+  }
+
+  // 渲染内容
+  renderContent(viewData) {
+    // 使用 viewData 渲染
+    const { battle } = viewData;
+    // ... 渲染逻辑
+  }
+}
+
+// 创建视图实例
+const mainView = new MainView({ name: 'main', width: 375, height: 667 });
+
+// 注册到 UIEngine
+uiEngine.registerView('main', mainView);
+
+// 切换视图时会自动设置 ctx
+uiEngine.setCurrentView('main');
+// 内部流程:
+// 1. mainView.setContext(uiEngine.ctx, width, height)
+// 2. mainView._attachToParent(mainView)
+// 3. mainView.challengeBtn.ctx = mainView.ctx
+```
+
+### 按钮点击处理
+
+```javascript
+// 按钮定义 action
+const button = new Button({
+  x: 100, y: 100,
+  width: 100, height: 40,
+  text: '点击',
+  action: 'startBattle',
+  actionData: { level: 1 }
 });
 
-// 创建列表视图
-const listView = new ListView({
-  x: 20, y: 100,
-  width: 150, height: 400,
-  itemHeight: 50,
-  itemRenderer: (item, index) => ({
-    icon: item.icon,
-    title: item.name,
-    subtitle: item.desc
-  })
-});
+// 视图处理点击
+class MainView extends Viewport {
+  handleClick(x, y) {
+    // 遍历子控件检测点击
+    for (const child of this.children) {
+      if (child.contains && child.contains(x, y)) {
+        if (child.handleClick) {
+          const result = child.handleClick(x, y);
+          if (result && result.type) {
+            return result;  // 返回 action
+          }
+        }
+      }
+    }
+    return null;
+  }
+}
 
-// 创建按钮
-const upgradeBtn = new Button({
-  x: 280, y: 400,
-  width: 80, height: 32,
-  text: '升级',
-  onClick: () => handleUpgrade()
-});
+// UIEngine 处理交互
+uiEngine.onInteraction = (action) => {
+  game.handleInteraction(action);
+};
 ```
 
 ## 9. 补间动画系统

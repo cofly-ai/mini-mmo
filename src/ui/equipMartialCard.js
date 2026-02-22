@@ -1,11 +1,11 @@
 // 装备与武学卡片组件
 
-import { BaseComponent } from './base';
+import { BaseComponent } from '../engine/base';
 import { QUALITY_COLORS, EQUIP_SLOTS } from '../utils';
 
 export class EquipMartialCard extends BaseComponent {
-  constructor(ctx, width, height) {
-    super(ctx, width, height);
+  constructor(options = {}) {
+    super(options);
 
     // 布局常量
     this.slotSize = 36;

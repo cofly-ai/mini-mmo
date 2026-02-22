@@ -13,6 +13,9 @@
 - 原生 Canvas 2D 渲染
 - 纯 JavaScript 开发 (ES6 Modules)
 - 字节小游戏 API (tt.*)
+- 自研 UI 引擎（基于 Viewport + BaseComponent）
+
+> UI 引擎设计见 [engine.md](./engine.md)
 
 ---
 

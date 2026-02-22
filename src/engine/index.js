@@ -82,7 +82,7 @@ export class UIEngine {
   constructor(canvas, width, height) {
 
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+    this.ctx = canvas?.getContext?.('2d') || canvas;
     this.width = width;
     this.height = height;
 
@@ -95,11 +95,16 @@ export class UIEngine {
       backgroundColor: DEFAULT_THEME.bg
     });
 
+    // 设置根容器的上下文
+    this.root.ctx = this.ctx;
+    this.root.canvas = this.canvas;
+
     // 事件管理器
     this.eventManager = new EventManager();
 
     // 主题
     this.theme = { ...DEFAULT_THEME };
+    this.root.colors = this.theme;
 
     // 动画系统
     this.tweenManager = new TweenManager();
@@ -167,8 +172,13 @@ export class UIEngine {
   // 设置渲染上下文（兼容游戏架构）
   setContext(ctx, width, height) {
     this.ctx = ctx;
+    this.canvas = ctx?.canvas;
     if (width) this.width = width;
     if (height) this.height = height;
+
+    // 更新根容器上下文
+    this.root.ctx = ctx;
+    this.root.canvas = this.canvas;
 
     // 同时更新当前视图的上下文
     if (this.currentView && this.currentView.setContext) {

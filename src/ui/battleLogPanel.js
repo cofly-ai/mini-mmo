@@ -1,10 +1,10 @@
 // 战斗日志面板组件
 
-import { BaseComponent } from './base';
+import { BaseComponent } from '../engine/base';
 
 export class BattleLogPanel extends BaseComponent {
-  constructor(ctx, width, height) {
-    super(ctx, width, height);
+  constructor(options = {}) {
+    super(options);
 
     // 日志滚动偏移量
     this.logScrollOffset = 0;

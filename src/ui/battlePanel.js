@@ -1,12 +1,12 @@
 // 战斗区域组件
 
-import { BaseComponent } from './base';
+import { BaseComponent } from '../engine/base';
 import { formatNumber } from '../utils';
 import { Button } from '../engine/button.js';
 
 export class BattlePanel extends BaseComponent {
-  constructor(ctx, width, height) {
-    super(ctx, width, height);
+  constructor(options = {}) {
+    super(options);
 
     // 加载图片
     this.playerImg = null;

@@ -19,11 +19,11 @@ export class UIManager extends UIEngine {
     this.colors = this.theme;
 
     // 创建各个视图并注册（按照 UIEngine 模式）
-    this.registerView('main', new MainView(this.ctx, canvasWidth, canvasHeight));
-    this.registerView('martialArts', new MartialArtsView(this.ctx, canvasWidth, canvasHeight));
-    this.registerView('market', new MarketView(this.ctx, canvasWidth, canvasHeight));
-    this.registerView('industry', new IndustryView(this.ctx, canvasWidth, canvasHeight));
-    this.registerView('inventory', new InventoryView(this.ctx, canvasWidth, canvasHeight));
+    this.registerView('main', new MainView({ width: canvasWidth, height: canvasHeight }));
+    this.registerView('martialArts', new MartialArtsView({ width: canvasWidth, height: canvasHeight }));
+    this.registerView('market', new MarketView({ width: canvasWidth, height: canvasHeight }));
+    this.registerView('industry', new IndustryView({ width: canvasWidth, height: canvasHeight }));
+    this.registerView('inventory', new InventoryView({ width: canvasWidth, height: canvasHeight }));
 
     // 设置当前视图为 main（按照 UIEngine 模式）
     this.setCurrentView('main');

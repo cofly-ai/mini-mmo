@@ -8,16 +8,16 @@ import { DetailedAttrCard } from './detailedAttrCard';
 import { BattleLogPanel } from './battleLogPanel';
 
 export class MainView extends Viewport {
-  constructor(ctx, width, height) {
-    super(ctx, width, height);
+  constructor(options = {}) {
+    super(options);
 
     this.name = 'mainView';
 
-    // 创建子组件并通过 addChild 添加
-    this.battlePanel = this.addChild(new BattlePanel(ctx, width, height));
-    this.equipMartialCard = this.addChild(new EquipMartialCard(ctx, width, height));
-    this.detailedAttrCard = this.addChild(new DetailedAttrCard(ctx, width, height));
-    this.battleLogPanel = this.addChild(new BattleLogPanel(ctx, width, height));
+    // 创建子组件并通过 addChild 添加（ctx 会自动从父容器获取）
+    this.battlePanel = this.addChild(new BattlePanel({ width: this.width, height: this.height }));
+    this.equipMartialCard = this.addChild(new EquipMartialCard({ width: this.width, height: this.height }));
+    this.detailedAttrCard = this.addChild(new DetailedAttrCard({ width: this.width, height: this.height }));
+    this.battleLogPanel = this.addChild(new BattleLogPanel({ width: this.width, height: this.height }));
   }
 
   // 渲染主界面内容
