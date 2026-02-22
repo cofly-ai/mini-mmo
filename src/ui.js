@@ -8,9 +8,9 @@ import { InventoryView } from './ui/inventoryView';
 import { IndustryView } from './ui/industryView';
 
 export class UIManager extends UIEngine {
-  constructor(ctx, canvasWidth, canvasHeight) {
+  constructor(canvas, canvasWidth, canvasHeight) {
     // 调用父类构造函数
-    super(ctx, canvasWidth, canvasHeight);
+    super(canvas, canvasWidth, canvasHeight);
 
     // 公共UI状态
     this.showPlayerDetail = false;
@@ -19,11 +19,11 @@ export class UIManager extends UIEngine {
     this.colors = this.theme;
 
     // 创建各个视图并注册（按照 UIEngine 模式）
-    this.registerView('main', new MainView(ctx, canvasWidth, canvasHeight));
-    this.registerView('martialArts', new MartialArtsView(ctx, canvasWidth, canvasHeight));
-    this.registerView('market', new MarketView(ctx, canvasWidth, canvasHeight));
-    this.registerView('industry', new IndustryView(ctx, canvasWidth, canvasHeight));
-    this.registerView('inventory', new InventoryView(ctx, canvasWidth, canvasHeight));
+    this.registerView('main', new MainView(this.ctx, canvasWidth, canvasHeight));
+    this.registerView('martialArts', new MartialArtsView(this.ctx, canvasWidth, canvasHeight));
+    this.registerView('market', new MarketView(this.ctx, canvasWidth, canvasHeight));
+    this.registerView('industry', new IndustryView(this.ctx, canvasWidth, canvasHeight));
+    this.registerView('inventory', new InventoryView(this.ctx, canvasWidth, canvasHeight));
 
     // 设置当前视图为 main（按照 UIEngine 模式）
     this.setCurrentView('main');
@@ -244,7 +244,9 @@ export class UIManager extends UIEngine {
     const { ctx, width, height, colors } = this;
     const buttonCount = 5;
     const buttonWidth = width / buttonCount;
-    const buttonY = height - 80;
+    // 底部安全区域 80px，按钮放在安全区域内
+    const bottomSafeArea = 80;
+    const buttonY = height - bottomSafeArea + 10; // 在安全区域内垂直居中
     const buttonHeight = 60;
 
     const tabs = [
@@ -340,7 +342,8 @@ export class UIManager extends UIEngine {
   _detectBottomButtonClick(x, y) {
     const buttonCount = 5;
     const buttonWidth = this.width / buttonCount;
-    const buttonY = this.height - 80;
+    const bottomSafeArea = 80;
+    const buttonY = this.height - bottomSafeArea + 10;
     const buttonHeight = 60;
 
     if (y < buttonY || y > buttonY + buttonHeight) return null;

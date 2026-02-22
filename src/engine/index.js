@@ -79,33 +79,10 @@ export const DEFAULT_THEME = {
 // - 管理动画系统
 // - 统一渲染循环
 export class UIEngine {
-  constructor(canvasOrCtx, widthOrOptions, height) {
-    // 兼容两种构造方式:
-    // 1. UIEngine(canvas) - 纯UI引擎方式
-    // 2. UIEngine(ctx, width, height) - 兼容现有架构，供UIManager继承使用
-
-    let canvas = null;
-    let ctx = null;
-    let width = 800;
-    let height = 600;
-
-    if (typeof canvasOrCtx === 'object') {
-      if (canvasOrCtx.getContext) {
-        // 方式1: canvas对象
-        canvas = canvasOrCtx;
-        ctx = canvas.getContext('2d');
-        width = canvas.width || 800;
-        height = canvas.height || 600;
-      } else {
-        // 方式2: ctx对象，第二个参数是width，第三个是height
-        ctx = canvasOrCtx;
-        width = widthOrOptions || 800;
-        height = height || 600;
-      }
-    }
+  constructor(canvas, width, height) {
 
     this.canvas = canvas;
-    this.ctx = ctx;
+    this.ctx = canvas.getContext('2d');
     this.width = width;
     this.height = height;
 

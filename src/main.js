@@ -7,38 +7,6 @@ import { IndustrySystem, INDUSTRY_ITEMS } from './industry';
 import { UIManager } from './ui';
 import { RankManager } from './rank';
 
-// 兼容浏览器测试环境 - 设置全局tt对象
-if (typeof tt === 'undefined') {
-  window.tt = {
-    getSystemInfoSync: () => ({ windowWidth: 375, windowHeight: 667 }),
-    createCanvas: () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = 375;
-      canvas.height = 667;
-      canvas.style.width = '100%';
-      canvas.style.height = '100%';
-      document.body.appendChild(canvas);
-      return canvas;
-    },
-    onTouchStart: (cb) => {
-      document.addEventListener('touchstart', (e) => {
-        if (e.touches && e.touches[0]) {
-          cb({ touches: [e.touches[0]] });
-        }
-      });
-    },
-    onShow: (cb) => { window.addEventListener('focus', cb); },
-    onHide: (cb) => { window.addEventListener('blur', cb); },
-    setStorageSync: (k, v) => localStorage.setItem(k, v),
-    getStorageSync: (k) => localStorage.getItem(k),
-    showToast: (opts) => {},
-    createSelectorQuery: () => ({
-      select: () => ({ node: (cb) => cb({}) }),
-      exec: () => {}
-    })
-  };
-}
-
 export class Game {
   constructor() {
     this.canvas = null;
@@ -77,14 +45,12 @@ export class Game {
     const systemInfo = tt.getSystemInfoSync();
     this.width = systemInfo.windowWidth;
     this.height = systemInfo.windowHeight;
-
+ 
     // 创建画布
     this.canvas = tt.createCanvas();
-    this.canvas.width = this.width;
-    this.canvas.height = this.height;
-    if (this.canvas.type !== undefined) {
-      this.canvas.type = '2d';
-    }
+    this.canvas.width = systemInfo.windowWidth;
+    this.canvas.height = systemInfo.windowHeight;
+
     this.ctx = this.canvas.getContext('2d');
 
     // 初始化各个模块
@@ -93,8 +59,19 @@ export class Game {
     this.martialArtsSystem = new MartialArtsSystem();
     this.industrySystem = new IndustrySystem();
     this.rankManager = new RankManager();
-    this.uiManager = new UIManager(this.ctx, this.width, this.height);
+    this.uiManager = new UIManager(this.canvas, this.width, this.height);
     this.uiManager.onInteraction = (action) => this.handleInteraction(action);
+
+    // 监听窗口大小变化（仅浏览器环境）
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('resize', () => {
+        this.width = window.innerWidth;
+        this.height = window.innerHeight;
+        this.canvas.width = this.width;
+        this.canvas.height = this.height;
+        this.uiManager.resize(this.width, this.height);
+      });
+    }
 
     // 设置银两变化统一回调（触发动画）
     this.playerManager.setSilverChangeCallback((amount) => {
