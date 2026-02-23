@@ -16,27 +16,29 @@ const QUALITY_ORDER = {
 
 export class InventoryView extends TabViewport {
   constructor(options = {}) {
-    super(options);
-
-    this.name = 'inventoryView';
-
-    // 当前选中的标签
-    this.selectedTab = 'all';
-
-    // 当前选中的物品
-    this.selectedItem = null;
-
-    // 列表滚动偏移量
-    this.scrollOffset = 0;
-
     // 标签配置
-    this.tabs = [
+    const tabs = [
       { key: 'all', name: '全部' },
       { key: 'weapon', name: '武器' },
       { key: 'armor', name: '防具' },
       { key: 'accessory', name: '饰品' },
       { key: 'other', name: '其他' }
     ];
+
+    super({
+      ...options,
+      tabs: tabs,
+      activeTab: 'all',
+      tabYOffset: 55
+    });
+
+    this.name = 'inventoryView';
+
+    // 当前选中的物品
+    this.selectedItem = null;
+
+    // 列表滚动偏移量
+    this.scrollOffset = 0;
 
     // 槽位分类映射
     this.slotCategories = {
@@ -47,6 +49,13 @@ export class InventoryView extends TabViewport {
 
     // 列表项点击区域
     this.listItems = [];
+
+    // 设置 tab 切换回调
+    this.onTabChange = (tabKey) => {
+      this.activeTab = tabKey;
+      this.selectedItem = null;
+      this.scrollOffset = 0;
+    };
   }
 
   // 过滤物品
@@ -68,13 +77,13 @@ export class InventoryView extends TabViewport {
     });
 
     // 根据标签筛选
-    if (this.selectedTab === 'weapon') {
+    if (this.activeTab === 'weapon') {
       filtered = filtered.filter(item => this.slotCategories.weapon.includes(item.slot));
-    } else if (this.selectedTab === 'armor') {
+    } else if (this.activeTab === 'armor') {
       filtered = filtered.filter(item => this.slotCategories.armor.includes(item.slot));
-    } else if (this.selectedTab === 'accessory') {
+    } else if (this.activeTab === 'accessory') {
       filtered = filtered.filter(item => this.slotCategories.accessory.includes(item.slot));
-    } else if (this.selectedTab === 'other') {
+    } else if (this.activeTab === 'other') {
       // 其他：不是装备的物品
       const allEquipSlots = [...this.slotCategories.weapon, ...this.slotCategories.armor, ...this.slotCategories.accessory];
       filtered = filtered.filter(item => !allEquipSlots.includes(item.slot));
@@ -93,24 +102,19 @@ export class InventoryView extends TabViewport {
   // 渲染行囊界面内容
   renderContent(viewData) {
     const { player, equipment, inventory, inventorySize, maxInventorySize } = viewData;
-    const { ctx, width, padding, colors, topSafeArea } = this;
+    const { ctx, x, y, width, padding, colors } = this;
 
     // 保存viewData供点击处理使用
     this.lastViewData = viewData;
-
-    // 内容区域从Banner下方开始
-    const bannerHeight = 50;
-    const contentStartY = topSafeArea + bannerHeight;
 
     // 标题栏
     ctx.fillStyle = colors.text;
     ctx.font = 'bold 18px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`行囊 (${inventorySize}/${maxInventorySize})`, width / 2, contentStartY + 25);
+    ctx.fillText(`行囊 (${inventorySize}/${maxInventorySize})`, width / 2, y + 25);
 
-    // 渲染标签菜单
-    const tabY = contentStartY + 45;
-    this.renderTabs(this.tabs, this.selectedTab, tabY);
+    // 渲染标签栏
+    const tabY = this.renderTabBar();
 
     // 过滤物品
     const filteredItems = this.filterItems(inventory, equipment);
@@ -414,23 +418,8 @@ export class InventoryView extends TabViewport {
 
   // 处理点击
   handleClick(x, y) {
-    const { padding, width, colors, topSafeArea } = this;
-
-    // 标签点击
-    const bannerHeight = 50;
-    const contentStartY = topSafeArea + bannerHeight;
-    const tabY = contentStartY + 35;
-
-    const tabWidth = 52;
-    const tabGap = 5;
-    const totalTabWidth = tabWidth * this.tabs.length + tabGap * (this.tabs.length - 1);
-    const tabStartX = (width - totalTabWidth) / 2;
-
-    const clickedTab = this.detectTabClick(x, y, this.tabs, tabY, tabStartX, tabWidth, tabGap);
-    if (clickedTab && clickedTab !== this.selectedTab) {
-      this.selectedTab = clickedTab;
-      this.selectedItem = null;
-      this.scrollOffset = 0; // 切换标签时重置滚动
+    // 使用 TabViewport 的方法检测和处理标签点击
+    if (this.detectAndHandleTabClick(x, y)) {
       return;
     }
 

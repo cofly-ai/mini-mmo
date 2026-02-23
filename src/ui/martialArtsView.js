@@ -8,17 +8,8 @@ import { Button } from '../engine/button.js';
 
 export class MartialArtsView extends TabViewport {
   constructor(options = {}) {
-    super(options);
-
-    this.name = 'martialArtsView';
-
-    // 武学界面状态
-    this.selectedCategory = 'weapon';
-    this.selectedMartialArt = null;
-    this.lastViewData = null;
-
     // 分类配置
-    this.categories = [
+    const categories = [
       { key: 'weapon', name: '兵器' },
       { key: 'fist', name: '拳脚' },
       { key: 'hidden', name: '暗器' },
@@ -26,9 +17,28 @@ export class MartialArtsView extends TabViewport {
       { key: 'lightness', name: '轻功' }
     ];
 
+    super({
+      ...options,
+      tabs: categories,
+      activeTab: 'weapon',
+      tabYOffset: 10
+    });
+
+    this.name = 'martialArtsView';
+
+    // 武学界面状态（使用 activeTab 作为选中的分类）
+    this.selectedMartialArt = null;
+    this.lastViewData = null;
+
     // 按钮组件引用（通过 addChild 添加）
     this.upgradeBtn = null;
     this.equipBtn = null;
+
+    // 设置 tab 切换回调
+    this.onTabChange = (tabKey) => {
+      this.activeTab = tabKey;
+      this.selectedMartialArt = null;
+    };
 
     // ListView 实例（在构造函数中初始化）
     this.martialArtsListView = new ListView({
@@ -60,7 +70,7 @@ export class MartialArtsView extends TabViewport {
 
   // 设置选中的分类
   setCategory(category) {
-    this.selectedCategory = category;
+    this.activeTab = category;
     this.selectedMartialArt = null;
   }
 
@@ -74,15 +84,14 @@ export class MartialArtsView extends TabViewport {
 
     ctx.save();
 
-    // 分类标签（居中显示）
-    const tabY = y + 10;
-    this.renderTabs(this.categories, this.selectedCategory, tabY);
+    // 渲染标签栏
+    const tabY = this.renderTabBar();
 
     // 筛选当前分类的武学
-    const filteredMartialArts = martialArtsList.filter(ma => ma.category === this.selectedCategory);
+    const filteredMartialArts = martialArtsList.filter(ma => ma.category === this.activeTab);
 
     // 获取当前分类已装备的武学
-    const equippedMa = martialArts[this.selectedCategory];
+    const equippedMa = martialArts[this.activeTab];
 
     // 如果没有选中的武学，优先选中已装备的武学，否则选第一个
     if (!this.selectedMartialArt && filteredMartialArts.length > 0) {
@@ -275,27 +284,8 @@ export class MartialArtsView extends TabViewport {
 
   // 处理点击
   handleClick(x, y) {
-    // 分类标签点击（居中显示）
-    const tabY = this.y + 10;
-    const tabWidth = 55;
-    const tabGap = 8;
-    const totalTabWidth = tabWidth * 5 + tabGap * 4;
-    const tabStartX = (this.width - totalTabWidth) / 2;
-
-    const clickedTab = this.detectTabClick(x, y, this.categories, tabY, tabStartX, tabWidth, tabGap);
-    if (clickedTab) {
-      this.selectedCategory = clickedTab;
-      // 默认选中该分类中已装备的武学
-      if (this.lastViewData) {
-        const equippedMa = this.lastViewData.martialArts[clickedTab];
-        if (equippedMa) {
-          this.selectedMartialArt = equippedMa;
-        } else {
-          this.selectedMartialArt = null;
-        }
-      } else {
-        this.selectedMartialArt = null;
-      }
+    // 使用 TabViewport 的方法检测和处理标签点击
+    if (this.detectAndHandleTabClick(x, y)) {
       return;
     }
 
