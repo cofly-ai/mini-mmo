@@ -255,8 +255,8 @@ export class UIManager extends UIEngine {
     const buttonWidth = width / buttonCount;
     // 底部安全区域 80px，按钮放在安全区域内
     const bottomSafeArea = 80;
-    const buttonY = height - bottomSafeArea + 10; // 在安全区域内垂直居中
-    const buttonHeight = 60;
+    const buttonY = height - bottomSafeArea + 20; // 在安全区域内垂直居中
+    const buttonHeight = 40; // 按钮高度 40px
 
     const tabs = [
       { key: 'martialArts', name: '武学', icon: '🎓' },
@@ -274,11 +274,12 @@ export class UIManager extends UIEngine {
       ctx.fillStyle = isActive ? colors.accent : colors.bgLight;
       ctx.fillRect(x, buttonY, buttonWidth, buttonHeight);
 
-      // 按钮文字
+      // 按钮图标 + 文字（同一行）
+      const text = `${tab.icon} ${tab.name}`;
       ctx.fillStyle = isActive ? '#ffffff' : colors.textSecondary;
-      ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
+      ctx.font = 'bold 16px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(tab.name, x + buttonWidth / 2, buttonY + 35);
+      ctx.fillText(text, x + buttonWidth / 2, buttonY + 26);
     });
   }
 
@@ -352,8 +353,8 @@ export class UIManager extends UIEngine {
     const buttonCount = 5;
     const buttonWidth = this.width / buttonCount;
     const bottomSafeArea = 80;
-    const buttonY = this.height - bottomSafeArea + 10;
-    const buttonHeight = 60;
+    const buttonY = this.height - bottomSafeArea + 20;
+    const buttonHeight = 40; // 与渲染保持一致
 
     if (y < buttonY || y > buttonY + buttonHeight) return null;
 

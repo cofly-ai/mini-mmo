@@ -291,7 +291,7 @@ export class MartialArtsView extends TabViewport {
 
     // 列表点击（委托给 ListView）
     const listPanelX = this.padding;
-    const listPanelY = tabY + 40;
+    const listPanelY = this.getTabY() + 40;
     const listPanelWidth = Math.floor((this.width - this.padding * 2) * 0.4);
     // 列表高度 = view高度 - 列表顶部距离view顶部的距离
     const listPanelHeight = this.height - (listPanelY - this.y);
