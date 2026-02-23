@@ -27,7 +27,7 @@ export class EquipMartialCard extends BaseComponent {
 
     // 卡片背景
     ctx.fillStyle = colors.panel;
-    this.drawRoundedRect(padding, cardPanelY, width - padding * 2, this.cardHeight, 10);
+    this.drawRoundedRect(ctx, padding, cardPanelY, width - padding * 2, this.cardHeight, 10);
     ctx.fill();
 
     // 标题
@@ -101,13 +101,13 @@ export class EquipMartialCard extends BaseComponent {
 
     // 槽位背景
     ctx.fillStyle = equip ? (QUALITY_COLORS[equip.quality] || this.colors.bgLight) : this.colors.bgDark;
-    this.drawRoundedRect(x - size / 2, y - size / 2, size, size, 4);
+    this.drawRoundedRect(ctx, x - size / 2, y - size / 2, size, size, 4);
     ctx.fill();
 
     // 槽位边框
     ctx.strokeStyle = equip ? (QUALITY_COLORS[equip.quality] || this.colors.border) : this.colors.border;
     ctx.lineWidth = equip ? 2 : 1;
-    this.drawRoundedRect(x - size / 2, y - size / 2, size, size, 4);
+    this.drawRoundedRect(ctx, x - size / 2, y - size / 2, size, size, 4);
     ctx.stroke();
 
     // 装备图标
@@ -131,13 +131,13 @@ export class EquipMartialCard extends BaseComponent {
   drawMartialSlot(ctx, x, y, size, martialArt, category) {
     // 槽位背景
     ctx.fillStyle = martialArt ? (QUALITY_COLORS[martialArt.quality] || this.colors.bgLight) : this.colors.bgDark;
-    this.drawRoundedRect(x - size / 2, y - size / 2, size, size, 4);
+    this.drawRoundedRect(ctx, x - size / 2, y - size / 2, size, size, 4);
     ctx.fill();
 
     // 槽位边框
     ctx.strokeStyle = martialArt ? (QUALITY_COLORS[martialArt.quality] || this.colors.border) : this.colors.border;
     ctx.lineWidth = martialArt ? 2 : 1;
-    this.drawRoundedRect(x - size / 2, y - size / 2, size, size, 4);
+    this.drawRoundedRect(ctx, x - size / 2, y - size / 2, size, size, 4);
     ctx.stroke();
 
     // 武学图标

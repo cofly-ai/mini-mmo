@@ -140,7 +140,7 @@ export class InventoryView extends Viewport {
 
     // 列表背景
     ctx.fillStyle = colors.panel;
-    this.drawRoundedRect(padding, listStartY, listPanelWidth - 10, listPanelHeight - 10, 8);
+    this.drawRoundedRect(ctx, padding, listStartY, listPanelWidth - 10, listPanelHeight - 10, 8);
     ctx.fill();
 
     // 渲染列表项
@@ -176,7 +176,7 @@ export class InventoryView extends Viewport {
       const isSelected = this.selectedItem && this.selectedItem.id === item.id;
       if (isSelected) {
         ctx.fillStyle = colors.bgLight;
-        this.drawRoundedRect(padding + 5, y, listPanelWidth - 20, listItemHeight, 6);
+        this.drawRoundedRect(ctx, padding + 5, y, listPanelWidth - 20, listItemHeight, 6);
         ctx.fill();
       }
 
@@ -222,7 +222,7 @@ export class InventoryView extends Viewport {
 
     // 详情背景
     ctx.fillStyle = colors.panel;
-    this.drawRoundedRect(detailPanelX, detailPanelY, detailPanelWidth, detailPanelHeight, 8);
+    this.drawRoundedRect(ctx, detailPanelX, detailPanelY, detailPanelWidth, detailPanelHeight, 8);
     ctx.fill();
 
     if (this.selectedItem) {
@@ -388,7 +388,7 @@ export class InventoryView extends Viewport {
 
       // 标签背景
       ctx.fillStyle = isSelected ? colors.accent : colors.bgLight;
-      this.drawRoundedRect(x, tabY, tabWidth, 28, 6);
+      this.drawRoundedRect(ctx, x, tabY, tabWidth, 28, 6);
       ctx.fill();
 
       // 标签文字

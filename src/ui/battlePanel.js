@@ -118,11 +118,11 @@ export class BattlePanel extends BaseComponent {
 
     // 战斗面板背景
     ctx.fillStyle = colors.panel;
-    this.drawRoundedRect(battlePanelX, battlePanelY, battlePanelWidth, battlePanelHeight, 12);
+    this.drawRoundedRect(ctx, battlePanelX, battlePanelY, battlePanelWidth, battlePanelHeight, 12);
     ctx.fill();
     ctx.strokeStyle = colors.border;
     ctx.lineWidth = 2;
-    this.drawRoundedRect(battlePanelX, battlePanelY, battlePanelWidth, battlePanelHeight, 12);
+    this.drawRoundedRect(ctx, battlePanelX, battlePanelY, battlePanelWidth, battlePanelHeight, 12);
     ctx.stroke();
 
     // 关卡标题
@@ -165,7 +165,7 @@ export class BattlePanel extends BaseComponent {
 
     // 血条背景
     ctx.fillStyle = colors.bgLight;
-    this.drawRoundedRect(hpBarX, hpBarY, hpBarWidth, hpBarHeight, 4);
+    this.drawRoundedRect(ctx, hpBarX, hpBarY, hpBarWidth, hpBarHeight, 4);
     ctx.fill();
 
     // 血条前景
@@ -181,7 +181,7 @@ export class BattlePanel extends BaseComponent {
     }
 
     if (hpWidth > 0) {
-      this.drawRoundedRect(hpBarX, hpBarY, hpWidth, hpBarHeight, 4);
+      this.drawRoundedRect(ctx, hpBarX, hpBarY, hpWidth, hpBarHeight, 4);
       ctx.fill();
     }
 

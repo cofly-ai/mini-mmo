@@ -30,7 +30,7 @@ export class DetailedAttrCard extends BaseComponent {
 
     // 详细属性面板背景
     ctx.fillStyle = colors.panel;
-    this.drawRoundedRect(padding, detailPanelY, width - padding * 2, this.cardHeight, 10);
+    this.drawRoundedRect(ctx, padding, detailPanelY, width - padding * 2, this.cardHeight, 10);
     ctx.fill();
 
     // 标题

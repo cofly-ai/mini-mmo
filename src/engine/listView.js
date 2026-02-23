@@ -6,6 +6,11 @@ export class ListView extends BaseComponent {
   constructor(options = {}) {
     super(options);
 
+    // 默认背景颜色（继承自父容器主题）
+    if (!options.backgroundColor) {
+      this.backgroundColor = this.colors?.panel || 'rgba(22, 33, 62, 0.95)';
+    }
+
     this.items = options.items || [];
     this.itemHeight = options.itemHeight || 50;
     this.itemRenderer = options.itemRenderer || null;
@@ -21,18 +26,45 @@ export class ListView extends BaseComponent {
     // 样式
     this.rowBgColor = options.rowBgColor || '#16213e';
     this.rowAltBgColor = options.rowAltBgColor || '#1a1a2e';
-    this.selectedBgColor = options.selectedBgColor || '#e94560';
+    this.selectedBgColor = options.selectedBgColor || this.colors?.bgLight || this.colors?.accent || '#e94560';
     this.hoverBgColor = options.hoverBgColor || '#2a2a4e';
+
+    // 排序
+    this.sortFn = options.sortFn || null;
+
+    // 字段颜色映射: { field: string, colors: { [value]: colorString } }
+    this.fieldColors = options.fieldColors || null;
+
+    // 字段标签映射: { field: string, templates: { [value]: string } }
+    this.itemLabel = options.itemLabel || null;
+
+    // 选中指示器
+    this.showIndicator = options.showIndicator !== false;
+    this.selectedIndicator = options.selectedIndicator || '●';
+    this.unselectedIndicator = options.unselectedIndicator || '○';
 
     // 内部状态
     this._hoveredIndex = -1;
     this._isDragging = false;
     this._lastY = 0;
+    this._sortedItems = []; // 排序后的项
 
     // 事件回调
     this.onItemClick = options.onItemClick || null;
     this.onItemSelect = options.onItemSelect || null;
     this.onScroll = options.onScroll || null;
+
+    // 初始化排序
+    this._applySort();
+  }
+
+  // 应用排序
+  _applySort() {
+    if (this.sortFn) {
+      this._sortedItems = [...this.items].sort(this.sortFn);
+    } else {
+      this._sortedItems = [...this.items];
+    }
   }
 
   // 渲染
@@ -40,6 +72,13 @@ export class ListView extends BaseComponent {
     if (!this.visible) return;
 
     ctx.save();
+
+    // 绘制背景
+    if (this.backgroundColor && this.backgroundColor !== 'transparent') {
+      ctx.fillStyle = this.backgroundColor;
+      this.drawRoundedRect(ctx, this.x, this.y, this.width, this.height, 8);
+      ctx.fill();
+    }
 
     // 裁剪内容区域
     ctx.beginPath();
@@ -60,7 +99,7 @@ export class ListView extends BaseComponent {
     const visibleStart = Math.floor(this.scrollY / this.itemHeight);
     const visibleEnd = Math.ceil((this.scrollY + this.height) / this.itemHeight);
 
-    for (let i = visibleStart; i < visibleEnd && i < this.items.length; i++) {
+    for (let i = visibleStart; i < visibleEnd && i < this._sortedItems.length; i++) {
       const itemY = this.y + i * this.itemHeight - this.scrollY;
 
       // 跳过不可见的项
@@ -68,27 +107,51 @@ export class ListView extends BaseComponent {
         continue;
       }
 
+      const itemData = this._sortedItems[i];
+      const isSelected = i === this.selectedIndex;
+      const isHovered = i === this._hoveredIndex;
+
       // 背景色
       let bgColor = i % 2 === 0 ? this.rowBgColor : this.rowAltBgColor;
-      if (i === this.selectedIndex) {
+      if (isSelected) {
         bgColor = this.selectedBgColor;
-      } else if (i === this._hoveredIndex) {
+      } else if (isHovered) {
         bgColor = this.hoverBgColor;
       }
 
       ctx.fillStyle = bgColor;
-      ctx.fillRect(this.x, itemY, this.width, this.itemHeight);
+      this.drawRoundedRect(ctx, this.x + 2, itemY + 2, this.width - 4, this.itemHeight - 4, 8);
+      ctx.fill();
+
+      // 渲染指示器
+      if (this.showIndicator) {
+        ctx.fillStyle = this.colors?.text || '#ffffff';
+        ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
+        ctx.textAlign = 'left';
+        const indicator = isSelected ? this.selectedIndicator : this.unselectedIndicator;
+        ctx.fillText(indicator, this.x + 10, itemY + this.itemHeight / 2 + 4);
+      }
 
       // 渲染项内容
       if (this.itemRenderer) {
-        const itemData = this.items[i];
+        // 计算文字颜色（根据 fieldColors 配置）
+        let textColor = this.colors?.text || '#ffffff';
+        if (this.fieldColors && this.fieldColors.field && this.fieldColors.colors) {
+          const fieldValue = itemData[this.fieldColors.field];
+          if (fieldValue && this.fieldColors.colors[fieldValue]) {
+            textColor = this.fieldColors.colors[fieldValue];
+          }
+        }
+
         this.itemRenderer(ctx, itemData, i, {
           x: this.x,
           y: itemY,
           width: this.width,
           height: this.itemHeight,
-          selected: i === this.selectedIndex,
-          hovered: i === this._hoveredIndex
+          selected: isSelected,
+          hovered: isHovered,
+          textColor: textColor,
+          indicatorOffset: this.showIndicator ? 20 : 0
         });
       }
     }
@@ -115,6 +178,7 @@ export class ListView extends BaseComponent {
   // 设置列表项
   setItems(items) {
     this.items = items;
+    this._applySort();
     this._updateMaxScroll();
     this.selectedIndex = -1;
     this.selectedItems.clear();
@@ -123,13 +187,19 @@ export class ListView extends BaseComponent {
   // 添加项
   addItem(item) {
     this.items.push(item);
+    this._applySort();
     this._updateMaxScroll();
   }
 
   // 移除项
   removeItem(index) {
-    if (index >= 0 && index < this.items.length) {
-      this.items.splice(index, 1);
+    if (index >= 0 && index < this._sortedItems.length) {
+      const itemToRemove = this._sortedItems[index];
+      const originalIndex = this.items.indexOf(itemToRemove);
+      if (originalIndex !== -1) {
+        this.items.splice(originalIndex, 1);
+      }
+      this._applySort();
       if (this.selectedIndex === index) {
         this.selectedIndex = -1;
       } else if (this.selectedIndex > index) {
@@ -167,7 +237,7 @@ export class ListView extends BaseComponent {
 
   // 更新最大滚动值
   _updateMaxScroll() {
-    const contentHeight = this.items.length * this.itemHeight;
+    const contentHeight = this._sortedItems.length * this.itemHeight;
     this.maxScrollY = Math.max(0, contentHeight - this.height);
   }
 
@@ -182,14 +252,15 @@ export class ListView extends BaseComponent {
     if (!this.enabled) return null;
 
     const itemIndex = this._getItemIndexAt(y);
-    if (itemIndex >= 0 && itemIndex < this.items.length) {
+    if (itemIndex >= 0 && itemIndex < this._sortedItems.length) {
       this.selectedIndex = itemIndex;
+      const clickedItem = this._sortedItems[itemIndex];
 
       if (this.onItemClick) {
-        this.onItemClick(this.items[itemIndex], itemIndex);
+        this.onItemClick(clickedItem, itemIndex);
       }
 
-      return { type: 'itemClick', item: this.items[itemIndex], index: itemIndex };
+      return { type: 'itemClick', item: clickedItem, index: itemIndex };
     }
 
     return null;

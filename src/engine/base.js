@@ -229,8 +229,9 @@ export class BaseComponent {
   }
 
   // 绘制圆角矩形（实例方法，使用 this.ctx）
-  drawRoundedRect(x, y, width, height, radius) {
-    const ctx = this.ctx;
+  // 绘制圆角矩形
+  // 参数: drawRoundedRect(ctx, x, y, width, height, radius)
+  drawRoundedRect(ctx, x, y, width, height, radius) {
     if (!ctx) return;
 
     if (radius <= 0) {

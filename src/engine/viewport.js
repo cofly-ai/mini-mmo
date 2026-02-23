@@ -34,8 +34,10 @@ export class Viewport extends BaseComponent {
     // 滚动偏移
     this.scrollOffset = { x: 0, y: 0 };
 
-    // 颜色主题（从 options 或默认获取）
-    this.colors = options.colors || {};
+    // 颜色主题（从 options 传入，仅在传入时覆盖默认颜色）
+    if (options.colors) {
+      this.colors = options.colors;
+    }
 
     // 游戏特定属性（兼容现有架构）
     this.padding = options.padding !== undefined ? options.padding : 20;
@@ -70,30 +72,6 @@ export class Viewport extends BaseComponent {
     }
   }
 
-  // 绘制圆角矩形
-  drawRoundedRect(x, y, width, height, radius) {
-    // 使用 this.ctx 如果没有传入 ctx 参数
-    const ctx = this.ctx;
-    if (!ctx) return;
-
-    if (radius <= 0) {
-      ctx.rect(x, y, width, height);
-      return;
-    }
-
-    ctx.beginPath();
-    ctx.moveTo(x + radius, y);
-    ctx.lineTo(x + width - radius, y);
-    ctx.arcTo(x + width, y, x + width, y + radius, radius);
-    ctx.lineTo(x + width, y + height - radius);
-    ctx.arcTo(x + width, y + height, x + width - radius, y + height, radius);
-    ctx.lineTo(x + radius, y + height);
-    ctx.arcTo(x, y + height, x, y + height - radius, radius);
-    ctx.lineTo(x, y + radius);
-    ctx.arcTo(x, y, x + radius, y, radius);
-    ctx.closePath();
-  }
-
   // 渲染分类标签（兼容现有架构）
   renderTabs(tabs, activeTab, tabY) {
     const { ctx, width, colors } = this;
@@ -108,7 +86,7 @@ export class Viewport extends BaseComponent {
 
       // 标签背景
       ctx.fillStyle = isActive ? colors.accent : colors.bgLight;
-      this.drawRoundedRect(x, tabY, tabWidth, 30, 5);
+      this.drawRoundedRect(ctx, x, tabY, tabWidth, 30, 5);
       ctx.fill();
 
       // 标签文字

@@ -45,7 +45,7 @@ export class BattleLogPanel extends BaseComponent {
 
     // 面板背景
     ctx.fillStyle = colors.panel;
-    this.drawRoundedRect(padding, logPanelY, width - padding * 2, this.panelHeight, 10);
+    this.drawRoundedRect(ctx, padding, logPanelY, width - padding * 2, this.panelHeight, 10);
     ctx.fill();
 
     // 标题
@@ -65,7 +65,7 @@ export class BattleLogPanel extends BaseComponent {
       const isActive = this.logFilter === tab.key;
 
       ctx.fillStyle = isActive ? colors.accent : colors.bgLight;
-      this.drawRoundedRect(x, tabY, tabWidth, 18, 4);
+      this.drawRoundedRect(ctx, x, tabY, tabWidth, 18, 4);
       ctx.fill();
 
       ctx.fillStyle = isActive ? colors.text : colors.textSecondary;

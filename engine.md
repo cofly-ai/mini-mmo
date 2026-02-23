@@ -237,7 +237,7 @@ class BaseComponent {
   // 方法
   _attachToParent(parent)   // 附加到父容器时设置 ctx
   _detachFromParent()       // 从父容器移除时清除 ctx
-  addChild(child)           // 添加子控件
+  addChild(child)          // 添加子控件
   removeChild(child)        // 移除子控件
 
   render(ctxOrData)         // 渲染方法（支持 ctx 或 viewData）
@@ -402,6 +402,22 @@ class ListView extends BaseComponent {
   maxScrollY                // 最大滚动位置
   scrollSpeed               // 滚动速度
 
+  // 样式
+  rowBgColor               // 行的背景色
+  rowAltBgColor             // 交替行的背景色
+  selectedBgColor           // 选中项的背景色
+  hoverBgColor              // 悬停项的背景色
+
+  // 排序和渲染配置
+  sortFn                    // 排序函数 (a, b) => number
+  fieldColors               // 字段颜色映射 { field, colors }
+  itemLabel                 // 字段标签映射 { field, templates }
+
+  // 指示器
+  showIndicator             // 是否显示选中指示器
+  selectedIndicator         // 选中时的指示器符号
+  unselectedIndicator       // 未选中时的指示器符号
+
   // 事件
   onItemClick(handler)      // 项点击事件
   onItemSelect(handler)     // 项选中事件
@@ -416,6 +432,23 @@ class ListView extends BaseComponent {
   scrollToBottom()          // 滚动到底部
   clearSelection()          // 清除选择
 }
+```
+
+#### 颜色默认值
+
+ListView 在构造函数中使用 BaseComponent 的默认颜色：
+
+```javascript
+// selectedBgColor 默认使用 colors.bgLight
+const listView = new ListView({
+  itemHeight: 35,
+  // selectedBgColor = this.colors?.bgLight || this.colors?.accent || '#e94560'
+});
+
+// 如果需要自定义颜色，直接设置即可
+const listView = new ListView({
+  selectedBgColor: '#ff0000',  // 自定义颜色
+});
 ```
 
 ### 4.6 ListItem (列表项)

@@ -2,6 +2,7 @@
 // 继承自 Viewport，使用 addChild 添加子控件
 
 import { Viewport } from '../engine/viewport';
+import { ListView } from '../engine/listView.js';
 import { formatNumber, QUALITY_COLORS, QUALITY_NAMES, getMartialArtMainAttr, calcUpgradeCost } from '../utils';
 import { Button } from '../engine/button.js';
 
@@ -28,6 +29,33 @@ export class MartialArtsView extends Viewport {
     // 按钮组件引用（通过 addChild 添加）
     this.upgradeBtn = null;
     this.equipBtn = null;
+
+    // ListView 实例（在构造函数中初始化）
+    this.martialArtsListView = new ListView({
+      itemHeight: 35,
+      fieldColors: { field: 'quality', colors: QUALITY_COLORS },
+      showIndicator: true,
+      selectedIndicator: '',
+      unselectedIndicator: '',
+      rowBgColor: 'transparent',
+      rowAltBgColor: 'transparent',
+      selectedBgColor: this.colors.bgDark,
+      onItemClick: (item, index) => {
+        this.selectedMartialArt = item;
+      }
+    });
+
+    // 自定义渲染：显示装备状态
+    this.martialArtsListView.itemRenderer = (ctx, item, index, state) => {
+      const martialArts = this.lastViewData?.martialArts || {};
+      const isEquipped = martialArts[item.category] && martialArts[item.category].id === item.id;
+      const equippedTag = isEquipped ? '[启用] ' : '';
+
+      ctx.fillStyle = state.textColor;
+      ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`${equippedTag}${item.name.substring(0, 4)}`, state.x + 10 + state.indicatorOffset, state.y + state.height / 2 + 4);
+    };
   }
 
   // 设置选中的分类
@@ -42,7 +70,9 @@ export class MartialArtsView extends Viewport {
     this.lastViewData = viewData;
 
     const { player, martialArts, martialArtsList, combatPower, coefficient, silverChange } = viewData;
-    const { ctx, width, padding, colors, topSafeArea } = this;
+    const { ctx, width, height, padding, colors, topSafeArea } = this;
+
+    ctx.save();
 
     // 内容区域从Banner下方开始
     const bannerHeight = 50;
@@ -91,45 +121,33 @@ export class MartialArtsView extends Viewport {
     const listPanelWidth = 140;
     const listPanelHeight = this.height - 300;
 
-    // 列表背景
-    ctx.fillStyle = colors.panel;
-    this.drawRoundedRect(listPanelX, listPanelY, listPanelWidth, listPanelHeight, 8);
-    ctx.fill();
+    // 设置 ListView 位置
+    this.martialArtsListView.x = listPanelX;
+    this.martialArtsListView.y = listPanelY;
+    this.martialArtsListView.width = listPanelWidth;
+    this.martialArtsListView.height = listPanelHeight;
 
-    // 绘制武学列表 - 已装备的排在最前面
-    const listItemHeight = 35;
-    const listStartY = listPanelY + 15;
-    const maxItems = Math.floor(listPanelHeight / listItemHeight);
-
-    // 排序：已装备的在前
-    const sortedMartialArts = [...filteredMartialArts].sort((a, b) => {
+    // 设置排序函数：已装备的在前
+    this.martialArtsListView.sortFn = (a, b) => {
       const aEquipped = martialArts[a.category] && martialArts[a.category].id === a.id;
       const bEquipped = martialArts[b.category] && martialArts[b.category].id === b.id;
       if (aEquipped && !bEquipped) return -1;
       if (!aEquipped && bEquipped) return 1;
       return 0;
-    });
+    };
 
-    sortedMartialArts.slice(0, maxItems).forEach((ma, index) => {
-      const y = listStartY + index * listItemHeight;
-      const isSelected = this.selectedMartialArt && this.selectedMartialArt.id === ma.id;
-      const isEquipped = martialArts[ma.category] && martialArts[ma.category].id === ma.id;
+    // 设置数据并渲染
+    this.martialArtsListView.setItems(filteredMartialArts);
 
-      // 选中背景
-      if (isSelected) {
-        ctx.fillStyle = colors.bgLight;
-        this.drawRoundedRect(listPanelX + 5, y, listPanelWidth - 10, listItemHeight - 3, 5);
-        ctx.fill();
+    // 同步选中状态
+    if (this.selectedMartialArt) {
+      const selectedIndex = this.martialArtsListView._sortedItems.findIndex(item => item.id === this.selectedMartialArt.id);
+      if (selectedIndex !== -1) {
+        this.martialArtsListView.selectedIndex = selectedIndex;
       }
+    }
 
-      // 武学名称（按品质着色）
-      ctx.fillStyle = QUALITY_COLORS[ma.quality] || colors.text;
-      ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.textAlign = 'left';
-      const prefix = isSelected ? '●' : '○';
-      const equippedTag = isEquipped ? '[启用] ' : '';
-      ctx.fillText(`${prefix} ${equippedTag}${ma.name.substring(0, 4)}`, listPanelX + 10, y + 22);
-    });
+    this.martialArtsListView.render(ctx);
 
     // 右侧详情区域
     const detailPanelX = listPanelX + listPanelWidth + 10;
@@ -139,7 +157,7 @@ export class MartialArtsView extends Viewport {
 
     // 详情背景
     ctx.fillStyle = colors.panel;
-    this.drawRoundedRect(detailPanelX, detailPanelY, detailPanelWidth, detailPanelHeight, 8);
+    this.drawRoundedRect(ctx, detailPanelX, detailPanelY, detailPanelWidth, detailPanelHeight, 8);
     ctx.fill();
 
     if (this.selectedMartialArt) {
@@ -288,31 +306,17 @@ export class MartialArtsView extends Viewport {
       return;
     }
 
-    // 列表点击
+    // 列表点击（委托给 ListView）
     const listPanelX = this.padding;
     const listPanelY = tabY + 40;
     const listPanelWidth = 140;
     const listPanelHeight = this.height - 300;
 
     if (x >= listPanelX && x <= listPanelX + listPanelWidth && y >= listPanelY && y <= listPanelY + listPanelHeight) {
-      if (this.lastViewData) {
-        const filteredMartialArts = this.lastViewData.martialArtsList.filter(ma => ma.category === this.selectedCategory);
-        const martialArts = this.lastViewData.martialArts;
-        const listItemHeight = 35;
-        const listStartY = listPanelY + 15;
-        const clickIndex = Math.floor((y - listStartY) / listItemHeight);
-
-        // 排序：已装备的在前
-        const sortedMartialArts = [...filteredMartialArts].sort((a, b) => {
-          const aEquipped = martialArts[a.category] && martialArts[a.category].id === a.id;
-          const bEquipped = martialArts[b.category] && martialArts[b.category].id === b.id;
-          if (aEquipped && !bEquipped) return -1;
-          if (!aEquipped && bEquipped) return 1;
-          return 0;
-        });
-
-        if (clickIndex >= 0 && clickIndex < sortedMartialArts.length) {
-          this.selectedMartialArt = sortedMartialArts[clickIndex];
+      if (this.martialArtsListView) {
+        const result = this.martialArtsListView.handleClick(x, y);
+        if (result && result.item) {
+          this.selectedMartialArt = result.item;
         }
       }
     }

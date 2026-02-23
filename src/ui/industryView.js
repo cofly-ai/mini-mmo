@@ -101,11 +101,11 @@ export class IndustryView extends Viewport {
 
       // 卡片背景
       ctx.fillStyle = colors.panel;
-      this.drawRoundedRect(padding, cardY, cardWidth, cardHeight, 10);
+      this.drawRoundedRect(ctx, padding, cardY, cardWidth, cardHeight, 10);
       ctx.fill();
       ctx.strokeStyle = colors.border;
       ctx.lineWidth = 1;
-      this.drawRoundedRect(padding, cardY, cardWidth, cardHeight, 10);
+      this.drawRoundedRect(ctx, padding, cardY, cardWidth, cardHeight, 10);
       ctx.stroke();
 
       // 左上角：产业名称和等级
@@ -175,7 +175,7 @@ export class IndustryView extends Viewport {
 
     // 面板背景
     ctx.fillStyle = colors.panel;
-    this.drawRoundedRect(panelX, panelY, panelWidth, panelHeight, 12);
+    this.drawRoundedRect(ctx, panelX, panelY, panelWidth, panelHeight, 12);
     ctx.fill();
 
     // 标题
@@ -232,7 +232,7 @@ export class IndustryView extends Viewport {
     this.lastCanUpgrade = canUpgrade;
 
     ctx.fillStyle = canUpgrade ? colors.accent : colors.bgLight;
-    this.drawRoundedRect(confirmBtnX, confirmBtnY, btnWidth, btnHeight, 6);
+    this.drawRoundedRect(ctx, confirmBtnX, confirmBtnY, btnWidth, btnHeight, 6);
     ctx.fill();
     ctx.fillStyle = canUpgrade ? colors.text : colors.textSecondary;
     ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
@@ -243,7 +243,7 @@ export class IndustryView extends Viewport {
     // 取消按钮
     const cancelBtnX = panelX + panelWidth / 2 + btnGap / 2;
     ctx.fillStyle = colors.bgLight;
-    this.drawRoundedRect(cancelBtnX, confirmBtnY, btnWidth, btnHeight, 6);
+    this.drawRoundedRect(ctx, cancelBtnX, confirmBtnY, btnWidth, btnHeight, 6);
     ctx.fill();
     ctx.fillStyle = colors.text;
     ctx.textBaseline = 'alphabetic';
