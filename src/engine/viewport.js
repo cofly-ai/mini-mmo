@@ -70,44 +70,6 @@ export class Viewport extends BaseComponent {
     }
   }
 
-  // 渲染分类标签（兼容现有架构）
-  renderTabs(tabs, activeTab, tabY) {
-    const { ctx, width, colors } = this;
-    const tabWidth = 55;
-    const tabGap = 8;
-    const totalTabWidth = tabWidth * tabs.length + tabGap * (tabs.length - 1);
-    const tabStartX = (width - totalTabWidth) / 2;
-
-    tabs.forEach((tab, index) => {
-      const x = tabStartX + index * (tabWidth + tabGap);
-      const isActive = activeTab === tab.key;
-
-      // 标签背景
-      ctx.fillStyle = isActive ? colors.accent : colors.bgLight;
-      this.drawRoundedRect(ctx, x, tabY, tabWidth, 30, 5);
-      ctx.fill();
-
-      // 标签文字
-      ctx.fillStyle = colors.text;
-      ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(tab.name, x + tabWidth / 2, tabY + 15);
-      ctx.textBaseline = 'alphabetic';
-    });
-  }
-
-  // 检测标签点击
-  detectTabClick(x, y, tabs, tabY, tabStartX, tabWidth, tabGap) {
-    for (let i = 0; i < tabs.length; i++) {
-      const tabX = tabStartX + i * (tabWidth + tabGap);
-      if (x >= tabX && x <= tabX + tabWidth && y >= tabY && y <= tabY + 30) {
-        return tabs[i].key;
-      }
-    }
-    return null;
-  }
-
   // 添加子控件
   addChild(child) {
     child.parent = this;

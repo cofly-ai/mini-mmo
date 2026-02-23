@@ -1,12 +1,12 @@
 // 武学界面组件
-// 继承自 Viewport，使用 addChild 添加子控件
+// 继承自 TabViewport
 
-import { Viewport } from '../engine/viewport';
+import { TabViewport } from '../engine/tabViewport';
 import { ListView } from '../engine/listView.js';
 import { formatNumber, QUALITY_COLORS, QUALITY_NAMES, getMartialArtMainAttr, calcUpgradeCost } from '../utils';
 import { Button } from '../engine/button.js';
 
-export class MartialArtsView extends Viewport {
+export class MartialArtsView extends TabViewport {
   constructor(options = {}) {
     super(options);
 
