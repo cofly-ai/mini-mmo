@@ -170,11 +170,9 @@ export class UIEngine {
   }
 
   // 设置渲染上下文（兼容游戏架构）
-  setContext(ctx, width, height) {
+  setContext(ctx) {
     this.ctx = ctx;
     this.canvas = ctx?.canvas;
-    if (width) this.width = width;
-    if (height) this.height = height;
 
     // 更新根容器上下文
     this.root.ctx = ctx;
@@ -182,7 +180,7 @@ export class UIEngine {
 
     // 同时更新当前视图的上下文
     if (this.currentView && this.currentView.setContext) {
-      this.currentView.setContext(ctx, width, height);
+      this.currentView.setContext(ctx);
     }
   }
 

@@ -18,12 +18,21 @@ export class UIManager extends UIEngine {
     // 颜色主题（用于兼容现有渲染）
     this.colors = this.theme;
 
+    // 内容区域边界
+    const topSafeArea = 60;
+    const bannerHeight = 50;
+    const bottomSafeArea = 80;
+    const contentX = 0;
+    const contentY = topSafeArea + bannerHeight;
+    const contentWidth = canvasWidth;
+    const contentHeight = canvasHeight - topSafeArea - bannerHeight - bottomSafeArea;
+
     // 创建各个视图并注册（按照 UIEngine 模式）
-    this.registerView('main', new MainView({ width: canvasWidth, height: canvasHeight }));
-    this.registerView('martialArts', new MartialArtsView({ width: canvasWidth, height: canvasHeight }));
-    this.registerView('market', new MarketView({ width: canvasWidth, height: canvasHeight }));
-    this.registerView('industry', new IndustryView({ width: canvasWidth, height: canvasHeight }));
-    this.registerView('inventory', new InventoryView({ width: canvasWidth, height: canvasHeight }));
+    this.registerView('main', new MainView({ x: contentX, y: contentY, width: contentWidth, height: contentHeight }));
+    this.registerView('martialArts', new MartialArtsView({ x: contentX, y: contentY, width: contentWidth, height: contentHeight }));
+    this.registerView('market', new MarketView({ x: contentX, y: contentY, width: contentWidth, height: contentHeight }));
+    this.registerView('industry', new IndustryView({ x: contentX, y: contentY, width: contentWidth, height: contentHeight }));
+    this.registerView('inventory', new InventoryView({ x: contentX, y: contentY, width: contentWidth, height: contentHeight }));
 
     // 设置当前视图为 main（按照 UIEngine 模式）
     this.setCurrentView('main');
@@ -155,7 +164,7 @@ export class UIManager extends UIEngine {
     // 2. 渲染统一顶部Banner
     this._renderBanner(player, combatPower, coefficient, silverChange, combatPowerChange);
 
-    // 3. 渲染当前视图内容（按照 UIEngine 模式）
+    // 3. 渲染当前视图内容（视图使用构造时传入的 x, y, width, height）
     if (this.currentView && this.currentView.renderContent) {
       this.currentView.renderContent(viewData);
     }

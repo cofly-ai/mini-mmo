@@ -70,16 +70,12 @@ export class MartialArtsView extends Viewport {
     this.lastViewData = viewData;
 
     const { player, martialArts, martialArtsList, combatPower, coefficient, silverChange } = viewData;
-    const { ctx, width, height, padding, colors, topSafeArea } = this;
+    const { ctx, x, y, width, height, padding, colors } = this;
 
     ctx.save();
 
-    // 内容区域从Banner下方开始
-    const bannerHeight = 50;
-    const contentStartY = topSafeArea + bannerHeight;
-
-    // 分类标签
-    const tabY = contentStartY + 10;
+    // 分类标签（居中显示）
+    const tabY = y + 10;
     this.renderTabs(this.categories, this.selectedCategory, tabY);
 
     // 筛选当前分类的武学
@@ -115,11 +111,12 @@ export class MartialArtsView extends Viewport {
       }
     }
 
-    // 左侧列表区域
+    // 左侧列表区域（占40%宽度）
     const listPanelX = padding;
     const listPanelY = tabY + 40;
-    const listPanelWidth = 140;
-    const listPanelHeight = this.height - 300;
+    const listPanelWidth = Math.floor((width - padding * 2) * 0.4);
+    // 列表高度 = view高度 - 列表顶部距离view顶部的距离
+    const listPanelHeight = height - (listPanelY - y);
 
     // 设置 ListView 位置
     this.martialArtsListView.x = listPanelX;
@@ -149,9 +146,9 @@ export class MartialArtsView extends Viewport {
 
     this.martialArtsListView.render(ctx);
 
-    // 右侧详情区域
+    // 右侧详情区域（占60%宽度）
     const detailPanelX = listPanelX + listPanelWidth + 10;
-    const detailPanelWidth = width - detailPanelX - padding;
+    const detailPanelWidth = width - padding - detailPanelX;
     const detailPanelY = listPanelY;
     const detailPanelHeight = listPanelHeight;
 
@@ -278,12 +275,8 @@ export class MartialArtsView extends Viewport {
 
   // 处理点击
   handleClick(x, y) {
-    const topSafeArea = 60;
-    const bannerHeight = 50;
-    const contentStartY = topSafeArea + bannerHeight;
-
-    // 分类标签点击
-    const tabY = contentStartY + 10;
+    // 分类标签点击（居中显示）
+    const tabY = this.y + 10;
     const tabWidth = 55;
     const tabGap = 8;
     const totalTabWidth = tabWidth * 5 + tabGap * 4;
@@ -309,8 +302,9 @@ export class MartialArtsView extends Viewport {
     // 列表点击（委托给 ListView）
     const listPanelX = this.padding;
     const listPanelY = tabY + 40;
-    const listPanelWidth = 140;
-    const listPanelHeight = this.height - 300;
+    const listPanelWidth = Math.floor((this.width - this.padding * 2) * 0.4);
+    // 列表高度 = view高度 - 列表顶部距离view顶部的距离
+    const listPanelHeight = this.height - (listPanelY - this.y);
 
     if (x >= listPanelX && x <= listPanelX + listPanelWidth && y >= listPanelY && y <= listPanelY + listPanelHeight) {
       if (this.martialArtsListView) {

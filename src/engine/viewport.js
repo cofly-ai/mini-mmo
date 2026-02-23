@@ -45,11 +45,9 @@ export class Viewport extends BaseComponent {
   }
 
   // 设置渲染上下文（兼容现有架构）- 也会设置所有子控件
-  setContext(ctx, width, height) {
+  setContext(ctx) {
     this.ctx = ctx;
     this.canvas = ctx?.canvas;
-    if (width) this.width = width;
-    if (height) this.height = height;
 
     // 递归设置所有子控件的上下文
     this._attachToParent(this);
