@@ -21,7 +21,7 @@ export class UIManager extends UIEngine {
     // 内容区域边界
     const topSafeArea = 60;
     const bannerHeight = 50;
-    const bottomSafeArea = 80;
+    const bottomSafeArea = 60;
     const contentX = 0;
     const contentY = topSafeArea + bannerHeight;
     const contentWidth = canvasWidth;
@@ -254,16 +254,16 @@ export class UIManager extends UIEngine {
     const buttonCount = 5;
     const buttonWidth = width / buttonCount;
     // 底部安全区域 80px，按钮放在安全区域内
-    const bottomSafeArea = 80;
-    const buttonY = height - bottomSafeArea + 20; // 在安全区域内垂直居中
+    const bottomSafeArea = 60;
+    const buttonY = height - bottomSafeArea; // 在安全区域内垂直居中
     const buttonHeight = 40; // 按钮高度 40px
 
     const tabs = [
-      { key: 'martialArts', name: '武学', icon: '🎓' },
+      { key: 'martialArts', name: '武学', icon: '🤺' },
       { key: 'market', name: '坊市', icon: '🏪' },
       { key: 'main', name: '江湖', icon: '⚔️' },
-      { key: 'industry', name: '产业', icon: '🏭' },
-      { key: 'inventory', name: '行囊', icon: '🎒' }
+      { key: 'industry', name: '产业', icon: '🏡' },
+      { key: 'inventory', name: '行囊', icon: '👜' }
     ];
 
     tabs.forEach((tab, index) => {
@@ -352,7 +352,7 @@ export class UIManager extends UIEngine {
   _detectBottomButtonClick(x, y) {
     const buttonCount = 5;
     const buttonWidth = this.width / buttonCount;
-    const bottomSafeArea = 80;
+    const bottomSafeArea = 60;
     const buttonY = this.height - bottomSafeArea + 20;
     const buttonHeight = 40; // 与渲染保持一致
 

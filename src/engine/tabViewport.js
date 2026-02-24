@@ -20,21 +20,19 @@ export class TabViewport extends Viewport {
     this.onTabChange = options.onTabChange || null;
   }
 
-  // 渲染分类标签（居中显示）
+  // 渲染分类标签（平均平铺在整个view宽度上）
   renderTabs(tabs, activeTab, tabY) {
     const { ctx, width, colors } = this;
-    const tabWidth = 55;
-    const tabGap = 8;
-    const totalTabWidth = tabWidth * tabs.length + tabGap * (tabs.length - 1);
-    const tabStartX = (width - totalTabWidth) / 2;
+    const tabWidth = Math.floor(width / tabs.length);
+    const tabHeight = 30;
 
     tabs.forEach((tab, index) => {
-      const x = tabStartX + index * (tabWidth + tabGap);
+      const x = index * tabWidth;
       const isActive = activeTab === tab.key;
 
       // 标签背景
       ctx.fillStyle = isActive ? colors.accent : colors.bgLight;
-      this.drawRoundedRect(ctx, x, tabY, tabWidth, 30, 5);
+      this.drawRoundedRect(ctx, x + 2, tabY, tabWidth - 4, tabHeight, 5);
       ctx.fill();
 
       // 标签文字
@@ -42,16 +40,16 @@ export class TabViewport extends Viewport {
       ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(tab.name, x + tabWidth / 2, tabY + 15);
+      ctx.fillText(tab.name, x + tabWidth / 2, tabY + tabHeight / 2);
       ctx.textBaseline = 'alphabetic';
     });
   }
 
   // 检测标签点击
-  detectTabClick(x, y, tabs, tabY, tabStartX, tabWidth, tabGap) {
+  detectTabClick(x, y, tabs, tabY, tabStartX, tabWidth, tabHeight) {
     for (let i = 0; i < tabs.length; i++) {
-      const tabX = tabStartX + i * (tabWidth + tabGap);
-      if (x >= tabX && x <= tabX + tabWidth && y >= tabY && y <= tabY + 30) {
+      const tabX = tabStartX + i * tabWidth;
+      if (x >= tabX && x <= tabX + tabWidth && y >= tabY && y <= tabY + tabHeight) {
         return tabs[i].key;
       }
     }
@@ -60,11 +58,10 @@ export class TabViewport extends Viewport {
 
   // 获取标签的x坐标范围
   getTabRange(tabs, tabY) {
-    const tabWidth = 55;
-    const tabGap = 8;
-    const totalTabWidth = tabWidth * tabs.length + tabGap * (tabs.length - 1);
-    const tabStartX = (this.width - totalTabWidth) / 2;
-    return { tabY, tabStartX, tabWidth, tabGap };
+    const tabWidth = Math.floor(this.width / tabs.length);
+    const tabStartX = 0;
+    const tabHeight = 30;
+    return { tabY, tabStartX, tabWidth, tabHeight };
   }
 
   // 获取 tab Y 坐标
@@ -92,8 +89,8 @@ export class TabViewport extends Viewport {
     if (this.tabs.length === 0) return false;
 
     const tabY = this.getTabY();
-    const { tabStartX, tabWidth, tabGap } = this.getTabRange(this.tabs, tabY);
-    const clickedTab = this.detectTabClick(x, y, this.tabs, tabY, tabStartX, tabWidth, tabGap);
+    const { tabStartX, tabWidth, tabHeight } = this.getTabRange(this.tabs, tabY);
+    const clickedTab = this.detectTabClick(x, y, this.tabs, tabY, tabStartX, tabWidth, tabHeight);
 
     if (clickedTab && clickedTab !== this.activeTab) {
       this.handleTabClick(clickedTab);

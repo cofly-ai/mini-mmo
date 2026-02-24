@@ -124,19 +124,21 @@ export class InventoryView extends TabViewport {
       this.selectedItem = null;
     }
 
-    // 列表和详情的分割线
-    const listPanelWidth = width * 0.38;
-    const detailPanelX = listPanelWidth + 20;
-    const detailPanelWidth = width - listPanelWidth - padding * 2 - 20;
+    // 列表和详情的分割线（左右贴近边缘，中间10px间距）
+    const detailGap = 10;
+    const listPanelWidth = Math.floor(width * 0.38);
+    const detailPanelX = listPanelWidth + detailGap;
+    const detailPanelWidth = width - detailPanelX;
 
     // 重置列表项点击区域
     this.listItems = [];
 
     // 渲染左侧列表
     const listStartY = tabY + 55;
-    const bottomNavHeight = 80;
+    const bottomNavHeight = 60;
     const listPanelPadding = 10;
-    const listPanelHeight = this.height - listStartY - bottomNavHeight - listPanelPadding;
+    const bottomGap = 10;
+    const listPanelHeight = this.height - listStartY - bottomNavHeight - listPanelPadding - bottomGap;
     const maxDetailHeight = listPanelHeight;
     const listItemHeight = 48;
     const listItemPadding = 5;
@@ -144,7 +146,7 @@ export class InventoryView extends TabViewport {
 
     // 列表背景
     ctx.fillStyle = colors.panel;
-    this.drawRoundedRect(ctx, padding, listStartY, listPanelWidth - 10, listPanelHeight - 10, 8);
+    this.drawRoundedRect(ctx, 0, listStartY, listPanelWidth, listPanelHeight, 8);
     ctx.fill();
 
     // 渲染列表项
@@ -165,8 +167,8 @@ export class InventoryView extends TabViewport {
       maxItems: maxItems,
       canScroll: canScroll,
       scrollOffset: this.scrollOffset,
-      listPanelWidth: listPanelWidth - 10,
-      x: padding,
+      listPanelWidth: listPanelWidth,
+      x: 0,
       totalItems: totalItems
     };
     this.totalItems = totalItems;
@@ -180,7 +182,7 @@ export class InventoryView extends TabViewport {
       const isSelected = this.selectedItem && this.selectedItem.id === item.id;
       if (isSelected) {
         ctx.fillStyle = colors.bgLight;
-        this.drawRoundedRect(ctx, padding + 5, y, listPanelWidth - 20, listItemHeight, 6);
+        this.drawRoundedRect(ctx, 5, y, listPanelWidth - 10, listItemHeight, 6);
         ctx.fill();
       }
 
@@ -190,29 +192,29 @@ export class InventoryView extends TabViewport {
       ctx.textAlign = 'left';
       const slot = EQUIP_SLOTS[item.slot];
       const icon = slot ? slot.icon : '?';
-      ctx.fillText(icon, padding + 18, y + 30);
+      ctx.fillText(icon, 18, y + 30);
 
       // 物品名称
       ctx.fillStyle = QUALITY_COLORS[item.quality] || colors.text;
       ctx.font = '13px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.fillText(item.name.substring(0, 5), padding + 45, y + 20);
+      ctx.fillText(item.name.substring(0, 5), 45, y + 20);
 
       // 已装备标记
       if (item.isEquipped) {
         ctx.fillStyle = colors.green;
         ctx.font = '11px PingFang SC, Microsoft YaHei, sans-serif';
-        ctx.fillText('[已装备]', padding + 45, y + 40);
+        ctx.fillText('[已装备]', 45, y + 40);
       } else {
         ctx.fillStyle = colors.textSecondary;
         ctx.font = '11px PingFang SC, Microsoft YaHei, sans-serif';
-        ctx.fillText(QUALITY_NAMES[item.quality] || item.quality, padding + 45, y + 40);
+        ctx.fillText(QUALITY_NAMES[item.quality] || item.quality, 45, y + 40);
       }
 
       // 记录点击区域
       this.listItems.push({
-        x: padding,
+        x: 0,
         y: y,
-        width: listPanelWidth - 10,
+        width: listPanelWidth,
         height: listItemTotalHeight,
         item: item
       });

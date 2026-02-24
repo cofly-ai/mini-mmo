@@ -121,11 +121,12 @@ export class MartialArtsView extends TabViewport {
     }
 
     // 左侧列表区域（占40%宽度）
-    const listPanelX = padding;
+    const listPanelX = 0;
     const listPanelY = tabY + 40;
-    const listPanelWidth = Math.floor((width - padding * 2) * 0.4);
-    // 列表高度 = view高度 - 列表顶部距离view顶部的距离
-    const listPanelHeight = height - (listPanelY - y);
+    const listPanelWidth = Math.floor(width * 0.4);
+    const bottomGap = 10;
+    // 列表高度 = view高度 - 列表顶部距离view顶部的距离 - 底部间距
+    const listPanelHeight = height - (listPanelY - y) - bottomGap;
 
     // 设置 ListView 位置
     this.martialArtsListView.x = listPanelX;
@@ -155,9 +156,10 @@ export class MartialArtsView extends TabViewport {
 
     this.martialArtsListView.render(ctx);
 
-    // 右侧详情区域（占60%宽度）
-    const detailPanelX = listPanelX + listPanelWidth + 10;
-    const detailPanelWidth = width - padding - detailPanelX;
+    // 右侧详情区域（占60%宽度，中间10px间距）
+    const detailGap = 10;
+    const detailPanelX = listPanelX + listPanelWidth + detailGap;
+    const detailPanelWidth = width - detailPanelX;
     const detailPanelY = listPanelY;
     const detailPanelHeight = listPanelHeight;
 
@@ -290,11 +292,12 @@ export class MartialArtsView extends TabViewport {
     }
 
     // 列表点击（委托给 ListView）
-    const listPanelX = this.padding;
+    const listPanelX = 0;
     const listPanelY = this.getTabY() + 40;
-    const listPanelWidth = Math.floor((this.width - this.padding * 2) * 0.4);
-    // 列表高度 = view高度 - 列表顶部距离view顶部的距离
-    const listPanelHeight = this.height - (listPanelY - this.y);
+    const listPanelWidth = Math.floor(this.width * 0.4);
+    const bottomGap = 10;
+    // 列表高度 = view高度 - 列表顶部距离view顶部的距离 - 底部间距
+    const listPanelHeight = this.height - (listPanelY - this.y) - bottomGap;
 
     if (x >= listPanelX && x <= listPanelX + listPanelWidth && y >= listPanelY && y <= listPanelY + listPanelHeight) {
       if (this.martialArtsListView) {
