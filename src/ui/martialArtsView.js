@@ -218,59 +218,57 @@ export class MartialArtsView extends TabViewport {
       ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.fillText(`根骨: +${ma.attrs.physique || 0}`, detailPanelX + 15, attrY + 30);
 
-      // 升级消耗
-      const upgradeCost = calcUpgradeCost(level, ma.quality);
-      ctx.fillStyle = colors.textSecondary;
-      ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.fillText(`升级消耗: ${formatNumber(upgradeCost)}银两`, detailPanelX + 15, attrY + 70);
-
       // 装备状态
       const equippedMa = martialArts[ma.category];
       const isEquipped = equippedMa && equippedMa.id === ma.id;
 
-      ctx.fillStyle = colors.textSecondary;
-      ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.fillText(isEquipped ? '已装备' : '未装备', detailPanelX + 15, attrY + 100);
+      // 按钮区域（位于 detail panel 底部，居中平铺，边缘20px间距）
+      const btnMargin = 20;
+      const btnGap = 10;
+      const btnWidth = (detailPanelWidth - btnMargin * 2 - btnGap) / 2;
+      const btnHeight = 40;
+      const btnY = detailPanelY + detailPanelHeight - btnHeight - btnMargin;
 
-      // 升级按钮（使用Button组件）
-      const btnY = attrY + 120;
-      const btnWidth = 70;
-      const btnHeight = 35;
-
+      // 升级按钮
       this.upgradeBtn = new Button({
-        x: detailPanelX + 15,
+        x: detailPanelX + btnMargin,
         y: btnY,
         width: btnWidth,
         height: btnHeight,
         text: '升级',
         normalColor: colors.gold,
         pressedColor: colors.gold,
-        textColor: colors.text,
-        font: '14px PingFang SC, Microsoft YaHei, sans-serif',
+        textColor: '#1a1a2e',
+        font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
         borderRadius: 8,
         action: 'upgradeMartialArt',
         actionData: { martialArtId: ma.id }
       });
       this.upgradeBtn.render(ctx);
 
-      // 装备/卸下按钮（使用Button组件）
-      const btn2Y = btnY + 45;
-      const btn2X = detailPanelX + 15;
+      // 升级消耗（显示在升级按钮上方）
+      const upgradeCost = calcUpgradeCost(level, ma.quality);
+      ctx.fillStyle = colors.gold;
+      ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`💰 ${formatNumber(upgradeCost)}`, detailPanelX + btnMargin + btnWidth / 2, btnY - 8);
+      ctx.textAlign = 'left';
+
+      // 装备/卸下按钮
+      const btn2X = detailPanelX + btnMargin + btnWidth + btnGap;
       const isEquip = !isEquipped;
 
       this.equipBtn = new Button({
         x: btn2X,
-        y: btn2Y,
+        y: btnY,
         width: btnWidth,
         height: btnHeight,
         text: isEquip ? '装备' : '卸下',
-        normalColor: isEquip ? colors.accent : colors.bgLight,
-        pressedColor: isEquip ? colors.accent : colors.bgLight,
+        normalColor: isEquip ? colors.accent : colors.defense,
+        pressedColor: isEquip ? colors.accent : colors.defense,
         textColor: colors.text,
-        font: '14px PingFang SC, Microsoft YaHei, sans-serif',
+        font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
         borderRadius: 8,
-        borderColor: isEquip ? 'transparent' : colors.border,
-        borderWidth: isEquip ? 0 : 1,
         action: isEquip ? 'equipMartialArt' : 'unequipMartialArt',
         actionData: isEquip ? { martialArt: ma } : { category: ma.category }
       });
