@@ -30,9 +30,28 @@ export class MartialArtsView extends TabViewport {
     this.selectedMartialArt = null;
     this.lastViewData = null;
 
-    // 按钮组件引用（通过 addChild 添加）
-    this.upgradeBtn = null;
-    this.equipBtn = null;
+    // 按钮组件引用（在构造函数中预创建，渲染时更新位置和action）
+    this.upgradeBtn = new Button({
+      text: '升级',
+      normalColor: '#f59e0b',
+      pressedColor: '#d97706',
+      textColor: '#1a1a2e',
+      font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
+      borderRadius: 8,
+      visible: false
+    });
+    this.addChild(this.upgradeBtn);
+
+    this.equipBtn = new Button({
+      text: '装备',
+      normalColor: '#e94560',
+      pressedColor: '#c73e54',
+      textColor: '#ffffff',
+      font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
+      borderRadius: 8,
+      visible: false
+    });
+    this.addChild(this.equipBtn);
 
     // 设置 tab 切换回调
     this.onTabChange = (tabKey) => {
@@ -50,10 +69,14 @@ export class MartialArtsView extends TabViewport {
       rowBgColor: 'transparent',
       rowAltBgColor: 'transparent',
       selectedBgColor: this.colors.bgDark,
+      action: 'selectMartialArt',  // UIEngine 事件冒泡用
+      actionDataFn: (item) => ({ martialArtId: item.id }),
       onItemClick: (item, index) => {
         this.selectedMartialArt = item;
       }
     });
+    // 添加到子控件（事件冒泡用）
+    this.addChild(this.martialArtsListView);
 
     // 自定义渲染：显示装备状态
     this.martialArtsListView.itemRenderer = (ctx, item, index, state) => {
@@ -229,21 +252,16 @@ export class MartialArtsView extends TabViewport {
       const btnHeight = 40;
       const btnY = detailPanelY + detailPanelHeight - btnHeight - btnMargin;
 
-      // 升级按钮
-      this.upgradeBtn = new Button({
-        x: detailPanelX + btnMargin,
-        y: btnY,
-        width: btnWidth,
-        height: btnHeight,
-        text: '升级',
-        normalColor: colors.gold,
-        pressedColor: colors.gold,
-        textColor: '#1a1a2e',
-        font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
-        borderRadius: 8,
-        action: 'upgradeMartialArt',
-        actionData: { martialArtId: ma.id }
-      });
+      // 更新升级按钮属性并渲染
+      this.upgradeBtn.x = detailPanelX + btnMargin;
+      this.upgradeBtn.y = btnY;
+      this.upgradeBtn.width = btnWidth;
+      this.upgradeBtn.height = btnHeight;
+      this.upgradeBtn.normalColor = colors.gold;
+      this.upgradeBtn.pressedColor = colors.gold;
+      this.upgradeBtn.action = 'upgradeMartialArt';
+      this.upgradeBtn.actionData = { martialArtId: ma.id };
+      this.upgradeBtn.visible = true;
       this.upgradeBtn.render(ctx);
 
       // 升级消耗（显示在升级按钮上方）
@@ -254,73 +272,30 @@ export class MartialArtsView extends TabViewport {
       ctx.fillText(`💰 ${formatNumber(upgradeCost)}`, detailPanelX + btnMargin + btnWidth / 2, btnY - 8);
       ctx.textAlign = 'left';
 
-      // 装备/卸下按钮
+      // 更新装备/卸下按钮属性并渲染
       const btn2X = detailPanelX + btnMargin + btnWidth + btnGap;
       const isEquip = !isEquipped;
 
-      this.equipBtn = new Button({
-        x: btn2X,
-        y: btnY,
-        width: btnWidth,
-        height: btnHeight,
-        text: isEquip ? '装备' : '卸下',
-        normalColor: isEquip ? colors.accent : colors.defense,
-        pressedColor: isEquip ? colors.accent : colors.defense,
-        textColor: colors.text,
-        font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
-        borderRadius: 8,
-        action: isEquip ? 'equipMartialArt' : 'unequipMartialArt',
-        actionData: isEquip ? { martialArt: ma } : { category: ma.category }
-      });
+      this.equipBtn.x = btn2X;
+      this.equipBtn.y = btnY;
+      this.equipBtn.width = btnWidth;
+      this.equipBtn.height = btnHeight;
+      this.equipBtn.text = isEquip ? '装备' : '卸下';
+      this.equipBtn.normalColor = isEquip ? colors.accent : colors.defense;
+      this.equipBtn.pressedColor = isEquip ? colors.accent : colors.defense;
+      this.equipBtn.action = isEquip ? 'equipMartialArt' : 'unequipMartialArt';
+      this.equipBtn.actionData = isEquip ? { martialArt: ma } : { category: ma.category };
+      this.equipBtn.visible = true;
       this.equipBtn.render(ctx);
     } else {
-      // 没有选中武学
+      // 没有选中武学，隐藏按钮
+      this.upgradeBtn.visible = false;
+      this.equipBtn.visible = false;
+
       ctx.fillStyle = colors.textSecondary;
       ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('选择一个武学查看详情', detailPanelX + detailPanelWidth / 2, detailPanelY + 50);
-    }
-  }
-
-  // 处理点击
-  handleClick(x, y) {
-    // 使用 TabViewport 的方法检测和处理标签点击
-    if (this.detectAndHandleTabClick(x, y)) {
-      return;
-    }
-
-    // 列表点击（委托给 ListView）
-    const listPanelX = 0;
-    const listPanelY = this.getTabY() + 40;
-    const listPanelWidth = Math.floor(this.width * 0.4);
-    const bottomGap = 10;
-    // 列表高度 = view高度 - 列表顶部距离view顶部的距离 - 底部间距
-    const listPanelHeight = this.height - (listPanelY - this.y) - bottomGap;
-
-    if (x >= listPanelX && x <= listPanelX + listPanelWidth && y >= listPanelY && y <= listPanelY + listPanelHeight) {
-      if (this.martialArtsListView) {
-        const result = this.martialArtsListView.handleClick(x, y);
-        if (result && result.item) {
-          this.selectedMartialArt = result.item;
-        }
-      }
-    }
-
-    // 详情面板中的升级按钮点击（使用Button的contains方法）
-    if (this.selectedMartialArt && this.upgradeBtn && this.upgradeBtn.contains && this.upgradeBtn.contains(x, y)) {
-      return { type: 'upgradeMartialArt', martialArtId: this.selectedMartialArt.id };
-    }
-
-    // 详情面板中的装备/卸下按钮点击（使用Button的contains方法）
-    if (this.selectedMartialArt && this.equipBtn && this.equipBtn.contains && this.equipBtn.contains(x, y)) {
-      const equippedMa = this.lastViewData ? this.lastViewData.martialArts[this.selectedMartialArt.category] : null;
-      const isEquipped = equippedMa && equippedMa.id === this.selectedMartialArt.id;
-
-      if (isEquipped) {
-        return { type: 'unequipMartialArt', category: this.selectedMartialArt.category };
-      } else {
-        return { type: 'equipMartialArt', martialArt: this.selectedMartialArt };
-      }
     }
   }
 }

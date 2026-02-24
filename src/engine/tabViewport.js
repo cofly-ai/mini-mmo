@@ -98,4 +98,15 @@ export class TabViewport extends Viewport {
     }
     return false;
   }
+
+  // 处理点击事件（覆盖父类，优先处理 Tab 点击）
+  handleClick(x, y) {
+    // 先检测 Tab 点击（这是 UI 内部操作，不触发 action）
+    if (this.detectAndHandleTabClick(x, y)) {
+      return null; // Tab 切换是内部状态变更，不触发游戏 action
+    }
+
+    // 没有点击 Tab，交给父类处理子控件事件冒泡
+    return super.handleClick(x, y);
+  }
 }

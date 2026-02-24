@@ -155,6 +155,14 @@ export class UIEngine {
       if (this.currentView.setContext) {
         this.currentView.setContext(this.ctx, this.width, this.height);
       }
+      // 设置事件冒泡回调（将 UIEngine action 转换为游戏交互格式）
+      if (this.currentView) {
+        this.currentView.onAction = (action, data) => {
+          if (this.onInteraction) {
+            this.onInteraction({ type: action, ...data });
+          }
+        };
+      }
     }
     return this;
   }

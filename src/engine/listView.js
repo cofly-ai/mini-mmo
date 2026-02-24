@@ -54,6 +54,10 @@ export class ListView extends BaseComponent {
     this.onItemSelect = options.onItemSelect || null;
     this.onScroll = options.onScroll || null;
 
+    // 交互 action（用于 UIEngine 事件冒泡）
+    this.action = options.action || 'itemClick';
+    this.actionDataFn = options.actionDataFn || null; // (item) => ({ key: value })
+
     // 初始化排序
     this._applySort();
   }
@@ -247,7 +251,7 @@ export class ListView extends BaseComponent {
     this.selectedItems.clear();
   }
 
-  // 处理点击
+  // 处理点击（支持 UIEngine 事件冒泡）
   handleClick(x, y) {
     if (!this.enabled) return null;
 
@@ -260,7 +264,17 @@ export class ListView extends BaseComponent {
         this.onItemClick(clickedItem, itemIndex);
       }
 
-      return { type: 'itemClick', item: clickedItem, index: itemIndex };
+      // 构造 action data
+      let data = { item: clickedItem, index: itemIndex };
+      if (this.actionDataFn) {
+        data = { ...data, ...this.actionDataFn(clickedItem) };
+      }
+
+      // 返回标准化格式
+      return {
+        action: this.action,
+        data: data
+      };
     }
 
     return null;

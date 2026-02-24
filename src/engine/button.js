@@ -135,6 +135,20 @@ export class Button extends BaseComponent {
     return this._isHovered;
   }
 
+  // 处理点击事件（供 UIEngine 事件冒泡使用）
+  handleClick(x, y) {
+    if (!this.enabled || !this.contains(x, y)) return null;
+
+    // 返回标准化 action 格式
+    if (this.action) {
+      return {
+        action: this.action,
+        data: this.actionData || {}
+      };
+    }
+    return { action: 'click', data: { button: this } };
+  }
+
   // 更新尺寸时更新点击区域
   setSize(width, height) {
     super.setSize(width, height);

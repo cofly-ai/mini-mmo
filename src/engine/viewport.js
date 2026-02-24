@@ -34,6 +34,9 @@ export class Viewport extends BaseComponent {
     // 滚动偏移
     this.scrollOffset = { x: 0, y: 0 };
 
+    // 事件回调（子控件触发 action 时自动调用）
+    this.onAction = options.onAction || null;
+
     // 颜色主题（从 options 传入，仅在传入时覆盖默认颜色）
     if (options.colors) {
       this.colors = options.colors;
@@ -169,7 +172,7 @@ export class Viewport extends BaseComponent {
     }
   }
 
-  // 处理点击事件
+  // 处理点击事件（支持事件冒泡）
   handleClick(x, y) {
     if (!this.enabled || !this.visible) return null;
 
@@ -183,7 +186,13 @@ export class Viewport extends BaseComponent {
       if (child.contains && child.contains(adjustedX, adjustedY)) {
         if (child.handleClick) {
           const result = child.handleClick(adjustedX, adjustedY);
-          if (result) return result;
+          if (result) {
+            // 如果子控件返回了 action，自动触发 onAction 回调
+            if (result.action && this.onAction) {
+              this.onAction(result.action, result.data);
+            }
+            return result;
+          }
         }
       }
     }
