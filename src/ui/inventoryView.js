@@ -3,6 +3,7 @@
 
 import { TabViewport } from '../engine/tabViewport';
 import { ListView } from '../engine/listView.js';
+import { TextBlock } from '../engine/textBlock.js';
 import { QUALITY_COLORS, QUALITY_NAMES, EQUIP_SLOTS } from '../utils';
 import { Button } from '../engine/button.js';
 
@@ -86,6 +87,112 @@ export class InventoryView extends TabViewport {
       }
     });
     this.addChild(this.itemsListView);
+
+    // ===== TextBlock 组件（详情面板用）=====
+    // 物品名称
+    this.itemNameText = new TextBlock({
+      font: 'bold 18px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+    this.addChild(this.itemNameText);
+
+    // 品质
+    this.itemQualityText = new TextBlock({
+      font: '13px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+    this.addChild(this.itemQualityText);
+
+    // 槽位
+    this.itemSlotText = new TextBlock({
+      color: '#888888',
+      font: '13px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+    this.addChild(this.itemSlotText);
+
+    // 基础属性标题
+    this.baseAttrTitleText = new TextBlock({
+      color: '#ffffff',
+      font: 'bold 13px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+    this.addChild(this.baseAttrTitleText);
+
+    // 基础属性 - 攻击力
+    this.baseAttackText = new TextBlock({
+      color: '#e94560',
+      font: '13px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+    this.addChild(this.baseAttackText);
+
+    // 基础属性 - 防御力
+    this.baseDefenseText = new TextBlock({
+      color: '#3b9dfe',
+      font: '13px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+    this.addChild(this.baseDefenseText);
+
+    // 基础属性 - 回避力
+    this.baseDodgeText = new TextBlock({
+      color: '#5fb344',
+      font: '13px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+    this.addChild(this.baseDodgeText);
+
+    // 词缀标题
+    this.affixTitleText = new TextBlock({
+      color: '#ffffff',
+      font: 'bold 13px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+    this.addChild(this.affixTitleText);
+
+    // 总属性标题
+    this.totalAttrTitleText = new TextBlock({
+      color: '#ffffff',
+      font: 'bold 13px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+    this.addChild(this.totalAttrTitleText);
+
+    // 总属性 - 攻击力
+    this.totalAttackText = new TextBlock({
+      color: '#e94560',
+      font: '13px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+    this.addChild(this.totalAttackText);
+
+    // 总属性 - 防御力
+    this.totalDefenseText = new TextBlock({
+      color: '#3b9dfe',
+      font: '13px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+    this.addChild(this.totalDefenseText);
+
+    // 总属性 - 回避力
+    this.totalDodgeText = new TextBlock({
+      color: '#5fb344',
+      font: '13px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+    this.addChild(this.totalDodgeText);
+
+    // 未选中提示
+    this.hintText = new TextBlock({
+      color: '#888888',
+      font: '14px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'center'
+    });
+    this.addChild(this.hintText);
+
+    // 词缀 TextBlock 数组（动态创建）
+    this.affixTexts = [];
 
     // 自定义渲染：显示物品信息
     this.itemsListView.itemRenderer = (ctx, item, index, state) => {
@@ -239,69 +346,101 @@ export class InventoryView extends TabViewport {
       const slot = EQUIP_SLOTS[item.slot];
       const slotName = slot ? slot.name : item.slot;
 
+      // 隐藏提示文字
+      this.hintText.visible = false;
+
       const detailPadding = 18;
       let currentY = detailPanelY + detailPadding;
 
       // 物品名称
-      ctx.fillStyle = QUALITY_COLORS[item.quality];
-      ctx.font = 'bold 18px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText(item.name, detailPanelX + detailPadding, currentY);
+      this.itemNameText.setText(item.name);
+      this.itemNameText.setColor(QUALITY_COLORS[item.quality]);
+      this.itemNameText.setPosition(detailPanelX + detailPadding, currentY);
+      this.itemNameText.visible = true;
+      this.itemNameText.render(ctx);
       currentY += 28;
 
-      // 品质和槽位
-      ctx.fillStyle = QUALITY_COLORS[item.quality];
-      ctx.font = '13px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.fillText(`品质: ${QUALITY_NAMES[item.quality] || item.quality}`, detailPanelX + detailPadding, currentY);
+      // 品质
+      this.itemQualityText.setText(`品质: ${QUALITY_NAMES[item.quality] || item.quality}`);
+      this.itemQualityText.setColor(QUALITY_COLORS[item.quality]);
+      this.itemQualityText.setPosition(detailPanelX + detailPadding, currentY);
+      this.itemQualityText.visible = true;
+      this.itemQualityText.render(ctx);
       currentY += 24;
 
       // 槽位
-      ctx.fillStyle = colors.textSecondary;
-      ctx.fillText(`槽位: ${slotName}`, detailPanelX + detailPadding, currentY);
+      this.itemSlotText.setText(`槽位: ${slotName}`);
+      this.itemSlotText.setPosition(detailPanelX + detailPadding, currentY);
+      this.itemSlotText.visible = true;
+      this.itemSlotText.render(ctx);
       currentY += 30;
 
       // 基础属性标题
-      ctx.fillStyle = colors.text;
-      ctx.font = 'bold 13px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.fillText('── 基础属性 ──', detailPanelX + detailPadding, currentY);
+      this.baseAttrTitleText.setText('── 基础属性 ──');
+      this.baseAttrTitleText.setPosition(detailPanelX + detailPadding, currentY);
+      this.baseAttrTitleText.visible = true;
+      this.baseAttrTitleText.render(ctx);
       currentY += 25;
 
       // 基础属性
-      ctx.fillStyle = colors.attack;
-      ctx.font = '13px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.fillText(`攻击力: +${item.baseAttrs?.attack || item.attrs?.attack || 0}`, detailPanelX + detailPadding, currentY);
+      this.baseAttackText.setText(`攻击力: +${item.baseAttrs?.attack || item.attrs?.attack || 0}`);
+      this.baseAttackText.setPosition(detailPanelX + detailPadding, currentY);
+      this.baseAttackText.visible = true;
+      this.baseAttackText.render(ctx);
       currentY += 22;
-      ctx.fillStyle = colors.defense;
-      ctx.fillText(`防御力: +${item.baseAttrs?.defense || item.attrs?.defense || 0}`, detailPanelX + detailPadding, currentY);
+
+      this.baseDefenseText.setText(`防御力: +${item.baseAttrs?.defense || item.attrs?.defense || 0}`);
+      this.baseDefenseText.setPosition(detailPanelX + detailPadding, currentY);
+      this.baseDefenseText.visible = true;
+      this.baseDefenseText.render(ctx);
       currentY += 22;
-      ctx.fillStyle = colors.dodge;
-      ctx.fillText(`回避力: +${item.baseAttrs?.dodge || item.attrs?.dodge || 0}`, detailPanelX + detailPadding, currentY);
+
+      this.baseDodgeText.setText(`回避力: +${item.baseAttrs?.dodge || item.attrs?.dodge || 0}`);
+      this.baseDodgeText.setPosition(detailPanelX + detailPadding, currentY);
+      this.baseDodgeText.visible = true;
+      this.baseDodgeText.render(ctx);
       currentY += 30;
 
       // 词缀加成
       const affixes = item.affixes || [];
       if (affixes.length > 0) {
-        ctx.fillStyle = colors.text;
-        ctx.font = 'bold 13px PingFang SC, Microsoft YaHei, sans-serif';
-        ctx.fillText('── 词缀加成 ──', detailPanelX + detailPadding, currentY);
+        this.affixTitleText.setText('── 词缀加成 ──');
+        this.affixTitleText.setPosition(detailPanelX + detailPadding, currentY);
+        this.affixTitleText.visible = true;
+        this.affixTitleText.render(ctx);
         currentY += 25;
 
-        affixes.forEach((affix) => {
+        // 确保有足够的词缀 TextBlock
+        while (this.affixTexts.length < affixes.length) {
+          const affixText = new TextBlock({
+            font: '12px PingFang SC, Microsoft YaHei, sans-serif',
+            textAlign: 'left'
+          });
+          this.affixTexts.push(affixText);
+          this.addChild(affixText);
+        }
+
+        affixes.forEach((affix, index) => {
           const affixColor = affix.attr === 'attack' ? colors.attack : affix.attr === 'defense' ? colors.defense : colors.dodge;
-          ctx.fillStyle = affixColor;
-          ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
           const prefix = affix.type === 'prefix' ? '【' : '【';
           const suffix = affix.type === 'suffix' ? '】' : '】';
-          ctx.fillText(`${prefix}${affix.name}${suffix} +${affix.value}`, detailPanelX + detailPadding, currentY);
+          this.affixTexts[index].setText(`${prefix}${affix.name}${suffix} +${affix.value}`);
+          this.affixTexts[index].setColor(affixColor);
+          this.affixTexts[index].setPosition(detailPanelX + detailPadding, currentY);
+          this.affixTexts[index].visible = true;
+          this.affixTexts[index].render(ctx);
           currentY += 22;
         });
         currentY += 10;
+      } else {
+        this.affixTitleText.visible = false;
       }
 
       // 总属性标题
-      ctx.fillStyle = colors.text;
-      ctx.font = 'bold 13px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.fillText('── 总属性 ──', detailPanelX + detailPadding, currentY);
+      this.totalAttrTitleText.setText('── 总属性 ──');
+      this.totalAttrTitleText.setPosition(detailPanelX + detailPadding, currentY);
+      this.totalAttrTitleText.visible = true;
+      this.totalAttrTitleText.render(ctx);
       currentY += 25;
 
       // 总属性
@@ -309,15 +448,22 @@ export class InventoryView extends TabViewport {
       const totalDefense = item.attrs?.defense || 0;
       const totalDodge = item.attrs?.dodge || 0;
 
-      ctx.fillStyle = colors.attack;
-      ctx.font = '13px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.fillText(`攻击力: ${totalAttack}`, detailPanelX + detailPadding, currentY);
+      this.totalAttackText.setText(`攻击力: ${totalAttack}`);
+      this.totalAttackText.setPosition(detailPanelX + detailPadding, currentY);
+      this.totalAttackText.visible = true;
+      this.totalAttackText.render(ctx);
       currentY += 22;
-      ctx.fillStyle = colors.defense;
-      ctx.fillText(`防御力: ${totalDefense}`, detailPanelX + detailPadding, currentY);
+
+      this.totalDefenseText.setText(`防御力: ${totalDefense}`);
+      this.totalDefenseText.setPosition(detailPanelX + detailPadding, currentY);
+      this.totalDefenseText.visible = true;
+      this.totalDefenseText.render(ctx);
       currentY += 22;
-      ctx.fillStyle = colors.dodge;
-      ctx.fillText(`回避力: ${totalDodge}`, detailPanelX + detailPadding, currentY);
+
+      this.totalDodgeText.setText(`回避力: ${totalDodge}`);
+      this.totalDodgeText.setPosition(detailPanelX + detailPadding, currentY);
+      this.totalDodgeText.visible = true;
+      this.totalDodgeText.render(ctx);
       currentY += 35;
 
       // 按钮区域（位于 detail panel 底部，居中平铺，边缘20px间距）
@@ -359,14 +505,29 @@ export class InventoryView extends TabViewport {
       this.sellBtn.visible = true;
       this.sellBtn.render(ctx);
     } else {
-      // 未选中物品，隐藏按钮
+      // 未选中物品，隐藏详情面板的 TextBlock
+      this.itemNameText.visible = false;
+      this.itemQualityText.visible = false;
+      this.itemSlotText.visible = false;
+      this.baseAttrTitleText.visible = false;
+      this.baseAttackText.visible = false;
+      this.baseDefenseText.visible = false;
+      this.baseDodgeText.visible = false;
+      this.affixTitleText.visible = false;
+      this.totalAttrTitleText.visible = false;
+      this.totalAttackText.visible = false;
+      this.totalDefenseText.visible = false;
+      this.totalDodgeText.visible = false;
+      // 隐藏所有词缀 TextBlock
+      this.affixTexts.forEach(text => text.visible = false);
       this.equipBtn.visible = false;
       this.sellBtn.visible = false;
 
-      ctx.fillStyle = colors.textSecondary;
-      ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('选择一个物品查看详情', detailPanelX + detailPanelWidth / 2, detailPanelY + detailPanelHeight / 2);
+      // 显示提示文字
+      this.hintText.setText('选择一个物品查看详情');
+      this.hintText.setPosition(detailPanelX + detailPanelWidth / 2, detailPanelY + detailPanelHeight / 2);
+      this.hintText.visible = true;
+      this.hintText.render(ctx);
     }
   }
 

@@ -1,6 +1,7 @@
 // UI渲染模块 - 基于 UIEngine
 
 import { UIEngine } from './engine';
+import { TextBlock } from './engine/textBlock.js';
 import { MainView } from './ui/mainView';
 import { MartialArtsView } from './ui/martialArtsView';
 import { MarketView } from './ui/marketView';
@@ -39,6 +40,64 @@ export class UIManager extends UIEngine {
 
     // 绑定点击事件（小游戏环境）
     this._bindTouchEvents();
+
+    // ===== TextBlock 组件（Banner 用）=====
+    // 战力文字
+    this.combatPowerText = new TextBlock({
+      color: '#ffffff',
+      font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+
+    // 战力系数
+    this.coefficientText = new TextBlock({
+      color: '#a855f7',
+      font: '12px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+
+    // 银两
+    this.silverText = new TextBlock({
+      color: '#f59e0b',
+      font: 'bold 16px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'right'
+    });
+
+    // ===== TextBlock 组件（玩家详情弹层用）=====
+    // 标题
+    this.detailTitleText = new TextBlock({
+      color: '#ffffff',
+      font: 'bold 18px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'center'
+    });
+
+    // 总战力
+    this.detailTotalPowerText = new TextBlock({
+      color: '#ffffff',
+      font: '14px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+
+    // 攻击
+    this.detailAttackText = new TextBlock({
+      color: '#e94560',
+      font: '14px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+
+    // 防御
+    this.detailDefenseText = new TextBlock({
+      color: '#3b9dfe',
+      font: '14px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+
+    // 闪避
+    this.detailDodgeText = new TextBlock({
+      color: '#5fb344',
+      font: '14px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
   }
 
   // 绑定触摸事件（小游戏环境）
@@ -216,22 +275,20 @@ export class UIManager extends UIEngine {
     ctx.textBaseline = 'alphabetic';
 
     // 战力文字
-    ctx.textAlign = 'left';
-    ctx.fillStyle = colors.text;
-    ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.fillText(`战力: ${combatPower.total}`, 70, topSafeArea + 15);
+    this.combatPowerText.setText(`战力: ${combatPower.total}`);
+    this.combatPowerText.setPosition(70, topSafeArea + 15);
+    this.combatPowerText.render(ctx);
 
     // 战力系数
-    ctx.fillStyle = colors.coefficient;
-    ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.fillText(`系数: ${coefficient.toFixed(1)}`, 70, topSafeArea + 32);
+    this.coefficientText.setText(`系数: ${coefficient.toFixed(1)}`);
+    this.coefficientText.setPosition(70, topSafeArea + 32);
+    this.coefficientText.render(ctx);
 
     // 银两（右侧）
     const silver = player?.silver || 0;
-    ctx.textAlign = 'right';
-    ctx.fillStyle = colors.gold;
-    ctx.font = 'bold 16px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.fillText(`💰 ${silver}`, width - 20, topSafeArea + 25);
+    this.silverText.setText(`💰 ${silver}`);
+    this.silverText.setPosition(width - 20, topSafeArea + 25);
+    this.silverText.render(ctx);
 
     // 战力变化动画
     if (combatPowerChange && combatPowerChange.amount !== 0 && combatPowerChange.time > 0) {
@@ -301,18 +358,26 @@ export class UIManager extends UIEngine {
     ctx.fill();
 
     // 标题
-    ctx.fillStyle = colors.text;
-    ctx.font = 'bold 18px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${player?.name || '侠'} 的详情`, width / 2, panelY + 30);
+    this.detailTitleText.setText(`${player?.name || '侠'} 的详情`);
+    this.detailTitleText.setPosition(width / 2, panelY + 30);
+    this.detailTitleText.render(ctx);
 
     // 战力信息
-    ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(`总战力: ${combatPower?.total || 0}`, panelX + 20, panelY + 70);
-    ctx.fillText(`攻击: ${combatPower?.attack || 0}`, panelX + 20, panelY + 95);
-    ctx.fillText(`防御: ${combatPower?.defense || 0}`, panelX + 20, panelY + 120);
-    ctx.fillText(`闪避: ${combatPower?.dodge || 0}`, panelX + 20, panelY + 145);
+    this.detailTotalPowerText.setText(`总战力: ${combatPower?.total || 0}`);
+    this.detailTotalPowerText.setPosition(panelX + 20, panelY + 70);
+    this.detailTotalPowerText.render(ctx);
+
+    this.detailAttackText.setText(`攻击: ${combatPower?.attack || 0}`);
+    this.detailAttackText.setPosition(panelX + 20, panelY + 95);
+    this.detailAttackText.render(ctx);
+
+    this.detailDefenseText.setText(`防御: ${combatPower?.defense || 0}`);
+    this.detailDefenseText.setPosition(panelX + 20, panelY + 120);
+    this.detailDefenseText.render(ctx);
+
+    this.detailDodgeText.setText(`闪避: ${combatPower?.dodge || 0}`);
+    this.detailDodgeText.setPosition(panelX + 20, panelY + 145);
+    this.detailDodgeText.render(ctx);
 
     // 关闭按钮
     ctx.fillStyle = colors.accent;

@@ -3,6 +3,7 @@
 
 import { TabViewport } from '../engine/tabViewport';
 import { ListView } from '../engine/listView.js';
+import { TextBlock } from '../engine/textBlock.js';
 import { formatNumber, QUALITY_COLORS, QUALITY_NAMES, getMartialArtMainAttr, calcUpgradeCost } from '../utils';
 import { Button } from '../engine/button.js';
 
@@ -77,6 +78,67 @@ export class MartialArtsView extends TabViewport {
     });
     // 添加到子控件（事件冒泡用）
     this.addChild(this.martialArtsListView);
+
+    // ===== TextBlock 组件（详情面板用）=====
+    // 武学名称
+    this.maNameText = new TextBlock({
+      font: 'bold 18px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+    this.addChild(this.maNameText);
+
+    // 品质
+    this.maQualityText = new TextBlock({
+      font: '14px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+    this.addChild(this.maQualityText);
+
+    // 等级
+    this.maLevelText = new TextBlock({
+      color: '#888888',
+      font: '14px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+    this.addChild(this.maLevelText);
+
+    // 描述
+    this.maDescText = new TextBlock({
+      color: '#888888',
+      font: '12px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+    this.addChild(this.maDescText);
+
+    // 主属性
+    this.maMainAttrText = new TextBlock({
+      font: '14px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+    this.addChild(this.maMainAttrText);
+
+    // 根骨
+    this.maPhysiqueText = new TextBlock({
+      font: '14px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+    this.addChild(this.maPhysiqueText);
+
+    // 升级消耗
+    this.upgradeCostText = new TextBlock({
+      color: '#f59e0b',
+      font: '12px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'center'
+    });
+    this.addChild(this.upgradeCostText);
+
+    // 未选中提示
+    this.hintText = new TextBlock({
+      color: '#888888',
+      font: '14px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'center'
+    });
+    this.addChild(this.hintText);
 
     // 自定义渲染：显示装备状态
     this.martialArtsListView.itemRenderer = (ctx, item, index, state) => {
@@ -193,29 +255,39 @@ export class MartialArtsView extends TabViewport {
 
     if (this.selectedMartialArt) {
       const ma = this.selectedMartialArt;
+      const level = ma.level || 1;
+
+      // 隐藏提示文字
+      this.hintText.visible = false;
 
       // 武学名称
-      ctx.fillStyle = QUALITY_COLORS[ma.quality];
-      ctx.font = 'bold 18px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText(ma.name, detailPanelX + 15, detailPanelY + 30);
+      this.maNameText.setText(ma.name);
+      this.maNameText.setColor(QUALITY_COLORS[ma.quality]);
+      this.maNameText.setPosition(detailPanelX + 15, detailPanelY + 30);
+      this.maNameText.visible = true;
+      this.maNameText.render(ctx);
 
-      // 品质（使用品质颜色）
-      ctx.fillStyle = QUALITY_COLORS[ma.quality] || colors.textSecondary;
-      ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.fillText(`品质: ${QUALITY_NAMES[ma.quality] || ma.quality}`, detailPanelX + 15, detailPanelY + 55);
+      // 品质
+      this.maQualityText.setText(`品质: ${QUALITY_NAMES[ma.quality] || ma.quality}`);
+      this.maQualityText.setColor(QUALITY_COLORS[ma.quality] || colors.textSecondary);
+      this.maQualityText.setPosition(detailPanelX + 15, detailPanelY + 55);
+      this.maQualityText.visible = true;
+      this.maQualityText.render(ctx);
 
       // 等级
-      const level = ma.level || 1;
-      ctx.fillStyle = colors.textSecondary;
-      ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.fillText(`等级: ${level}`, detailPanelX + 100, detailPanelY + 55);
+      this.maLevelText.setText(`等级: ${level}`);
+      this.maLevelText.setPosition(detailPanelX + 100, detailPanelY + 55);
+      this.maLevelText.visible = true;
+      this.maLevelText.render(ctx);
 
       // 描述
       if (ma.description) {
-        ctx.fillStyle = colors.textSecondary;
-        ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
-        ctx.fillText(ma.description, detailPanelX + 15, detailPanelY + 75);
+        this.maDescText.setText(ma.description);
+        this.maDescText.setPosition(detailPanelX + 15, detailPanelY + 75);
+        this.maDescText.visible = true;
+        this.maDescText.render(ctx);
+      } else {
+        this.maDescText.visible = false;
       }
 
       // 属性
@@ -232,14 +304,18 @@ export class MartialArtsView extends TabViewport {
       } else {
         mainAttrColor = this.colors.dodge;
       }
-      ctx.fillStyle = mainAttrColor;
-      ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.fillText(`${mainAttrName}: +${ma.attrs[mainAttr] || 0}`, detailPanelX + 15, attrY);
+      this.maMainAttrText.setText(`${mainAttrName}: +${ma.attrs[mainAttr] || 0}`);
+      this.maMainAttrText.setColor(mainAttrColor);
+      this.maMainAttrText.setPosition(detailPanelX + 15, attrY);
+      this.maMainAttrText.visible = true;
+      this.maMainAttrText.render(ctx);
 
       // 根骨
-      ctx.fillStyle = colors.physique;
-      ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.fillText(`根骨: +${ma.attrs.physique || 0}`, detailPanelX + 15, attrY + 30);
+      this.maPhysiqueText.setText(`根骨: +${ma.attrs.physique || 0}`);
+      this.maPhysiqueText.setColor(colors.physique);
+      this.maPhysiqueText.setPosition(detailPanelX + 15, attrY + 30);
+      this.maPhysiqueText.visible = true;
+      this.maPhysiqueText.render(ctx);
 
       // 装备状态
       const equippedMa = martialArts[ma.category];
@@ -266,11 +342,10 @@ export class MartialArtsView extends TabViewport {
 
       // 升级消耗（显示在升级按钮上方）
       const upgradeCost = calcUpgradeCost(level, ma.quality);
-      ctx.fillStyle = colors.gold;
-      ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(`💰 ${formatNumber(upgradeCost)}`, detailPanelX + btnMargin + btnWidth / 2, btnY - 8);
-      ctx.textAlign = 'left';
+      this.upgradeCostText.setText(`💰 ${formatNumber(upgradeCost)}`);
+      this.upgradeCostText.setPosition(detailPanelX + btnMargin + btnWidth / 2, btnY - 8);
+      this.upgradeCostText.visible = true;
+      this.upgradeCostText.render(ctx);
 
       // 更新装备/卸下按钮属性并渲染
       const btn2X = detailPanelX + btnMargin + btnWidth + btnGap;
@@ -288,14 +363,22 @@ export class MartialArtsView extends TabViewport {
       this.equipBtn.visible = true;
       this.equipBtn.render(ctx);
     } else {
-      // 没有选中武学，隐藏按钮
+      // 没有选中武学，隐藏详情面板的 TextBlock
+      this.maNameText.visible = false;
+      this.maQualityText.visible = false;
+      this.maLevelText.visible = false;
+      this.maDescText.visible = false;
+      this.maMainAttrText.visible = false;
+      this.maPhysiqueText.visible = false;
+      this.upgradeCostText.visible = false;
       this.upgradeBtn.visible = false;
       this.equipBtn.visible = false;
 
-      ctx.fillStyle = colors.textSecondary;
-      ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('选择一个武学查看详情', detailPanelX + detailPanelWidth / 2, detailPanelY + 50);
+      // 显示提示文字
+      this.hintText.setText('选择一个武学查看详情');
+      this.hintText.setPosition(detailPanelX + detailPanelWidth / 2, detailPanelY + 50);
+      this.hintText.visible = true;
+      this.hintText.render(ctx);
     }
   }
 }

@@ -144,3 +144,63 @@ export class TextBlock extends BaseComponent {
     return this._measuredHeight;
   }
 }
+
+// ===== 工厂函数 =====
+
+// 创建标签 TextBlock
+export function createLabel(options = {}) {
+  return new TextBlock({
+    color: options.color || '#ffffff',
+    font: options.font || '14px PingFang SC, Microsoft YaHei, sans-serif',
+    textAlign: options.textAlign || 'left',
+    verticalAlign: options.verticalAlign || 'top',
+    text: options.text || ''
+  });
+}
+
+// 创建属性行 TextBlock
+export function createAttrLine(attrName, value, color = '#ffffff') {
+  return new TextBlock({
+    color: color,
+    font: '13px PingFang SC, Microsoft YaHei, sans-serif',
+    textAlign: 'left',
+    text: `${attrName}: ${value}`
+  });
+}
+
+// 创建分段标题 TextBlock
+export function createSectionTitle(title) {
+  return new TextBlock({
+    color: '#ffffff',
+    font: 'bold 13px PingFang SC, Microsoft YaHei, sans-serif',
+    textAlign: 'left',
+    text: title
+  });
+}
+
+// 创建品质文字 TextBlock
+export function createQualityText(quality, qualityNames = {}) {
+  const colors = {
+    novice: '#BFBFBF',
+    refined: '#5FB344',
+    epic: '#3B9DFE',
+    legendary: '#A855F7',
+    divine: '#F59E0B'
+  };
+  return new TextBlock({
+    color: colors[quality] || '#ffffff',
+    font: '13px PingFang SC, Microsoft YaHei, sans-serif',
+    textAlign: 'left',
+    text: qualityNames[quality] || quality || ''
+  });
+}
+
+// 创建已装备标签 TextBlock
+export function createEquippedTag() {
+  return new TextBlock({
+    color: '#5fb344',
+    font: '11px PingFang SC, Microsoft YaHei, sans-serif',
+    textAlign: 'left',
+    text: '[已装备]'
+  });
+}
