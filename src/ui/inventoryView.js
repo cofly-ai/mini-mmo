@@ -2,6 +2,7 @@
 // 继承自 TabViewport
 
 import { TabViewport } from '../engine/tabViewport';
+import { ListView } from '../engine/listView.js';
 import { QUALITY_COLORS, QUALITY_NAMES, EQUIP_SLOTS } from '../utils';
 import { Button } from '../engine/button.js';
 
@@ -29,16 +30,13 @@ export class InventoryView extends TabViewport {
       ...options,
       tabs: tabs,
       activeTab: 'all',
-      tabYOffset: 55
+      tabYOffset: 10
     });
 
     this.name = 'inventoryView';
 
     // 当前选中的物品
     this.selectedItem = null;
-
-    // 列表滚动偏移量
-    this.scrollOffset = 0;
 
     // 槽位分类映射
     this.slotCategories = {
@@ -47,14 +45,80 @@ export class InventoryView extends TabViewport {
       accessory: ['necklace', 'ring1', 'ring2']
     };
 
-    // 列表项点击区域
-    this.listItems = [];
+    // 预创建装备/卸下按钮（在构造函数中创建，渲染时更新属性）
+    this.equipBtn = new Button({
+      text: '装备',
+      normalColor: '#e94560',
+      pressedColor: '#c73e54',
+      textColor: '#ffffff',
+      font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
+      borderRadius: 8,
+      visible: false
+    });
+    this.addChild(this.equipBtn);
+
+    // 预创建出售按钮
+    this.sellBtn = new Button({
+      text: '出售',
+      normalColor: '#f59e0b',
+      pressedColor: '#d97706',
+      textColor: '#1a1a2e',
+      font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
+      borderRadius: 8,
+      visible: false
+    });
+    this.addChild(this.sellBtn);
+
+    // ListView 实例（物品列表）
+    this.itemsListView = new ListView({
+      itemHeight: 48,
+      fieldColors: { field: 'quality', colors: QUALITY_COLORS },
+      showIndicator: true,
+      selectedIndicator: ' ',
+      unselectedIndicator: ' ',
+      rowBgColor: 'transparent',
+      rowAltBgColor: 'transparent',
+      selectedBgColor: this.colors.bgDark,
+      action: 'selectInventoryItem',
+      actionDataFn: (item) => ({ itemId: item.id }),
+      onItemClick: (item, index) => {
+        this.selectedItem = item;
+      }
+    });
+    this.addChild(this.itemsListView);
+
+    // 自定义渲染：显示物品信息
+    this.itemsListView.itemRenderer = (ctx, item, index, state) => {
+      const slot = EQUIP_SLOTS[item.slot];
+      const icon = slot ? slot.icon : '?';
+
+      // 物品图标
+      ctx.fillStyle = QUALITY_COLORS[item.quality] || state.textColor;
+      ctx.font = '18px Arial';
+      ctx.textAlign = 'left';
+      ctx.fillText(icon, state.x + 18, state.y + state.height / 2 + 6);
+
+      // 物品名称
+      ctx.fillStyle = QUALITY_COLORS[item.quality] || state.textColor;
+      ctx.font = '13px PingFang SC, Microsoft YaHei, sans-serif';
+      ctx.fillText(item.name.substring(0, 5), state.x + 45, state.y + state.height / 2 - 8);
+
+      // 已装备标记或品质
+      if (item.isEquipped) {
+        ctx.fillStyle = '#5fb344';
+        ctx.font = '11px PingFang SC, Microsoft YaHei, sans-serif';
+        ctx.fillText('[已装备]', state.x + 45, state.y + state.height / 2 + 12);
+      } else {
+        ctx.fillStyle = '#888888';
+        ctx.font = '11px PingFang SC, Microsoft YaHei, sans-serif';
+        ctx.fillText(QUALITY_NAMES[item.quality] || item.quality, state.x + 45, state.y + state.height / 2 + 12);
+      }
+    };
 
     // 设置 tab 切换回调
     this.onTabChange = (tabKey) => {
       this.activeTab = tabKey;
       this.selectedItem = null;
-      this.scrollOffset = 0;
     };
   }
 
@@ -102,16 +166,10 @@ export class InventoryView extends TabViewport {
   // 渲染行囊界面内容
   renderContent(viewData) {
     const { player, equipment, inventory, inventorySize, maxInventorySize } = viewData;
-    const { ctx, x, y, width, padding, colors } = this;
+    const { ctx, x, y, width, height, padding, colors } = this;
 
     // 保存viewData供点击处理使用
     this.lastViewData = viewData;
-
-    // 标题栏
-    ctx.fillStyle = colors.text;
-    ctx.font = 'bold 18px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`行囊 (${inventorySize}/${maxInventorySize})`, width / 2, y + 25);
 
     // 渲染标签栏
     const tabY = this.renderTabBar();
@@ -130,100 +188,45 @@ export class InventoryView extends TabViewport {
     const detailPanelX = listPanelWidth + detailGap;
     const detailPanelWidth = width - detailPanelX;
 
-    // 重置列表项点击区域
-    this.listItems = [];
-
-    // 渲染左侧列表
-    const listStartY = tabY + 55;
-    const bottomNavHeight = 60;
-    const listPanelPadding = 10;
+    // 列表区域
+    const listStartY = tabY + 40;
     const bottomGap = 10;
-    const listPanelHeight = this.height - listStartY - bottomNavHeight - listPanelPadding - bottomGap;
-    const maxDetailHeight = listPanelHeight;
-    const listItemHeight = 48;
-    const listItemPadding = 5;
-    const listItemTotalHeight = listItemHeight + listItemPadding;
+    const listPanelHeight = height - (listStartY - y) - bottomGap;
+    const listPanelPadding = 10;
 
     // 列表背景
     ctx.fillStyle = colors.panel;
     this.drawRoundedRect(ctx, 0, listStartY, listPanelWidth, listPanelHeight, 8);
     ctx.fill();
 
-    // 渲染列表项
-    const totalItems = filteredItems.length;
-    const maxItems = Math.floor((listPanelHeight - listPanelPadding * 2) / listItemTotalHeight);
-    const canScroll = totalItems > maxItems;
+    // 设置 ListView 位置
+    this.itemsListView.x = 0;
+    this.itemsListView.y = listStartY;
+    this.itemsListView.width = listPanelWidth;
+    this.itemsListView.height = listPanelHeight;
 
-    // 确保滚动偏移在有效范围内
-    if (this.scrollOffset < 0) this.scrollOffset = 0;
-    if (maxItems > 0 && this.scrollOffset > totalItems - maxItems) {
-      this.scrollOffset = Math.max(0, totalItems - maxItems);
+    // 设置排序函数：已装备的在前，然后按品质排序
+    this.itemsListView.sortFn = (a, b) => {
+      if (a.isEquipped && !b.isEquipped) return -1;
+      if (!a.isEquipped && b.isEquipped) return 1;
+      return (QUALITY_ORDER[b.quality] || 0) - (QUALITY_ORDER[a.quality] || 0);
+    };
+
+    // 设置数据并渲染
+    this.itemsListView.setItems(filteredItems);
+
+    // 同步选中状态
+    if (this.selectedItem) {
+      const selectedIndex = this.itemsListView._sortedItems.findIndex(item => item.id === this.selectedItem.id);
+      if (selectedIndex !== -1) {
+        this.itemsListView.selectedIndex = selectedIndex;
+      }
     }
 
-    // 保存滚动相关信息供点击处理使用
-    this.listScrollInfo = {
-      startY: listStartY + listPanelPadding,
-      itemHeight: listItemTotalHeight,
-      maxItems: maxItems,
-      canScroll: canScroll,
-      scrollOffset: this.scrollOffset,
-      listPanelWidth: listPanelWidth,
-      x: 0,
-      totalItems: totalItems
-    };
-    this.totalItems = totalItems;
-
-    // 显示可滚动的物品
-    const displayItems = filteredItems.slice(this.scrollOffset, this.scrollOffset + maxItems);
-    displayItems.forEach((item, index) => {
-      const y = listStartY + listPanelPadding + index * listItemTotalHeight;
-
-      // 选中状态背景
-      const isSelected = this.selectedItem && this.selectedItem.id === item.id;
-      if (isSelected) {
-        ctx.fillStyle = colors.bgLight;
-        this.drawRoundedRect(ctx, 5, y, listPanelWidth - 10, listItemHeight, 6);
-        ctx.fill();
-      }
-
-      // 物品图标
-      ctx.fillStyle = QUALITY_COLORS[item.quality] || colors.text;
-      ctx.font = '18px Arial';
-      ctx.textAlign = 'left';
-      const slot = EQUIP_SLOTS[item.slot];
-      const icon = slot ? slot.icon : '?';
-      ctx.fillText(icon, 18, y + 30);
-
-      // 物品名称
-      ctx.fillStyle = QUALITY_COLORS[item.quality] || colors.text;
-      ctx.font = '13px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.fillText(item.name.substring(0, 5), 45, y + 20);
-
-      // 已装备标记
-      if (item.isEquipped) {
-        ctx.fillStyle = colors.green;
-        ctx.font = '11px PingFang SC, Microsoft YaHei, sans-serif';
-        ctx.fillText('[已装备]', 45, y + 40);
-      } else {
-        ctx.fillStyle = colors.textSecondary;
-        ctx.font = '11px PingFang SC, Microsoft YaHei, sans-serif';
-        ctx.fillText(QUALITY_NAMES[item.quality] || item.quality, 45, y + 40);
-      }
-
-      // 记录点击区域
-      this.listItems.push({
-        x: 0,
-        y: y,
-        width: listPanelWidth,
-        height: listItemTotalHeight,
-        item: item
-      });
-    });
-
+    this.itemsListView.render(ctx);
 
     // 渲染右侧详情面板
     const detailPanelY = listStartY;
-    // 使用列表面板的完整高度，确保内容能完全显示
     const detailPanelHeight = listPanelHeight;
 
     // 详情背景
@@ -317,61 +320,49 @@ export class InventoryView extends TabViewport {
       ctx.fillText(`回避力: ${totalDodge}`, detailPanelX + detailPadding, currentY);
       currentY += 35;
 
-      // 操作按钮 - 使用动态位置（使用Button组件）
+      // 按钮区域（位于 detail panel 底部，居中平铺，边缘20px间距）
+      const btnMargin = 20;
+      const btnGap = 10;
+      const btnWidth = (detailPanelWidth - btnMargin * 2 - btnGap) / 2;
       const btnHeight = 36;
-      const btnGap = 15;
-      const btnWidth = (detailPanelWidth - detailPadding * 2 - btnGap) / 2;
-      const maxBtnY = detailPanelY + detailPanelHeight - btnHeight - 10;
-      const btnY = Math.min(currentY, maxBtnY);
+      const btnY = detailPanelY + detailPanelHeight - btnHeight - btnMargin;
 
       // 检查是否已装备
       const isEquipped = Object.values(equipment).some(eq => eq && eq.id === item.id);
 
-      // 装备/卸下按钮
-      const equipBtnX = detailPanelX + detailPadding;
-      this.equipBtn = new Button({
-        x: equipBtnX,
-        y: btnY,
-        width: btnWidth,
-        height: btnHeight,
-        text: isEquipped ? '卸 下' : '装 备',
-        normalColor: isEquipped ? colors.bgLight : colors.accent,
-        pressedColor: isEquipped ? colors.bgLight : colors.accent,
-        textColor: colors.text,
-        font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
-        borderRadius: 8,
-        borderColor: colors.border,
-        borderWidth: 1,
-        action: isEquipped ? 'unequipItem' : 'equipItem',
-        actionData: { slot: item.slot, item: item }
-      });
+      // 更新装备/卸下按钮属性并渲染
+      this.equipBtn.x = detailPanelX + btnMargin;
+      this.equipBtn.y = btnY;
+      this.equipBtn.width = btnWidth;
+      this.equipBtn.height = btnHeight;
+      this.equipBtn.text = isEquipped ? '卸 下' : '装 备';
+      this.equipBtn.normalColor = isEquipped ? colors.defense : colors.accent;
+      this.equipBtn.pressedColor = isEquipped ? colors.defense : colors.accent;
+      this.equipBtn.textColor = colors.text;
+      this.equipBtn.borderColor = colors.border;
+      this.equipBtn.borderWidth = 1;
+      this.equipBtn.action = isEquipped ? 'unequipItem' : 'equipItem';
+      this.equipBtn.actionData = { slot: item.slot, item: item };
+      this.equipBtn.visible = true;
       this.equipBtn.render(ctx);
 
-      // 出售按钮
-      const sellBtnX = detailPanelX + detailPadding + btnWidth + btnGap;
-      this.sellBtn = new Button({
-        x: sellBtnX,
-        y: btnY,
-        width: btnWidth,
-        height: btnHeight,
-        text: '出 售',
-        normalColor: colors.gold,
-        pressedColor: colors.gold,
-        textColor: colors.text,
-        font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
-        borderRadius: 8,
-        action: 'sellItem',
-        actionData: { item: item }
-      });
+      // 更新出售按钮属性并渲染
+      this.sellBtn.x = detailPanelX + btnMargin + btnWidth + btnGap;
+      this.sellBtn.y = btnY;
+      this.sellBtn.width = btnWidth;
+      this.sellBtn.height = btnHeight;
+      this.sellBtn.normalColor = colors.gold;
+      this.sellBtn.pressedColor = colors.gold;
+      this.sellBtn.textColor = colors.text;
+      this.sellBtn.action = 'sellItem';
+      this.sellBtn.actionData = { item: item };
+      this.sellBtn.visible = true;
       this.sellBtn.render(ctx);
-
-      // 记录按钮区域（保留给handleClick使用）
-      this.lastActionBtns = {
-        equip: this.equipBtn,
-        sell: this.sellBtn
-      };
     } else {
-      // 未选中物品
+      // 未选中物品，隐藏按钮
+      this.equipBtn.visible = false;
+      this.sellBtn.visible = false;
+
       ctx.fillStyle = colors.textSecondary;
       ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.textAlign = 'center';
@@ -379,107 +370,4 @@ export class InventoryView extends TabViewport {
     }
   }
 
-  // 渲染标签
-  renderTabs(tabs, selectedTab, tabY) {
-    const { ctx, width, colors } = this;
-
-    const tabWidth = 52;
-    const tabGap = 5;
-    const totalTabWidth = tabWidth * tabs.length + tabGap * (tabs.length - 1);
-    const tabStartX = (width - totalTabWidth) / 2;
-
-    tabs.forEach((tab, index) => {
-      const x = tabStartX + index * (tabWidth + tabGap);
-      const isSelected = tab.key === selectedTab;
-
-      // 标签背景
-      ctx.fillStyle = isSelected ? colors.accent : colors.bgLight;
-      this.drawRoundedRect(ctx, x, tabY, tabWidth, 28, 6);
-      ctx.fill();
-
-      // 标签文字
-      ctx.fillStyle = isSelected ? colors.text : colors.textSecondary;
-      ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(tab.name, x + tabWidth / 2, tabY + 14);
-      ctx.textBaseline = 'alphabetic';
-    });
-  }
-
-  // 检测标签点击
-  detectTabClick(x, y, tabs, tabY, tabStartX, tabWidth, tabGap) {
-    for (let i = 0; i < tabs.length; i++) {
-      const tx = tabStartX + i * (tabWidth + tabGap);
-      if (x >= tx && x <= tx + tabWidth && y >= tabY && y <= tabY + 28) {
-        return tabs[i].key;
-      }
-    }
-    return null;
-  }
-
-  // 处理点击
-  handleClick(x, y) {
-    // 使用 TabViewport 的方法检测和处理标签点击
-    if (this.detectAndHandleTabClick(x, y)) {
-      return;
-    }
-
-    // 列表项点击
-    if (this.listItems && this.listItems.length > 0) {
-      for (const item of this.listItems) {
-        if (x >= item.x && x <= item.x + item.width && y >= item.y && y <= item.y + item.height) {
-          this.selectedItem = item.item;
-          return;
-        }
-      }
-    }
-
-    // 详情面板按钮点击
-    if (this.lastActionBtns && this.lastViewData) {
-      const { equipment } = this.lastViewData;
-
-      // 装备/卸下按钮（使用Button的contains方法）
-      const equipBtn = this.lastActionBtns.equip;
-      if (equipBtn && equipBtn.contains && equipBtn.contains(x, y)) {
-        const item = equipBtn.actionData.item;
-        const isEquipped = Object.values(equipment).some(eq => eq && eq.id === item.id);
-
-        if (isEquipped) {
-          // 卸下装备
-          return { type: 'unequipItem', slot: item.slot };
-        } else {
-          // 装备物品
-          return { type: 'equipItem', item: item };
-        }
-      }
-
-      // 出售按钮（使用Button的contains方法）
-      const sellBtn = this.lastActionBtns.sell;
-      if (sellBtn && sellBtn.contains && sellBtn.contains(x, y)) {
-        const item = sellBtn.actionData.item;
-        return { type: 'sellItem', item: item };
-      }
-    }
-  }
-
-  // 处理手势滚动
-  handleScroll(deltaY) {
-    // 只有在行囊界面且有列表时才滚动
-    if (!this.listScrollInfo || !this.listScrollInfo.canScroll) return;
-
-    const { maxItems, canScroll } = this.listScrollInfo;
-    if (!canScroll) return;
-
-    // 根据滚动距离调整滚动偏移
-    // 每移动 30 像素滚动一项
-    const scrollAmount = Math.ceil(Math.abs(deltaY) / 30);
-    if (deltaY > 0) {
-      // 向上滚动
-      this.scrollOffset = Math.min(this.scrollOffset + scrollAmount, this.totalItems - maxItems);
-    } else if (deltaY < 0) {
-      // 向下滚动
-      this.scrollOffset = Math.max(this.scrollOffset - scrollAmount, 0);
-    }
-  }
 }
