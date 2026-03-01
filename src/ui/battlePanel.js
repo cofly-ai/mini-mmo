@@ -372,6 +372,7 @@ export class BattlePanel extends BaseComponent {
 
   // 渲染伤害飘字
   renderDamageTexts(ctx) {
+    const colors = this.colors || {};
     const now = Date.now();
 
     this.damageTexts.forEach(dt => {
