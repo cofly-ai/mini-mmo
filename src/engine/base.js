@@ -1,5 +1,30 @@
 // UI Engine - 基础组件基类
 
+// 默认颜色主题（用于 fallback）
+const DEFAULT_COLORS = {
+  bg: '#1A1412',
+  bgLight: '#2D231E',
+  bgDark: '#120D0B',
+  text: '#E1E1E1',
+  textSecondary: '#8C7F73',
+  accent: '#C43A3A',
+  accentLight: '#E94560',
+  gold: '#CDB089',
+  green: '#5FB344',
+  purple: '#A855F7',
+  pink: '#FF69B4',
+  attack: '#E94560',
+  defense: '#3B9DFE',
+  dodge: '#5FB344',
+  physique: '#00FFE1',
+  crit: '#E94560',
+  critDamage: '#FFF200',
+  power: '#CDB089',
+  coefficient: '#FF69B4',
+  panel: 'rgba(45, 35, 30, 0.95)',
+  border: 'rgba(205, 176, 137, 0.3)'
+};
+
 export class BaseComponent {
   constructor(options = {}) {
     this.x = options.x || 0;
@@ -27,9 +52,9 @@ export class BaseComponent {
     this.ctx = null;
     this.canvas = null;
 
-    // 颜色主题（使用 DEFAULT_THEME）
-    // 注意：BaseComponent 创建时 colors 可能为 null，会在 _attachToParent 时从父容器获取
-    this.colors = null;
+    // 颜色主题（使用默认主题）
+    // 会通过 _attachToParent 从父容器获取 theme
+    this.colors = DEFAULT_COLORS;
 
     // 顶部安全区域高度
     this.topSafeArea = 60;
