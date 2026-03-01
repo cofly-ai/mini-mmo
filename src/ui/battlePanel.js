@@ -305,6 +305,7 @@ export class BattlePanel extends BaseComponent {
 
   // 渲染战斗角色图片
   renderBattleCharacters(ctx, panelX, panelY, panelWidth) {
+    const colors = this.colors || {};
     const now = Date.now();
     const charSize = 60; // 角色图片大小
     const centerY = panelY + 155; // 垂直居中位置（在血条下方）
