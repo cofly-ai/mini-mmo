@@ -29,6 +29,7 @@ export class BattlePanel extends BaseComponent {
 
   // 初始化挑战按钮
   _initChallengeButton() {
+    const colors = this.colors || {};
     const buttonY = 200; // 相对于battlePanelY
     const buttonWidth = 140;
     const buttonHeight = 35;
@@ -40,9 +41,9 @@ export class BattlePanel extends BaseComponent {
       width: buttonWidth,
       height: buttonHeight,
       text: '挑战',
-      normalColor: this.colors.accent,
-      pressedColor: this.colors.accent,
-      textColor: '#ffffff',
+      normalColor: colors.accent || '#e94560',
+      pressedColor: colors.accent || '#c73e54',
+      textColor: colors.text || '#ffffff',
       font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
       borderRadius: 8,
       action: 'challenge',
