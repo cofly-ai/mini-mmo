@@ -27,30 +27,9 @@ export class BaseComponent {
     this.ctx = null;
     this.canvas = null;
 
-    // 颜色主题
-    this.colors = {
-      bg: '#1a1a2e',
-      bgLight: '#16213e',
-      bgDark: '#0f0f1a',
-      text: '#ffffff',
-      textSecondary: '#8892b0',
-      accent: '#e94560',
-      accentLight: '#ff6b6b',
-      green: '#5fb344',
-      gold: '#f59e0b',
-      purple: '#a855f7',
-      pink: '#ff69b4',
-      attack: '#e94560',
-      defense: '#3b9dfe',
-      dodge: '#5fb344',
-      physique: '#00ffe1',
-      crit: '#ffae00',
-      critDamage: '#fff200',
-      power: '#a855f7',
-      coefficient: '#ff69b4',
-      panel: 'rgba(22, 33, 62, 0.95)',
-      border: 'rgba(233, 69, 96, 0.3)'
-    };
+    // 颜色主题（使用 DEFAULT_THEME）
+    // 注意：BaseComponent 创建时 colors 可能为 null，会在 _attachToParent 时从父容器获取
+    this.colors = null;
 
     // 顶部安全区域高度
     this.topSafeArea = 60;

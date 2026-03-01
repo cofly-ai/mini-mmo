@@ -23,11 +23,11 @@ export class ListView extends BaseComponent {
     this.maxScrollY = 0;
     this.scrollSpeed = 300; // 像素/秒
 
-    // 样式
-    this.rowBgColor = options.rowBgColor || '#16213e';
-    this.rowAltBgColor = options.rowAltBgColor || '#1a1a2e';
-    this.selectedBgColor = options.selectedBgColor || this.colors?.bgLight || this.colors?.accent || '#e94560';
-    this.hoverBgColor = options.hoverBgColor || '#2a2a4e';
+    // 样式（使用 theme 颜色）
+    this.rowBgColor = options.rowBgColor || null;
+    this.rowAltBgColor = options.rowAltBgColor || null;
+    this.selectedBgColor = options.selectedBgColor || null;
+    this.hoverBgColor = options.hoverBgColor || null;
 
     // 排序
     this.sortFn = options.sortFn || null;
@@ -115,12 +115,15 @@ export class ListView extends BaseComponent {
       const isSelected = i === this.selectedIndex;
       const isHovered = i === this._hoveredIndex;
 
-      // 背景色
-      let bgColor = i % 2 === 0 ? this.rowBgColor : this.rowAltBgColor;
+      // 背景色（使用 theme 颜色）
+      const colors = this.colors || {};
+      let bgColor = i % 2 === 0
+        ? (this.rowBgColor || colors.bgLight || '#16213e')
+        : (this.rowAltBgColor || colors.bg || '#1a1a2e');
       if (isSelected) {
-        bgColor = this.selectedBgColor;
+        bgColor = this.selectedBgColor || colors.accent || '#e94560';
       } else if (isHovered) {
-        bgColor = this.hoverBgColor;
+        bgColor = this.hoverBgColor || colors.bgLight || '#2a2a4e';
       }
 
       ctx.fillStyle = bgColor;

@@ -7,7 +7,7 @@ export class Button extends BaseComponent {
     super(options);
 
     this.text = options.text || '';
-    this.textColor = options.textColor || '#ffffff';
+    this.textColor = options.textColor || null; // 使用 theme
     this.font = options.font || '14px PingFang SC, Microsoft YaHei, sans-serif';
     this.icon = options.icon || null;
     this.state = options.state || 'normal';
@@ -16,11 +16,11 @@ export class Button extends BaseComponent {
     this.action = options.action || null;
     this.actionData = options.actionData || null;
 
-    // 样式
-    this.normalColor = options.normalColor || '#e94560';
-    this.pressedColor = options.pressedColor || '#c73e54';
-    this.hoverColor = options.hoverColor || '#ff6b6b';
-    this.disabledColor = options.disabledColor || '#666666';
+    // 样式（使用 null 表示使用 theme 颜色）
+    this.normalColor = options.normalColor || null;
+    this.pressedColor = options.pressedColor || null;
+    this.hoverColor = options.hoverColor || null;
+    this.disabledColor = options.disabledColor || null;
 
     // 内部状态
     this._isPressed = false;
@@ -33,6 +33,19 @@ export class Button extends BaseComponent {
       width: this.width,
       height: this.height
     };
+  }
+
+  // 获取样式颜色
+  _getStyleColor(color, defaultColor) {
+    if (color) return color;
+    const colors = this.colors || {};
+    return colors.accent || defaultColor || '#e94560';
+  }
+
+  // 获取文字颜色
+  _getTextColor() {
+    if (this.textColor) return this.textColor;
+    return this.colors?.text || '#ffffff';
   }
 
   // 获取点击后要执行的动作（用于游戏交互系统）
@@ -67,13 +80,14 @@ export class Button extends BaseComponent {
     }
 
     // 绘制背景
-    ctx.fillStyle = bgColor;
+    const colors = this.colors || {};
+    ctx.fillStyle = bgColor || colors.accent || '#e94560';
     this.drawRoundedRect(ctx, this.x, this.y, this.width, this.height, this.borderRadius || 6);
     ctx.fill();
 
     // 绘制文字
     if (this.text || this.icon) {
-      ctx.fillStyle = this.textColor;
+      ctx.fillStyle = this.textColor || colors.text || '#ffffff';
       ctx.font = this.font;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';

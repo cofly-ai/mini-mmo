@@ -12,11 +12,11 @@ export class TabView extends BaseComponent {
     this.tabPosition = options.tabPosition || 'top';
     this.tabHeight = options.tabHeight || 40;
 
-    // 样式
-    this.tabBgColor = options.tabBgColor || '#16213e';
-    this.activeTabBgColor = options.activeTabBgColor || '#e94560';
-    this.tabTextColor = options.tabTextColor || '#8892b0';
-    this.activeTabTextColor = options.activeTabTextColor || '#ffffff';
+    // 样式（使用 theme）
+    this.tabBgColor = options.tabBgColor || null;
+    this.activeTabBgColor = options.activeTabBgColor || null;
+    this.tabTextColor = options.tabTextColor || null;
+    this.activeTabTextColor = options.activeTabTextColor || null;
 
     // 内部组件
     this.tabButtons = [];
@@ -52,17 +52,22 @@ export class TabView extends BaseComponent {
   _renderTabBar(ctx) {
     const tabWidth = this.width / this.tabs.length;
 
+    const colors = this.colors || {};
     this.tabs.forEach((tab, index) => {
       const isActive = tab.id === this.activeTab;
       const x = index * tabWidth;
       const y = this.tabPosition === 'top' ? this.y : this.y + this.height - this.tabHeight;
 
       // 标签背景
-      ctx.fillStyle = isActive ? this.activeTabBgColor : this.tabBgColor;
+      ctx.fillStyle = isActive
+        ? (this.activeTabBgColor || colors.accent || '#e94560')
+        : (this.tabBgColor || colors.bgLight || '#16213e');
       ctx.fillRect(x, y, tabWidth, this.tabHeight);
 
       // 标签文字
-      ctx.fillStyle = isActive ? this.activeTabTextColor : this.tabTextColor;
+      ctx.fillStyle = isActive
+        ? (this.activeTabTextColor || colors.text || '#ffffff')
+        : (this.tabTextColor || colors.textSecondary || '#8892b0');
       ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';

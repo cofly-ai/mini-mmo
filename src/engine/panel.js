@@ -12,8 +12,8 @@ export class Panel extends BaseComponent {
     this.title = options.title || '';
     this.showTitleBar = options.showTitleBar !== false;
     this.titleHeight = options.titleHeight || 40;
-    this.titleColor = options.titleColor || '#ffffff';
-    this.titleBgColor = options.titleBgColor || '#16213e';
+    this.titleColor = options.titleColor || null;
+    this.titleBgColor = options.titleBgColor || null;
     this.closeable = options.closeable !== false;
     this.draggable = options.draggable || false;
 
@@ -22,9 +22,10 @@ export class Panel extends BaseComponent {
     this.closeButton = null;
 
     if (this.showTitleBar && this.title) {
+      const colors = this.colors || {};
       this.titleText = new TextBlock({
         text: this.title,
-        color: this.titleColor,
+        color: this.titleColor || colors.text || '#ffffff',
         font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
         textAlign: 'center',
         verticalAlign: 'middle'
@@ -79,7 +80,8 @@ export class Panel extends BaseComponent {
   // 渲染标题栏
   _renderTitleBar(ctx) {
     // 标题栏背景
-    ctx.fillStyle = this.titleBgColor;
+    const colors = this.colors || {};
+    ctx.fillStyle = this.titleBgColor || colors.bgLight || '#16213e';
     ctx.fillRect(this.x, this.y, this.width, this.titleHeight);
 
     // 标题栏底部边框

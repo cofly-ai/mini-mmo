@@ -12,14 +12,14 @@ export class TablePanel extends BaseComponent {
     this.headerHeight = options.headerHeight || 45;
     this.showHeader = options.showHeader !== false;
 
-    // 样式
-    this.headerBgColor = options.headerBgColor || '#16213e';
-    this.rowBgColor = options.rowBgColor || '#1a1a2e';
-    this.rowAltBgColor = options.rowAltBgColor || '#222244';
-    this.gridColor = options.gridColor || 'rgba(255, 255, 255, 0.1)';
+    // 样式（使用 theme）
+    this.headerBgColor = options.headerBgColor || null;
+    this.rowBgColor = options.rowBgColor || null;
+    this.rowAltBgColor = options.rowAltBgColor || null;
+    this.gridColor = options.gridColor || null;
     this.gridWidth = options.gridWidth || 1;
-    this.headerTextColor = options.headerTextColor || '#8892b0';
-    this.cellTextColor = options.cellTextColor || '#ffffff';
+    this.headerTextColor = options.headerTextColor || null;
+    this.cellTextColor = options.cellTextColor || null;
 
     // 滚动
     this.scrollY = 0;

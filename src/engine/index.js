@@ -36,40 +36,52 @@ export { Particle, Emitter, ParticleSystem } from './particle.js';
 export const VERSION = '1.0.0';
 export const ENGINE_NAME = 'WuXia UI Engine';
 
-// 默认颜色主题
+// 默认颜色主题（古风配色）
 export const DEFAULT_THEME = {
   // 背景色
-  bg: '#1a1a2e',
-  bgLight: '#16213e',
-  bgDark: '#0f0f1a',
+  bg: '#1A1412',         // 深棕色
+  bgLight: '#2D231E',    // 中棕色（面板背景）
+  bgDark: '#120D0B',     // 更深
 
   // 文字色
-  text: '#ffffff',
-  textSecondary: '#8892b0',
+  text: '#E1E1E1',       // 主文字（亮灰白）
+  textSecondary: '#8C7F73', // 次要文字（灰褐色）
 
   // 强调色
-  accent: '#e94560',
-  accentLight: '#ff6b6b',
+  accent: '#C43A3A',     // 血条/主按钮（暗红）
+  accentLight: '#E94560', // 强调红
 
   // 功能色
-  green: '#5fb344',
-  gold: '#f59e0b',
-  purple: '#a855f7',
-  pink: '#ff69b4',
+  gold: '#CDB089',       // 古铜/金色（战力图标、货币、关卡标题、按钮边框）
+  green: '#5FB344',      // 绿色（成功/产出）
+  purple: '#A855F7',    // 紫色（武学格子发光）
+  pink: '#FF69B4',      // 粉色（系数）
 
   // 属性色
-  attack: '#e94560',
-  defense: '#3b9dfe',
-  dodge: '#5fb344',
-  physique: '#00ffe1',
-  crit: '#ffae00',
-  critDamage: '#fff200',
-  power: '#a855f7',
-  coefficient: '#ff69b4',
+  attack: '#E94560',     // 攻击/暴击（红）
+  defense: '#3B9DFE',    // 防御（蓝）
+  dodge: '#5FB344',     // 回避（绿）
+  physique: '#00FFE1',   // 根骨（青）
+  crit: '#E94560',       // 暴击（红）
+  critDamage: '#FFF200', // 爆伤（黄）
+  power: '#CDB089',     // 战力（金色）
+  coefficient: '#FF69B4', // 系数（粉）
+
+  // 品质发光色
+  qualityGreen: '#5FB344',
+  qualityPurple: '#A855F7',
+  qualityBlue: '#3B9DFE',
+
+  // 战斗特效
+  battleEffect: '#6AE7FB', // 亮蓝色
 
   // 面板色
-  panel: 'rgba(22, 33, 62, 0.95)',
-  border: 'rgba(233, 69, 96, 0.3)'
+  panel: 'rgba(45, 35, 30, 0.95)',
+  border: 'rgba(205, 176, 137, 0.3)',
+
+  // 日志
+  logTime: '#5A5A5A',   // 日志时间戳
+  logHighlight: '#FFD700' // 日志强调（黄）
 };
 
 // UIEngine 主类 - 游戏UI核心组件

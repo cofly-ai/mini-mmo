@@ -12,8 +12,8 @@ export class ProgressBar extends BaseComponent {
     this.direction = options.direction || 'horizontal';
 
     // 样式
-    this.trackColor = options.trackColor || '#16213e';
-    this.progressColor = options.progressColor || '#e94560';
+    this.trackColor = options.trackColor || null;
+    this.progressColor = options.progressColor || null;
     this.borderRadius = options.borderRadius || 4;
   }
 
@@ -21,10 +21,11 @@ export class ProgressBar extends BaseComponent {
   render(ctx) {
     if (!this.visible) return;
 
+    const colors = this.colors || {};
     ctx.save();
 
     // 轨道背景
-    ctx.fillStyle = this.trackColor;
+    ctx.fillStyle = this.trackColor || colors.bgLight || '#16213e';
     this.drawRoundedRect(ctx, this.x, this.y, this.width, this.height, this.borderRadius);
     ctx.fill();
 
@@ -33,7 +34,7 @@ export class ProgressBar extends BaseComponent {
     const progressWidth = (this.width * percent) / 100;
     const progressHeight = this.height;
 
-    ctx.fillStyle = this.progressColor;
+    ctx.fillStyle = this.progressColor || colors.accent || '#e94560';
 
     if (this.direction === 'horizontal') {
       this.drawRoundedRect(ctx, this.x, this.y, progressWidth, progressHeight, this.borderRadius);
