@@ -98,14 +98,15 @@ export class EquipMartialCard extends BaseComponent {
   // 绘制装备槽位
   drawEquipSlot(ctx, x, y, size, equip, slotKey) {
     const slotConfig = EQUIP_SLOTS[slotKey];
+    const colors = this.colors || {};
 
     // 槽位背景
-    ctx.fillStyle = equip ? (QUALITY_COLORS[equip.quality] || this.colors.bgLight) : this.colors.bgDark;
+    ctx.fillStyle = equip ? (QUALITY_COLORS[equip.quality] || colors.bgLight || '#16213e') : (colors.bgDark || '#1a1a2e');
     this.drawRoundedRect(ctx, x - size / 2, y - size / 2, size, size, 4);
     ctx.fill();
 
     // 槽位边框
-    ctx.strokeStyle = equip ? (QUALITY_COLORS[equip.quality] || this.colors.border) : this.colors.border;
+    ctx.strokeStyle = equip ? (QUALITY_COLORS[equip.quality] || colors.border || 'rgba(233,69,96,0.3)') : (colors.border || 'rgba(233,69,96,0.3)');
     ctx.lineWidth = equip ? 2 : 1;
     this.drawRoundedRect(ctx, x - size / 2, y - size / 2, size, size, 4);
     ctx.stroke();
@@ -118,7 +119,7 @@ export class EquipMartialCard extends BaseComponent {
       const icon = slotConfig ? slotConfig.icon : '?';
       ctx.fillText(icon, x, y);
     } else {
-      ctx.fillStyle = this.colors.textSecondary;
+      ctx.fillStyle = colors.textSecondary || '#8892b0';
       ctx.font = '8px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -129,13 +130,15 @@ export class EquipMartialCard extends BaseComponent {
 
   // 绘制武学槽位
   drawMartialSlot(ctx, x, y, size, martialArt, category) {
+    const colors = this.colors || {};
+
     // 槽位背景
-    ctx.fillStyle = martialArt ? (QUALITY_COLORS[martialArt.quality] || this.colors.bgLight) : this.colors.bgDark;
+    ctx.fillStyle = martialArt ? (QUALITY_COLORS[martialArt.quality] || colors.bgLight || '#16213e') : (colors.bgDark || '#1a1a2e');
     this.drawRoundedRect(ctx, x - size / 2, y - size / 2, size, size, 4);
     ctx.fill();
 
     // 槽位边框
-    ctx.strokeStyle = martialArt ? (QUALITY_COLORS[martialArt.quality] || this.colors.border) : this.colors.border;
+    ctx.strokeStyle = martialArt ? (QUALITY_COLORS[martialArt.quality] || colors.border || 'rgba(233,69,96,0.3)') : (colors.border || 'rgba(233,69,96,0.3)');
     ctx.lineWidth = martialArt ? 2 : 1;
     this.drawRoundedRect(ctx, x - size / 2, y - size / 2, size, size, 4);
     ctx.stroke();
@@ -145,12 +148,12 @@ export class EquipMartialCard extends BaseComponent {
     ctx.textBaseline = 'middle';
 
     if (martialArt) {
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = colors.text || '#ffffff';
       ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
       const firstChar = martialArt.name ? martialArt.name.charAt(0) : category.icon;
       ctx.fillText(firstChar, x, y);
     } else {
-      ctx.fillStyle = this.colors.textSecondary;
+      ctx.fillStyle = colors.textSecondary || '#8892b0';
       ctx.font = '16px Arial';
       ctx.fillText(category.icon, x, y);
     }

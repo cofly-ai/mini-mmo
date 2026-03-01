@@ -69,7 +69,7 @@ export class MartialArtsView extends TabViewport {
       unselectedIndicator: '',
       rowBgColor: 'transparent',
       rowAltBgColor: 'transparent',
-      selectedBgColor: this.colors.bgDark,
+      selectedBgColor: (this.colors || {}).bgDark || '#1a1a2e',
       action: 'selectMartialArt',  // UIEngine 事件冒泡用
       actionDataFn: (item) => ({ martialArtId: item.id }),
       onItemClick: (item, index) => {
@@ -296,13 +296,14 @@ export class MartialArtsView extends TabViewport {
       const mainAttrName = mainAttr === 'attack' ? '攻击力' : mainAttr === 'defense' ? '防御力' : '回避';
 
       // 主属性 - 根据类型显示不同颜色
+      const colors = this.colors || {};
       let mainAttrColor;
       if (mainAttr === 'attack') {
-        mainAttrColor = this.colors.attack;
+        mainAttrColor = colors.attack || '#e94560';
       } else if (mainAttr === 'defense') {
-        mainAttrColor = this.colors.defense;
+        mainAttrColor = colors.defense || '#3b9dfe';
       } else {
-        mainAttrColor = this.colors.dodge;
+        mainAttrColor = colors.dodge || '#5fb344';
       }
       this.maMainAttrText.setText(`${mainAttrName}: +${ma.attrs[mainAttr] || 0}`);
       this.maMainAttrText.setColor(mainAttrColor);

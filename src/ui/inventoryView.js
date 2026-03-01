@@ -79,7 +79,7 @@ export class InventoryView extends TabViewport {
       unselectedIndicator: ' ',
       rowBgColor: 'transparent',
       rowAltBgColor: 'transparent',
-      selectedBgColor: this.colors.bgDark,
+      selectedBgColor: (this.colors || {}).bgDark || '#1a1a2e',
       action: 'selectInventoryItem',
       actionDataFn: (item) => ({ itemId: item.id }),
       onItemClick: (item, index) => {
