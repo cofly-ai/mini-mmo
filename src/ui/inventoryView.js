@@ -49,9 +49,9 @@ export class InventoryView extends TabViewport {
     // 预创建装备/卸下按钮（在构造函数中创建，渲染时更新属性）
     this.equipBtn = new Button({
       text: '装备',
-      normalColor: '#e94560',
-      pressedColor: '#c73e54',
-      textColor: '#ffffff',
+      normalColor: null, // 使用 theme accent
+      pressedColor: null,
+      textColor: null,
       font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
       borderRadius: 8,
       visible: false
@@ -61,9 +61,9 @@ export class InventoryView extends TabViewport {
     // 预创建出售按钮
     this.sellBtn = new Button({
       text: '出售',
-      normalColor: '#f59e0b',
-      pressedColor: '#d97706',
-      textColor: '#1a1a2e',
+      normalColor: null, // 使用 theme gold
+      pressedColor: null,
+      textColor: null,
       font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
       borderRadius: 8,
       visible: false
