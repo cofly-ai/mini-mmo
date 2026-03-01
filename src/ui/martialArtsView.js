@@ -343,7 +343,7 @@ export class MartialArtsView extends TabViewport {
       // 升级消耗（显示在升级按钮上方）
       const upgradeCost = calcUpgradeCost(level, ma.quality);
       this.upgradeCostText.setText(`💰 ${formatNumber(upgradeCost)}`);
-      this.upgradeCostText.setPosition(detailPanelX + btnMargin + btnWidth / 2, btnY - 8);
+      this.upgradeCostText.setPosition(detailPanelX + 10, btnY - 18);
       this.upgradeCostText.visible = true;
       this.upgradeCostText.render(ctx);
 

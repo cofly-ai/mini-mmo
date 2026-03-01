@@ -59,7 +59,7 @@ export class DetailedAttrCard extends BaseComponent {
 
     const detailStartX = padding + 35;
     const detailStartY = detailPanelY + 35;
-    const detailPadding = 70;
+    const detailPadding = 80;
 
     ctx.textBaseline = 'middle';
     ctx.font = '11px PingFang SC, Microsoft YaHei, sans-serif';
