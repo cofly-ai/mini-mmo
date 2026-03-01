@@ -329,8 +329,22 @@ export class UIManager extends UIEngine {
         ctx.fillStyle = combatPowerChange.amount > 0 ? colors.green : colors.attack;
         ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
         ctx.textAlign = 'left';
-        const changeText = combatPowerChange.amount > 0 ? `+${combatPowerChange.amount}` : combatPowerChange.amount;
+        const changeText = combatPowerChange.amount > 0 ? `+${formatNumber(combatPowerChange.amount)}` : formatNumber(combatPowerChange.amount);
         ctx.fillText(changeText, combatPowerX + 60, combatPowerY);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // 银两变化动画
+    if (silverChange && silverChange.amount !== 0 && silverChange.time > 0) {
+      const progress = 1 - (Date.now() - silverChange.time) / 1000;
+      if (progress > 0) {
+        ctx.globalAlpha = Math.min(1, progress * 2);
+        ctx.fillStyle = silverChange.amount > 0 ? colors.gold : colors.attack;
+        ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
+        ctx.textAlign = 'left';
+        const changeText = silverChange.amount > 0 ? `+${formatNumber(silverChange.amount)}` : formatNumber(silverChange.amount);
+        ctx.fillText(changeText, rightColumnX + 60, topSafeArea + 10);
         ctx.globalAlpha = 1;
       }
     }
