@@ -106,7 +106,8 @@ export class BattlePanel extends BaseComponent {
   // 渲染战斗面板
   render(viewData) {
     const { battle, combatPower, maxUnlockedLevel, levelRequirement } = viewData;
-    const { ctx, width, padding, colors, topSafeArea } = this;
+    const { ctx, width, padding, topSafeArea } = this;
+    const colors = this.colors || {};
 
     const bannerHeight = 50;
     const contentStartY = topSafeArea + bannerHeight;
@@ -339,11 +340,11 @@ export class BattlePanel extends BaseComponent {
       ctx.drawImage(this.playerImg, playerX, centerY - charSize / 2, charSize, charSize);
     } else {
       // 备用：绘制占位符
-      ctx.fillStyle = '#5FB344';
+      ctx.fillStyle = colors.dodge || colors.green || '#5FB344';
       ctx.beginPath();
       ctx.arc(playerX + charSize / 2, centerY, charSize / 2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = colors.text || '#ffffff';
       ctx.font = '20px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -356,11 +357,11 @@ export class BattlePanel extends BaseComponent {
       ctx.drawImage(this.bossImg, bossX, centerY - charSize / 2, charSize, charSize);
     } else {
       // 备用：绘制占位符
-      ctx.fillStyle = '#e94560';
+      ctx.fillStyle = colors.attack || '#e94560';
       ctx.beginPath();
       ctx.arc(bossX + charSize / 2, centerY, charSize / 2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = colors.text || '#ffffff';
       ctx.font = '20px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -388,11 +389,11 @@ export class BattlePanel extends BaseComponent {
 
       if (dt.isCrit) {
         // 暴击伤害样式
-        ctx.fillStyle = '#f59e0b';
+        ctx.fillStyle = colors.critDamage || '#FFF200';
         ctx.font = 'bold 20px PingFang SC, Microsoft YaHei, sans-serif';
       } else {
         // 普通伤害样式
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = colors.text || '#ffffff';
         ctx.font = '16px PingFang SC, Microsoft YaHei, sans-serif';
       }
 

@@ -32,11 +32,12 @@ export class MartialArtsView extends TabViewport {
     this.lastViewData = null;
 
     // 按钮组件引用（在构造函数中预创建，渲染时更新位置和action）
+    // 使用 null 表示使用 theme 颜色
     this.upgradeBtn = new Button({
       text: '升级',
-      normalColor: '#f59e0b',
-      pressedColor: '#d97706',
-      textColor: '#1a1a2e',
+      normalColor: null, // 使用 theme gold
+      pressedColor: null,
+      textColor: null, // 使用 theme text
       font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
       borderRadius: 8,
       visible: false
@@ -45,9 +46,9 @@ export class MartialArtsView extends TabViewport {
 
     this.equipBtn = new Button({
       text: '装备',
-      normalColor: '#e94560',
-      pressedColor: '#c73e54',
-      textColor: '#ffffff',
+      normalColor: null, // 使用 theme accent
+      pressedColor: null,
+      textColor: null, // 使用 theme text
       font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
       borderRadius: 8,
       visible: false
