@@ -583,6 +583,62 @@ class ProgressBar extends BaseComponent {
 }
 ```
 
+### 4.11 Tiles (瓦片/精灵图)
+
+用于存储和管理切割后的图像数组，适用于精灵图（sprite sheet）管理。
+
+```javascript
+class Tiles extends BaseComponent {
+  // 属性
+  image                       // 图片对象
+  imageSrc                    // 图片路径
+  tileWidth                   // 瓦片宽度
+  tileHeight                  // 瓦片高度
+  columns                     // 列数
+  rows                        // 行数
+  totalTiles                  // 总瓦片数
+  tiles                       // 瓦片数组 [{index, row, col, x, y, width, height}, ...]
+  loaded                      // 加载状态
+
+  // 构造函数选项
+  {
+    imageSrc: '',             // 图片路径
+    tileWidth: 32,           // 瓦片宽度
+    tileHeight: 32,          // 瓦片高度
+    columns: 1,              // 列数
+    rows: 1,                 // 行数
+    totalTiles: columns * rows
+  }
+
+  // 方法
+  loadImage(src)             // 加载图片
+  getTile(index)             // 获取指定索引的瓦片
+  getTileAt(row, col)        // 获取指定行列的瓦片
+  drawTile(ctx, index, destX, destY, destWidth, destHeight)  // 绘制指定瓦片
+  drawTileAt(ctx, row, col, destX, destY, destWidth, destHeight)  // 绘制指定行列瓦片
+  setGrid(columns, rows, tileWidth, tileHeight)  // 设置网格配置
+  getTileCount()             // 获取瓦片数量
+  getAllTiles()              // 获取所有瓦片
+}
+
+// 使用示例
+const tiles = new Tiles({
+  imageSrc: './assets/characters.jpg',
+  tileWidth: 32,
+  tileHeight: 32,
+  columns: 8,
+  rows: 8
+});
+
+// 加载完成后绘制第0个瓦片
+tiles.on('load', () => {
+  tiles.drawTile(ctx, 0, 100, 100, 50, 50);
+});
+
+// 或按行列绘制（第1行第1列）
+tiles.drawTileAt(ctx, 0, 0, 100, 100, 50, 50);
+```
+
 ## 6. 布局系统
 
 ### 5.1 布局容器

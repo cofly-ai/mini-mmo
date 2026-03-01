@@ -322,8 +322,11 @@ export class PlayerManager {
     // 综合战力
     const total = Math.floor(effectiveAttack + defenseValue + dodgeValue);
 
-    // 伤害 = 有效攻击力（每秒伤害）
-    const damage = Math.floor(effectiveAttack);
+    // 每次攻击伤害 = 攻击力 × 暴击期望（不含系数）
+    const damagePerHit = Math.floor(totalAttack * critExpectation);
+
+    // 每秒伤害 = 每次攻击伤害 × 系数 = 有效攻击力
+    const damagePerSecond = Math.floor(effectiveAttack);
 
     return {
       attack: totalAttack,
@@ -334,7 +337,8 @@ export class PlayerManager {
       critRate: critRate,
       critDamage: critDamage,
       critExpectation: critExpectation,
-      damage: damage,
+      damagePerHit: damagePerHit,
+      damagePerSecond: damagePerSecond,
       total: total
     };
   }
@@ -394,16 +398,17 @@ export class PlayerManager {
 
     // 获取战力（每秒伤害）
     const combatPower = this.calculateCombatPower(totalPhysique);
-    const damagePerHit = combatPower.damage; // 每次攻击的伤害
+    const damagePerHit = combatPower.damagePerHit; // 每次攻击的伤害（不含系数）
+    const attackInterval = 1000 / (combatPower.coefficient || 1); // 攻击间隔（毫秒）= 1000 / 系数
 
-    // 每秒执行一次攻击
+    // 执行攻击
     if (!battle.lastAttackTime) {
       battle.lastAttackTime = now;
     }
-    const timeSinceLastAttack = (now - battle.lastAttackTime) / 1000;
+    const timeSinceLastAttack = now - battle.lastAttackTime;
 
-    // 如果距离上次攻击超过1秒，执行攻击
-    if (timeSinceLastAttack >= 1) {
+    // 如果距离上次攻击超过攻击间隔，执行攻击
+    if (timeSinceLastAttack >= attackInterval) {
       // 获取暴击率和暴击伤害
       const critRate = this.player.crit || 5;
       const critDamage = this.player.critDamage || 1.5;
@@ -417,10 +422,8 @@ export class PlayerManager {
       const prevBossHp = battle.bossHp;
       battle.bossHp -= finalDamage;
 
-      // 计算当前战力用于显示
-      const basePower = combatPower.total || 0;
-      const attackCoeff = combatPower.coefficient || 1;
-      const currentPower = Math.floor(basePower * attackCoeff);
+      // 当前战力用于显示（不含系数）
+      const currentPower = combatPower.total || 0;
 
       // 记录攻击日志
       const battleTime = Math.floor(battle.battleTime);
