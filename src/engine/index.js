@@ -20,6 +20,7 @@ export { TreeView, TreeItem } from './treeView.js';
 export { Panel, Modal, Dialog } from './panel.js';
 export { TablePanel } from './tablePanel.js';
 export { Sprite, SpriteAnimation } from './sprite.js';
+export { Tiles } from './tiles.js';
 export { Viewport, Scene } from './viewport.js';
 
 // 导出事件系统

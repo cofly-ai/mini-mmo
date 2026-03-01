@@ -1,12 +1,13 @@
 // UI渲染模块 - 基于 UIEngine
 
-import { UIEngine } from './engine';
+import { UIEngine, Tiles } from './engine';
 import { TextBlock } from './engine/textBlock.js';
 import { MainView } from './ui/mainView';
 import { MartialArtsView } from './ui/martialArtsView';
 import { MarketView } from './ui/marketView';
 import { InventoryView } from './ui/inventoryView';
 import { IndustryView } from './ui/industryView';
+import { formatNumber } from './utils';
 
 export class UIManager extends UIEngine {
   constructor(canvas, canvasWidth, canvasHeight) {
@@ -42,25 +43,34 @@ export class UIManager extends UIEngine {
     this._bindTouchEvents();
 
     // ===== TextBlock 组件（Banner 用）=====
-    // 战力文字
+    // 战力文字（银色，加大加粗）
     this.combatPowerText = new TextBlock({
+      color: '#C0C0C0',
+      font: 'bold 20px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+
+    // 银两（金色）
+    this.silverText = new TextBlock({
+      color: '#FFD700',
+      font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
+      textAlign: 'left'
+    });
+
+    // 行囊（白色）
+    this.inventoryText = new TextBlock({
       color: '#ffffff',
       font: 'bold 14px PingFang SC, Microsoft YaHei, sans-serif',
       textAlign: 'left'
     });
 
-    // 战力系数
-    this.coefficientText = new TextBlock({
-      color: '#a855f7',
-      font: '12px PingFang SC, Microsoft YaHei, sans-serif',
-      textAlign: 'left'
-    });
-
-    // 银两
-    this.silverText = new TextBlock({
-      color: '#f59e0b',
-      font: 'bold 16px PingFang SC, Microsoft YaHei, sans-serif',
-      textAlign: 'right'
+    // 加载头像图片（使用 Tiles 控件）
+    this.characterTiles = new Tiles({
+      imageSrc: './src/assets/characters.jpg',
+      tileWidth: 128,
+      tileHeight: 128,
+      columns: 8,
+      rows: 8
     });
 
     // ===== TextBlock 组件（玩家详情弹层用）=====
@@ -214,14 +224,14 @@ export class UIManager extends UIEngine {
 
   // 渲染（覆盖父类方法）
   render(viewData) {
-    const { player, combatPower, coefficient, silverChange, combatPowerChange, equipment, martialArts } = viewData;
+    const { player, combatPower, coefficient, silverChange, combatPowerChange, equipment, martialArts, inventorySize, maxInventorySize } = viewData;
 
     // 1. 渲染背景
     this.ctx.fillStyle = this.colors.bg;
     this.ctx.fillRect(0, 0, this.width, this.height);
 
     // 2. 渲染统一顶部Banner
-    this._renderBanner(player, combatPower, coefficient, silverChange, combatPowerChange);
+    this._renderBanner(player, combatPower, silverChange, combatPowerChange, inventorySize, maxInventorySize);
 
     // 3. 渲染当前视图内容（视图使用构造时传入的 x, y, width, height）
     if (this.currentView && this.currentView.renderContent) {
@@ -250,8 +260,8 @@ export class UIManager extends UIEngine {
   // ===== 以下是从 base.js 移植的方法 =====
 
   // 渲染顶部Banner
-  _renderBanner(player, combatPower, coefficient = 1, silverChange = null, combatPowerChange = null) {
-    const { ctx, width, colors } = this;
+  _renderBanner(player, combatPower, silverChange = null, combatPowerChange = null, inventorySize = 0, maxInventorySize = 50) {
+    const { ctx, width, colors, characterTiles } = this;
     const topSafeArea = 60;
     const bannerHeight = 50;
 
@@ -259,36 +269,57 @@ export class UIManager extends UIEngine {
     ctx.fillStyle = colors.bgLight;
     ctx.fillRect(0, 0, width, topSafeArea + bannerHeight);
 
-    // 头像圆形背景
-    ctx.fillStyle = colors.accent;
+    // 头像区域
+    const avatarX = 35;
+    const avatarY = topSafeArea + 25;
+    const avatarRadius = 25;
+
+    // 绘制圆形裁剪区域
+    ctx.save();
     ctx.beginPath();
-    ctx.arc(35, topSafeArea + 25, 25, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.arc(avatarX, avatarY, avatarRadius, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
 
-    // 头像文字
-    const playerName = player?.name || '侠';
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 20px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(playerName[0], 35, topSafeArea + 25);
-    ctx.textBaseline = 'alphabetic';
+    // 绘制头像图片或默认背景
+    if (characterTiles && characterTiles.loaded) {
+      // 8x8 矩阵头像，每个32x32，默认显示第1个（索引0）
+      characterTiles.drawTile(ctx, 0, avatarX - 25, avatarY - 25, 50, 50);
+    } else {
+      // 默认背景
+      ctx.fillStyle = colors.accent;
+      ctx.fillRect(avatarX - 25, avatarY - 25, 50, 50);
+    }
+    ctx.restore();
 
-    // 战力文字
-    this.combatPowerText.setText(`战力: ${combatPower.total}`);
-    this.combatPowerText.setPosition(70, topSafeArea + 15);
+    // 头像圆形边框
+    ctx.strokeStyle = colors.accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(avatarX, avatarY, avatarRadius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 头像右侧布局：战力在头像右侧30px，银两和行囊在战力右侧上下排列
+    const combatPowerX = avatarX + 40;
+    const combatPowerY = topSafeArea + 18;
+    const rightMargin = 200;
+    const rightColumnX = width - rightMargin;
+
+    // 战力（银色，加大加粗）
+    this.combatPowerText.setText(`⚔ ${formatNumber(combatPower.total)}`);
+    this.combatPowerText.setPosition(combatPowerX, combatPowerY);
     this.combatPowerText.render(ctx);
 
-    // 战力系数
-    this.coefficientText.setText(`系数: ${coefficient.toFixed(1)}`);
-    this.coefficientText.setPosition(70, topSafeArea + 32);
-    this.coefficientText.render(ctx);
-
-    // 银两（右侧）
+    // 银两（金色）- 右侧列，上方
     const silver = player?.silver || 0;
-    this.silverText.setText(`💰 ${silver}`);
-    this.silverText.setPosition(width - 20, topSafeArea + 25);
+    this.silverText.setText(`💰 ${formatNumber(silver)}`);
+    this.silverText.setPosition(rightColumnX, topSafeArea + 10);
     this.silverText.render(ctx);
+
+    // 行囊（白色）- 右侧列，下方
+    this.inventoryText.setText(`👜 ${inventorySize}/${maxInventorySize}`);
+    this.inventoryText.setPosition(rightColumnX, topSafeArea + 30);
+    this.inventoryText.render(ctx);
 
     // 战力变化动画
     if (combatPowerChange && combatPowerChange.amount !== 0 && combatPowerChange.time > 0) {
@@ -299,7 +330,7 @@ export class UIManager extends UIEngine {
         ctx.font = 'bold 14px PingFang SC, Microsoft YaHei, sans-serif';
         ctx.textAlign = 'left';
         const changeText = combatPowerChange.amount > 0 ? `+${combatPowerChange.amount}` : combatPowerChange.amount;
-        ctx.fillText(changeText, 160, topSafeArea + 20);
+        ctx.fillText(changeText, combatPowerX + 60, combatPowerY);
         ctx.globalAlpha = 1;
       }
     }
@@ -418,8 +449,8 @@ export class UIManager extends UIEngine {
     const buttonCount = 5;
     const buttonWidth = this.width / buttonCount;
     const bottomSafeArea = 60;
-    const buttonY = this.height - bottomSafeArea + 20;
-    const buttonHeight = 40; // 与渲染保持一致
+    const buttonY = this.height - bottomSafeArea; // 与渲染保持一致
+    const buttonHeight = 40;
 
     if (y < buttonY || y > buttonY + buttonHeight) return null;
 

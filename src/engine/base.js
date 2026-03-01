@@ -220,6 +220,7 @@ export class BaseComponent {
 
   // 派发事件到父控件
   dispatchEvent(eventType, event) {
+    event = event || {};
     event.target = this;
     this.emit(eventType, event);
 
