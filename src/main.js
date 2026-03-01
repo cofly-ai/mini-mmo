@@ -374,6 +374,12 @@ export class Game {
       case 'closePlayerDetail':
         // 关闭人物详情弹层（已在UIManager中处理）
         break;
+      case 'selectAvatar':
+        // 玩家选择头像
+        if (action.index !== undefined) {
+          this.playerManager.setAvatarIndex(action.index);
+        }
+        break;
       case 'challenge':
         // 玩家点击"挑战"按钮
         if (this.playerManager.getBattle().state === 'idle') {

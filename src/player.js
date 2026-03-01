@@ -25,6 +25,7 @@ function createDefaultPlayer() {
   return {
     name: '侠客',
     silver: 1000,            // 银两
+    avatarIndex: 0,        // 头像索引（0-63）
     crit: 5,               // 暴击率（默认5%）
     critDamage: 1.5,       // 暴击伤害（默认150%）
     equipment: {
@@ -134,6 +135,11 @@ export class PlayerManager {
         saved.critDamage = 1.5;
       }
 
+      // 兼容旧存档：如果没有avatarIndex，默认为0
+      if (saved.avatarIndex === undefined) {
+        saved.avatarIndex = 0;
+      }
+
       // 兼容旧存档：stayOnCurrentLevel 迁移到 isLooping
       if (saved.battle.stayOnCurrentLevel !== undefined) {
         saved.battle.isLooping = saved.battle.stayOnCurrentLevel;
@@ -178,6 +184,19 @@ export class PlayerManager {
   setName(name) {
     this.player.name = name;
     this.savePlayer();
+  }
+
+  // 设置头像索引
+  setAvatarIndex(index) {
+    if (index >= 0 && index < 64) {
+      this.player.avatarIndex = index;
+      this.savePlayer();
+    }
+  }
+
+  // 获取头像索引
+  getAvatarIndex() {
+    return this.player.avatarIndex || 0;
   }
 
   // 获取银两

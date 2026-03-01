@@ -16,6 +16,7 @@ export class UIManager extends UIEngine {
 
     // 公共UI状态
     this.showPlayerDetail = false;
+    this.showAvatarPicker = false; // 是否显示头像选择器
 
     // 颜色主题（用于兼容现有渲染）
     this.colors = this.theme;
@@ -188,28 +189,58 @@ export class UIManager extends UIEngine {
   _handleCommonClick(x, y) {
     // 处理人物详情弹层
     if (this.showPlayerDetail) {
-      const panelHeight = 450;
+      const panelHeight = this.showAvatarPicker ? 520 : 450;
+      const panelX = 20;
+      const panelY = 80;
+
+      // 点击遮罩关闭（如果在选择头像模式，先关闭选择器）
+      const pWidth = this.width - 40;
+      if (!this._isInPanel(x, y, panelX, panelY, pWidth, panelHeight)) {
+        if (this.showAvatarPicker) {
+          this.showAvatarPicker = false;
+        } else {
+          this.showPlayerDetail = false;
+        }
+        return { type: 'closePlayerDetail' };
+      }
 
       // 关闭按钮
       if (this._isCloseButtonClicked(x, y, panelHeight)) {
         this.showPlayerDetail = false;
+        this.showAvatarPicker = false;
         return true;
+      }
+
+      // 换头像按钮
+      if (this._isChangeAvatarButtonClicked(x, y, panelHeight)) {
+        this.showAvatarPicker = !this.showAvatarPicker;
+        return true;
+      }
+
+      // 头像选择器
+      if (this.showAvatarPicker) {
+        const avatarIndex = this._getAvatarIndexFromClick(x, y, panelX, panelY, panelHeight);
+        if (avatarIndex !== null) {
+          this.showAvatarPicker = false;
+          this.showPlayerDetail = false;
+          return { type: 'selectAvatar', index: avatarIndex };
+        }
       }
 
       // 删除存档按钮
       if (this._isDeleteButtonClicked(x, y, panelHeight)) {
         this.showPlayerDetail = false;
+        this.showAvatarPicker = false;
         return { type: 'deleteSave' };
       }
 
-      // 点击遮罩关闭
-      this.showPlayerDetail = false;
-      return { type: 'closePlayerDetail' };
+      return true;
     }
 
     // 检测头像点击
     if (this._isAvatarClicked(x, y)) {
       this.showPlayerDetail = true;
+      this.showAvatarPicker = false;
       return;
     }
 
@@ -220,6 +251,62 @@ export class UIManager extends UIEngine {
     }
 
     return;
+  }
+
+  // 计算面板宽度
+  panelWidth(panelHeight) {
+    return this.width - 40;
+  }
+
+  // 检查坐标是否在面板内
+  _isInPanel(x, y, panelX, panelY, panelWidth, panelHeight) {
+    return x >= panelX && x <= panelX + panelWidth && y >= panelY && y <= panelY + panelHeight;
+  }
+
+  // 检测换头像按钮点击
+  _isChangeAvatarButtonClicked(x, y, panelHeight) {
+    const panelX = 20;
+    const panelY = 80;
+    const leftPanelX = panelX + 20;
+    const leftPanelWidth = 120;
+    const avatarX = leftPanelX + leftPanelWidth / 2;
+    const avatarY = panelY + 80;
+    const avatarSize = 64;
+
+    const changeAvatarBtnY = avatarY + avatarSize / 2 + 15;
+    const changeAvatarBtnWidth = 80;
+    const changeAvatarBtnHeight = 28;
+    const changeAvatarBtnX = avatarX - changeAvatarBtnWidth / 2;
+
+    return x >= changeAvatarBtnX && x <= changeAvatarBtnX + changeAvatarBtnWidth &&
+           y >= changeAvatarBtnY && y <= changeAvatarBtnY + changeAvatarBtnHeight;
+  }
+
+  // 从点击坐标获取头像索引
+  _getAvatarIndexFromClick(x, y, panelX, panelY, panelHeight) {
+    const pickerY = panelY + 220;
+    const gridSize = 32;
+    const cols = 8;
+    const rows = 8;
+    const startX = panelX + 30;
+    const startY = pickerY;
+
+    // 检查是否在头像网格范围内
+    const gridWidth = cols * (gridSize + 4);
+    const gridHeight = rows * (gridSize + 4);
+
+    if (x < startX || x > startX + gridWidth || y < startY || y > startY + gridHeight) {
+      return null;
+    }
+
+    const col = Math.floor((x - startX) / (gridSize + 4));
+    const row = Math.floor((y - startY) / (gridSize + 4));
+
+    if (col >= 0 && col < cols && row >= 0 && row < rows) {
+      return row * cols + col;
+    }
+
+    return null;
   }
 
   // 渲染（覆盖父类方法）
@@ -283,8 +370,9 @@ export class UIManager extends UIEngine {
 
     // 绘制头像图片或默认背景
     if (characterTiles && characterTiles.loaded) {
-      // 8x8 矩阵头像，每个32x32，默认显示第1个（索引0）
-      characterTiles.drawTile(ctx, 0, avatarX - 25, avatarY - 25, 50, 50);
+      // 8x8 矩阵头像，每个32x32，根据 avatarIndex 显示
+      const avatarIndex = player?.avatarIndex || 0;
+      characterTiles.drawTile(ctx, avatarIndex, avatarX - 25, avatarY - 25, 50, 50);
     } else {
       // 默认背景
       ctx.fillStyle = colors.accent;
@@ -387,11 +475,11 @@ export class UIManager extends UIEngine {
 
   // 渲染人物详情弹层
   _renderPlayerDetailModal(player, combatPower, equipment, martialArts) {
-    const { ctx, width, colors } = this;
+    const { ctx, width, colors, characterTiles, showAvatarPicker } = this;
     const panelWidth = width - 40;
-    const panelHeight = 450;
+    const panelHeight = showAvatarPicker ? 520 : 450;
     const panelX = 20;
-    const panelY = 100;
+    const panelY = 80;
 
     // 遮罩
     ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
@@ -407,22 +495,91 @@ export class UIManager extends UIEngine {
     this.detailTitleText.setPosition(width / 2, panelY + 30);
     this.detailTitleText.render(ctx);
 
-    // 战力信息
-    this.detailTotalPowerText.setText(`总战力: ${combatPower?.total || 0}`);
-    this.detailTotalPowerText.setPosition(panelX + 20, panelY + 70);
+    // 左侧区域：头像
+    const leftPanelX = panelX + 20;
+    const leftPanelWidth = 120;
+    const avatarSize = 64;
+    const avatarX = leftPanelX + leftPanelWidth / 2;
+    const avatarY = panelY + 80;
+
+    // 绘制头像（大尺寸）
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(avatarX, avatarY, avatarSize / 2, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+
+    if (characterTiles && characterTiles.loaded) {
+      const avatarIndex = player?.avatarIndex || 0;
+      characterTiles.drawTile(ctx, avatarIndex, avatarX - avatarSize / 2, avatarY - avatarSize / 2, avatarSize, avatarSize);
+    } else {
+      ctx.fillStyle = colors.accent;
+      ctx.fillRect(avatarX - avatarSize / 2, avatarY - avatarSize / 2, avatarSize, avatarSize);
+    }
+    ctx.restore();
+
+    // 头像边框
+    ctx.strokeStyle = colors.accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(avatarX, avatarY, avatarSize / 2, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 换头像按钮
+    const changeAvatarBtnY = avatarY + avatarSize / 2 + 15;
+    const changeAvatarBtnWidth = 80;
+    const changeAvatarBtnHeight = 28;
+    const changeAvatarBtnX = avatarX - changeAvatarBtnWidth / 2;
+
+    ctx.fillStyle = colors.accent;
+    this._drawRoundedRect(changeAvatarBtnX, changeAvatarBtnY, changeAvatarBtnWidth, changeAvatarBtnHeight, 5);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('换头像', avatarX, changeAvatarBtnY + 18);
+
+    // 右侧区域：属性信息
+    const rightPanelX = leftPanelX + leftPanelWidth + 20;
+    const rightPanelWidth = panelWidth - leftPanelWidth - 60;
+
+    // 总战力
+    this.detailTotalPowerText.setText(`总战力: ${formatNumber(combatPower?.total || 0)}`);
+    this.detailTotalPowerText.setPosition(rightPanelX, panelY + 60);
     this.detailTotalPowerText.render(ctx);
 
-    this.detailAttackText.setText(`攻击: ${combatPower?.attack || 0}`);
-    this.detailAttackText.setPosition(panelX + 20, panelY + 95);
+    // 分隔线
+    ctx.strokeStyle = colors.border;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(rightPanelX, panelY + 75);
+    ctx.lineTo(rightPanelX + rightPanelWidth, panelY + 75);
+    ctx.stroke();
+
+    // 攻击
+    this.detailAttackText.setText(`攻击: ${formatNumber(combatPower?.attack || 0)}`);
+    this.detailAttackText.setPosition(rightPanelX, panelY + 95);
     this.detailAttackText.render(ctx);
 
-    this.detailDefenseText.setText(`防御: ${combatPower?.defense || 0}`);
-    this.detailDefenseText.setPosition(panelX + 20, panelY + 120);
+    // 防御
+    this.detailDefenseText.setText(`防御: ${formatNumber(combatPower?.defense || 0)}`);
+    this.detailDefenseText.setPosition(rightPanelX, panelY + 120);
     this.detailDefenseText.render(ctx);
 
-    this.detailDodgeText.setText(`闪避: ${combatPower?.dodge || 0}`);
-    this.detailDodgeText.setPosition(panelX + 20, panelY + 145);
+    // 闪避
+    this.detailDodgeText.setText(`闪避: ${formatNumber(combatPower?.dodge || 0)}`);
+    this.detailDodgeText.setPosition(rightPanelX, panelY + 145);
     this.detailDodgeText.render(ctx);
+
+    // 根骨（使用绿色）
+    ctx.fillStyle = '#00ffe1';
+    ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`根骨: ${formatNumber(combatPower?.physique || 0)}`, rightPanelX, panelY + 170);
+
+    // 系数（使用粉色）
+    ctx.fillStyle = colors.pink || '#ff69b4';
+    ctx.fillText(`系数: ${(combatPower?.coefficient || 1).toFixed(1)}x`, rightPanelX, panelY + 195);
 
     // 关闭按钮
     ctx.fillStyle = colors.accent;
@@ -431,18 +588,69 @@ export class UIManager extends UIEngine {
     this._drawRoundedRect(closeBtnX, closeBtnY, 40, 25, 5);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
-    ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('关闭', closeBtnX + 20, closeBtnY + 17);
 
+    // 头像选择器
+    if (showAvatarPicker) {
+      this._renderAvatarPicker(ctx, panelX, panelY, panelWidth, panelHeight, player?.avatarIndex || 0);
+    }
+
     // 删除存档按钮
+    const deleteBtnY = panelY + panelHeight - 50;
     ctx.fillStyle = colors.attack;
-    this._drawRoundedRect(panelX + 20, panelY + panelHeight - 50, panelWidth - 40, 30, 5);
+    this._drawRoundedRect(panelX + 20, deleteBtnY, panelWidth - 40, 30, 5);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('删除存档', panelX + panelWidth / 2, panelY + panelHeight - 30);
+    ctx.fillText('删除存档', panelX + panelWidth / 2, deleteBtnY + 20);
 
     ctx.textAlign = 'left';
+  }
+
+  // 渲染头像选择器
+  _renderAvatarPicker(ctx, panelX, panelY, panelWidth, panelHeight, selectedIndex) {
+    const { ctx: _ctx, width, colors, characterTiles } = this;
+    const pickerY = panelY + 220;
+    const pickerHeight = panelHeight - 280;
+    const gridSize = 32; // 每个头像网格大小
+    const cols = 8;
+    const rows = 8;
+    const startX = panelX + 30;
+    const startY = pickerY;
+
+    // 标题
+    ctx.fillStyle = colors.textSecondary;
+    ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('选择头像:', startX, pickerY - 8);
+
+    // 绘制 8x8 头像网格
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const index = row * cols + col;
+        const x = startX + col * (gridSize + 4);
+        const y = startY + row * (gridSize + 4);
+
+        // 头像背景
+        if (characterTiles && characterTiles.loaded) {
+          characterTiles.drawTile(ctx, index, x, y, gridSize, gridSize);
+        } else {
+          ctx.fillStyle = colors.bgLight;
+          ctx.fillRect(x, y, gridSize, gridSize);
+        }
+
+        // 选中边框
+        if (index === selectedIndex) {
+          ctx.strokeStyle = colors.accent;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x - 2, y - 2, gridSize + 4, gridSize + 4);
+        } else {
+          ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x, y, gridSize, gridSize);
+        }
+      }
+    }
   }
 
   // 检测头像点击
