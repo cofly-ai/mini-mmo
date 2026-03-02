@@ -3,8 +3,8 @@
 export const ORIGINS = {
   commoner: {
     id: 'commoner',
-    name: '平民',
-    desc: '出身平凡，但有无限可能',
+    name: '市井布衣',
+    desc: '出身平凡，无限可能',
     icon: '🏠',
     initialSilver: 50,
     attackBonus: 0,
@@ -17,7 +17,7 @@ export const ORIGINS = {
   },
   merchant: {
     id: 'merchant',
-    name: '商贾',
+    name: '商贾富室',
     desc: '家财万贯，不愁吃穿',
     icon: '👑',
     initialSilver: 200,

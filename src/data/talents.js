@@ -4,7 +4,7 @@ export const TALENTS = {
   martial_genius: {
     id: 'martial_genius',
     name: '武学奇才',
-    desc: '过目不忘的武学天赋',
+    desc: '过目不忘，武学天才',
     icon: '📚',
     attackBonus: 0.10,
     defenseBonus: 0,

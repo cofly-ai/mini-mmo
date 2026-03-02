@@ -1,16 +1,18 @@
-// 创建角色视图
+// 创建角色视图 - 使用UI引擎控件作为辅助
 
+import { Viewport } from '../engine/viewport';
+import { Button } from '../engine/button';
+import { Tiles } from '../engine/tiles';
 import { TALENT_LIST, TALENTS } from '../data/talents';
 import { ORIGIN_LIST, ORIGINS } from '../data/origins';
 import { generateRandomName } from '../data/names';
-import { Tiles } from '../engine/tiles';
+import { ATTR_COLORS } from '../utils';
 
-export class CreateCharacterView {
-  constructor(options) {
-    this.x = options.x || 0;
-    this.y = options.y || 0;
-    this.width = options.width || 400;
-    this.height = options.height || 600;
+export class CreateCharacterView extends Viewport {
+  constructor(options = {}) {
+    super(options);
+
+    this.name = 'createCharacterView';
 
     // 角色创建状态
     this.gender = 'male';           // male | female
@@ -22,30 +24,35 @@ export class CreateCharacterView {
     // 头像图块（用于渲染头像）
     this.characterTiles = new Tiles({
       imageSrc: './src/assets/characters.jpg',
-      tileWidth: 128,
-      tileHeight: 128,
+      tileWidth: 256,
+      tileHeight: 256,
       columns: 8,
       rows: 8
     });
+
+    // 顶部安全区域
+    this.topSafeArea = 60;
+
+    // 按钮点击区域（手动维护，与渲染位置一致）
+    this._buttonAreas = {};
   }
 
   // 渲染内容
-  renderContent(ctx, viewData) {
+  renderContent(viewData) {
     const { width, height } = this;
-    const colors = viewData.colors || {};
+    const colors = this.colors || {};
+    const ctx = this.ctx;
 
-    // 内容区域偏移为0（覆盖全屏）
-    // 顶部安全区域偏移
-    const topSafeArea = 60;
-    const contentOffsetY = topSafeArea;
+    // 重新初始化按钮区域
+    this._initButtonAreas();
 
-    // 标题
-    ctx.fillStyle = colors.textPrimary || '#E1E1E1';
+    // ===== 标题 =====
+    ctx.fillStyle = colors.text || '#E1E1E1';
     ctx.font = 'bold 24px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('创建侠客', width / 2, 40 + contentOffsetY);
+    ctx.fillText('创建侠客', width / 2, this.topSafeArea + 30);
 
-    let yPos = 80 + contentOffsetY;
+    let yPos = this.topSafeArea + 60;
 
     // ===== 性别选择 =====
     ctx.fillStyle = colors.textSecondary || '#8C7F73';
@@ -55,8 +62,8 @@ export class CreateCharacterView {
     yPos += 25;
 
     const genderOptions = [
-      { id: 'male', name: '男性', icon: '👤' },
-      { id: 'female', name: '女性', icon: '👤' }
+      { id: 'male', name: '男性' },
+      { id: 'female', name: '女性' }
     ];
 
     const genderBtnWidth = 80;
@@ -86,6 +93,15 @@ export class CreateCharacterView {
       ctx.fillText(option.name, x + genderBtnWidth / 2, yPos + 25);
     });
 
+    // 更新性别按钮区域
+    this._buttonAreas.gender = genderOptions.map((option, index) => ({
+      id: option.id,
+      x: genderStartX + index * (genderBtnWidth + genderGap),
+      y: yPos,
+      width: genderBtnWidth,
+      height: genderBtnHeight
+    }));
+
     yPos += genderBtnHeight + 20;
 
     // ===== 头像选择 =====
@@ -96,12 +112,13 @@ export class CreateCharacterView {
     yPos += 25;
 
     // 头像网格
-    // 男性头像索引0-31，女性头像索引32-63
     const avatarStartIndex = this.gender === 'male' ? 0 : 32;
     const gridSize = 32;
     const cols = 8;
     const rows = 4;
     const gridStartX = (width - (cols * gridSize + (cols - 1) * 2)) / 2;
+
+    this._buttonAreas.avatar = [];
 
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
@@ -127,6 +144,15 @@ export class CreateCharacterView {
           ctx.lineWidth = 1;
           ctx.strokeRect(x, y, gridSize, gridSize);
         }
+
+        // 保存头像按钮区域
+        this._buttonAreas.avatar.push({
+          index: index,
+          x: x,
+          y: y,
+          width: gridSize,
+          height: gridSize
+        });
       }
     }
 
@@ -153,7 +179,7 @@ export class CreateCharacterView {
     ctx.stroke();
 
     // 输入框文字
-    ctx.fillStyle = this.name ? (colors.textPrimary || '#E1E1E1') : (colors.textSecondary || '#8C7F73');
+    ctx.fillStyle = this.name ? (colors.text || '#E1E1E1') : (colors.textSecondary || '#8C7F73');
     ctx.font = '16px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(this.name || '请输入姓名', nameInputX + 10, yPos + 26);
@@ -171,6 +197,10 @@ export class CreateCharacterView {
     ctx.textAlign = 'center';
     ctx.fillText('🎲 随机', randomBtnX + randomBtnWidth / 2, yPos + 26);
 
+    // 保存姓名按钮区域
+    this._buttonAreas.nameInput = { x: nameInputX, y: yPos, width: nameInputWidth, height: nameInputHeight };
+    this._buttonAreas.randomName = { x: randomBtnX, y: yPos, width: randomBtnWidth, height: randomBtnHeight };
+
     yPos += nameInputHeight + 25;
 
     // ===== 天赋选择 =====
@@ -183,6 +213,8 @@ export class CreateCharacterView {
     const talentBtnWidth = (width - 60) / 3;
     const talentBtnHeight = 70;
     const talentGap = 10;
+
+    this._buttonAreas.talents = [];
 
     TALENT_LIST.forEach((talent, index) => {
       const x = 20 + index * (talentBtnWidth + talentGap);
@@ -210,11 +242,19 @@ export class CreateCharacterView {
       ctx.font = '10px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.fillText(talent.desc, x + talentBtnWidth / 2, yPos + 42);
 
-      // 天赋加成
-      const bonusText = this._getTalentBonusText(talent);
-      ctx.fillStyle = colors.attack || '#E94560';
-      ctx.font = '10px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.fillText(bonusText, x + talentBtnWidth / 2, yPos + 58);
+      // 天赋加成（使用统一配色）
+      const bonuses = this._getTalentBonusText(talent);
+      ctx.textAlign = 'center';
+      this._renderBonusText(ctx, bonuses, x + talentBtnWidth / 2, yPos + 58, '10px');
+
+      // 保存天赋按钮区域
+      this._buttonAreas.talents.push({
+        id: talent.id,
+        x: x,
+        y: yPos,
+        width: talentBtnWidth,
+        height: talentBtnHeight
+      });
     });
 
     yPos += talentBtnHeight + 25;
@@ -229,6 +269,8 @@ export class CreateCharacterView {
     const originBtnWidth = (width - 60) / 3;
     const originBtnHeight = 70;
     const originGap = 10;
+
+    this._buttonAreas.origins = [];
 
     ORIGIN_LIST.forEach((origin, index) => {
       const x = 20 + index * (originBtnWidth + originGap);
@@ -256,11 +298,19 @@ export class CreateCharacterView {
       ctx.font = '10px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.fillText(origin.desc, x + originBtnWidth / 2, yPos + 42);
 
-      // 出身加成
-      const bonusText = this._getOriginBonusText(origin);
-      ctx.fillStyle = colors.defense || '#3B9DFE';
-      ctx.font = '10px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.fillText(bonusText, x + originBtnWidth / 2, yPos + 58);
+      // 出身加成（使用统一配色）
+      const bonuses = this._getOriginBonusText(origin);
+      ctx.textAlign = 'center';
+      this._renderBonusText(ctx, bonuses, x + originBtnWidth / 2, yPos + 58, '10px');
+
+      // 保存出身按钮区域
+      this._buttonAreas.origins.push({
+        id: origin.id,
+        x: x,
+        y: yPos,
+        width: originBtnWidth,
+        height: originBtnHeight
+      });
     });
 
     yPos += originBtnHeight + 30;
@@ -273,7 +323,7 @@ export class CreateCharacterView {
 
     const canStart = this.name.length >= 2 && this.selectedTalent && this.selectedOrigin;
 
-    ctx.fillStyle = canStart ? (colors.success || '#5FB344') : 'rgba(95, 179, 68, 0.5)';
+    ctx.fillStyle = canStart ? (colors.green || '#5FB344') : 'rgba(95, 179, 68, 0.5)';
     this._drawRoundedRect(ctx, startBtnX, startBtnY, startBtnWidth, startBtnHeight, 12);
     ctx.fill();
 
@@ -282,92 +332,39 @@ export class CreateCharacterView {
     ctx.textAlign = 'center';
     ctx.fillText('开始江湖', startBtnX + startBtnWidth / 2, startBtnY + 32);
 
-    // 保存按钮区域供点击检测
-    // 加上顶部安全区域60px的偏移
-    const topSafeArea = 60;
-    const genderBtnY = 105 + topSafeArea;  // 性别按钮
-    const avatarGridY = 190 + topSafeArea;  // 头像网格
-    const nameInputY = 346 + topSafeArea;  // 姓名输入框
-    const talentBtnY = 436 + topSafeArea;  // 天赋按钮
-    const originBtnY = 556 + topSafeArea;  // 出身按钮
+    // 保存开始按钮区域
+    this._buttonAreas.startButton = { x: startBtnX, y: startBtnY, width: startBtnWidth, height: startBtnHeight };
+  }
 
+  // 初始化按钮区域（备用）
+  _initButtonAreas() {
     this._buttonAreas = {
       gender: [],
       avatar: [],
-      nameInput: { x: nameInputX, y: nameInputY, width: nameInputWidth, height: nameInputHeight },
-      randomName: { x: randomBtnX, y: nameInputY, width: randomBtnWidth, height: randomBtnHeight },
+      nameInput: null,
+      randomName: null,
       talents: [],
       origins: [],
-      startButton: { x: startBtnX, y: startBtnY + topSafeArea, width: startBtnWidth, height: startBtnHeight }
+      startButton: null
     };
-
-    // 保存性别按钮区域
-    genderOptions.forEach((option, index) => {
-      this._buttonAreas.gender.push({
-        id: option.id,
-        x: genderStartX + index * (genderBtnWidth + genderGap),
-        y: genderBtnY,
-        width: genderBtnWidth,
-        height: genderBtnHeight
-      });
-    });
-
-    // 保存头像按钮区域
-    const avatarStartIndex = this.gender === 'male' ? 0 : 32;
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        const index = avatarStartIndex + row * cols + col;
-        const x = gridStartX + col * (gridSize + 2);
-        const y = avatarGridY + row * (gridSize + 2);
-        this._buttonAreas.avatar.push({
-          index: index,
-          x: x,
-          y: y,
-          width: gridSize,
-          height: gridSize
-        });
-      }
-    }
-
-    // 保存天赋按钮区域
-    TALENT_LIST.forEach((talent, index) => {
-      this._buttonAreas.talents.push({
-        id: talent.id,
-        x: 20 + index * (talentBtnWidth + talentGap),
-        y: talentBtnY,
-        width: talentBtnWidth,
-        height: talentBtnHeight
-      });
-    });
-
-    // 保存出身按钮区域
-    ORIGIN_LIST.forEach((origin, index) => {
-      this._buttonAreas.origins.push({
-        id: origin.id,
-        x: 20 + index * (originBtnWidth + originGap),
-        y: originBtnY,
-        width: originBtnWidth,
-        height: originBtnHeight
-      });
-    });
   }
 
   // 处理点击
   handleClick(x, y) {
-    if (!this._buttonAreas) return null;
+    if (!this._buttonAreas || !this._buttonAreas.gender) return null;
+    const ctx = this.ctx;
 
     // 检查性别按钮
-    for (const btn of this._buttonAreas.gender) {
+    for (const btn of this._buttonAreas.gender || []) {
       if (this._isInArea(x, y, btn)) {
         this.gender = btn.id;
-        // 重置头像到该性别的第一个
         this.avatarIndex = btn.id === 'male' ? 0 : 32;
         return { type: 'createCharacter', action: 'selectGender', gender: btn.id };
       }
     }
 
     // 检查头像按钮
-    for (const btn of this._buttonAreas.avatar) {
+    for (const btn of this._buttonAreas.avatar || []) {
       if (this._isInArea(x, y, btn)) {
         this.avatarIndex = btn.index;
         return { type: 'createCharacter', action: 'selectAvatar', index: btn.index };
@@ -375,13 +372,13 @@ export class CreateCharacterView {
     }
 
     // 检查随机姓名按钮
-    if (this._isInArea(x, y, this._buttonAreas.randomName)) {
+    if (this._buttonAreas.randomName && this._isInArea(x, y, this._buttonAreas.randomName)) {
       this.name = generateRandomName(this.gender);
       return { type: 'createCharacter', action: 'randomName', name: this.name };
     }
 
     // 检查天赋按钮
-    for (const btn of this._buttonAreas.talents) {
+    for (const btn of this._buttonAreas.talents || []) {
       if (this._isInArea(x, y, btn)) {
         this.selectedTalent = btn.id;
         return { type: 'createCharacter', action: 'selectTalent', talentId: btn.id };
@@ -389,7 +386,7 @@ export class CreateCharacterView {
     }
 
     // 检查出身按钮
-    for (const btn of this._buttonAreas.origins) {
+    for (const btn of this._buttonAreas.origins || []) {
       if (this._isInArea(x, y, btn)) {
         this.selectedOrigin = btn.id;
         return { type: 'createCharacter', action: 'selectOrigin', originId: btn.id };
@@ -397,7 +394,7 @@ export class CreateCharacterView {
     }
 
     // 检查开始按钮
-    if (this._isInArea(x, y, this._buttonAreas.startButton)) {
+    if (this._buttonAreas.startButton && this._isInArea(x, y, this._buttonAreas.startButton)) {
       if (this.name.length >= 2 && this.selectedTalent && this.selectedOrigin) {
         return {
           type: 'createCharacter',
@@ -421,30 +418,60 @@ export class CreateCharacterView {
     this.name = name;
   }
 
-  // 获取天赋加成文本
+  // 获取天赋加成文本（返回带颜色的文本数组）
   _getTalentBonusText(talent) {
     const bonuses = [];
-    if (talent.attackBonus > 0) bonuses.push(`攻击+${talent.attackBonus * 100}%`);
-    if (talent.physiqueBonus > 0) bonuses.push(`根骨+${talent.physiqueBonus * 100}%`);
-    if (talent.dropBonus > 0) bonuses.push(`掉落+${talent.dropBonus * 100}%`);
-    if (talent.critBonus > 0) bonuses.push(`暴击+${talent.critBonus * 100}%`);
-    if (talent.silverBonus > 0) bonuses.push(`银两+${talent.silverBonus * 100}%`);
-    return bonuses.join(' ');
+    if (talent.attackBonus > 0) bonuses.push({ text: `攻击+${talent.attackBonus * 100}%`, color: ATTR_COLORS.attack });
+    if (talent.physiqueBonus > 0) bonuses.push({ text: `根骨+${talent.physiqueBonus * 100}%`, color: ATTR_COLORS.physique });
+    if (talent.dropBonus > 0) bonuses.push({ text: `掉落+${talent.dropBonus * 100}%`, color: ATTR_COLORS.dropBonus });
+    if (talent.critBonus > 0) bonuses.push({ text: `暴击+${talent.critBonus * 100}%`, color: ATTR_COLORS.crit });
+    if (talent.silverBonus > 0) bonuses.push({ text: `银两+${talent.silverBonus * 100}%`, color: ATTR_COLORS.silverBonus });
+    return bonuses;
   }
 
-  // 获取出身加成文本
+  // 获取出身加成文本（返回带颜色的文本数组）
   _getOriginBonusText(origin) {
     const bonuses = [];
-    if (origin.attackBonus > 0) bonuses.push(`攻击+${origin.attackBonus * 100}%`);
-    if (origin.physiqueBonus > 0) bonuses.push(`根骨+${origin.physiqueBonus * 100}%`);
-    if (origin.dropBonus > 0) bonuses.push(`掉落+${origin.dropBonus * 100}%`);
-    if (origin.critBonus > 0) bonuses.push(`暴击+${origin.critBonus * 100}%`);
-    if (origin.silverBonus > 0) bonuses.push(`银两+${origin.silverBonus * 100}%`);
-    return bonuses.join(' ');
+    if (origin.attackBonus > 0) bonuses.push({ text: `攻击+${origin.attackBonus * 100}%`, color: ATTR_COLORS.attack });
+    if (origin.physiqueBonus > 0) bonuses.push({ text: `根骨+${origin.physiqueBonus * 100}%`, color: ATTR_COLORS.physique });
+    if (origin.dropBonus > 0) bonuses.push({ text: `掉落+${origin.dropBonus * 100}%`, color: ATTR_COLORS.dropBonus });
+    if (origin.critBonus > 0) bonuses.push({ text: `暴击+${origin.critBonus * 100}%`, color: ATTR_COLORS.crit });
+    if (origin.silverBonus > 0) bonuses.push({ text: `银两+${origin.silverBonus * 100}%`, color: ATTR_COLORS.silverBonus });
+    return bonuses;
+  }
+
+  // 渲染带颜色的加成文本（居中对齐）
+  _renderBonusText(ctx, bonuses, centerX, y, fontSize = '10px') {
+    if (!bonuses || bonuses.length === 0) return;
+
+    ctx.font = `${fontSize} PingFang SC, Microsoft YaHei, sans-serif`;
+    ctx.textAlign = 'left';
+
+    // 计算总宽度
+    let totalWidth = 0;
+    bonuses.forEach((bonus, index) => {
+      totalWidth += ctx.measureText(bonus.text).width;
+      if (index < bonuses.length - 1) {
+        totalWidth += 4; // 空格宽度
+      }
+    });
+
+    // 从中心向左偏移开始绘制
+    let currentX = centerX - totalWidth / 2;
+
+    bonuses.forEach((bonus, index) => {
+      ctx.fillStyle = bonus.color;
+      ctx.fillText(bonus.text, currentX, y);
+      currentX += ctx.measureText(bonus.text).width;
+      if (index < bonuses.length - 1) {
+        currentX += 4; // 空格
+      }
+    });
   }
 
   // 检查坐标是否在区域内
   _isInArea(x, y, area) {
+    if (!area) return false;
     return x >= area.x && x <= area.x + area.width && y >= area.y && y <= area.y + area.height;
   }
 

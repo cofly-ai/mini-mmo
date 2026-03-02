@@ -53,6 +53,21 @@ export const QUALITY_COLORS = {
   divine: '#F59E0B'
 };
 
+// 属性颜色（统一界面配色）
+export const ATTR_COLORS = {
+  attack: '#E94560',      // 攻击（红色）
+  defense: '#3B9DFE',     // 防御（蓝色）
+  dodge: '#5FB344',       // 回避/闪避（绿色）
+  physique: '#00FFE1',    // 根骨（青色）
+  combatPower: '#FFFFFF', // 战力（白色）
+  attackSpeed: '#FF69B4', // 攻速（粉色）
+  crit: '#FFD700',        // 暴击（金黄色）
+  critDamage: '#FFA500',  // 爆伤（橙色）
+  power: '#CDB089',       // 战力（金色）
+  dropBonus: '#50C878',   // 掉落（翡翠绿）
+  silverBonus: '#FFD700'   // 银两（金色）
+};
+
 // 装备品质名称
 export const QUALITY_NAMES = {
   novice: '凡品',

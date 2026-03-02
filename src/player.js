@@ -1,6 +1,8 @@
 // 玩家数据管理模块
 
 import { loadData, saveData, formatNumber, generateEquipment, generateMartialArt } from './utils';
+import { TALENTS } from './data/talents';
+import { ORIGINS } from './data/origins';
 
 const PLAYER_KEY = 'wuxia_player_data';
 
@@ -87,6 +89,26 @@ export function getBossHp(level) {
 
 export function getLevelReward(level) {
   return 50 + level * 50;
+}
+
+// 获取银两加成
+function getSilverBonus(player) {
+  let silverBonus = 0;
+  const talent = player.talent ? TALENTS[player.talent] : null;
+  const origin = player.origin ? ORIGINS[player.origin] : null;
+  if (talent) silverBonus += talent.silverBonus || 0;
+  if (origin) silverBonus += origin.silverBonus || 0;
+  return silverBonus;
+}
+
+// 获取掉落加成
+function getDropBonus(player) {
+  let dropBonus = 0;
+  const talent = player.talent ? TALENTS[player.talent] : null;
+  const origin = player.origin ? ORIGINS[player.origin] : null;
+  if (talent) dropBonus += talent.dropBonus || 0;
+  if (origin) dropBonus += origin.dropBonus || 0;
+  return dropBonus;
 }
 
 export class PlayerManager {
@@ -207,6 +229,19 @@ export class PlayerManager {
     return this.player.avatarIndex || 0;
   }
 
+  // 设置性别
+  setGender(gender) {
+    if (gender === 'male' || gender === 'female') {
+      this.player.gender = gender;
+      this.savePlayer();
+    }
+  }
+
+  // 获取性别
+  getGender() {
+    return this.player.gender || 'male';
+  }
+
   // 获取银两
   getSilver() {
     return this.player.silver;
@@ -325,13 +360,59 @@ export class PlayerManager {
       }
     });
 
-    // 获取暴击率和暴击伤害
-    const critRate = this.player.crit || 5;
+    // 获取天赋和出身的属性加成（作为独立乘区）
+    let attackBonus = 0;
+    let defenseBonus = 0;
+    let dodgeBonus = 0;
+    let physiqueBonus = 0;
+    let critBonus = 0;
+
+    const talent = this.player.talent ? TALENTS[this.player.talent] : null;
+    const origin = this.player.origin ? ORIGINS[this.player.origin] : null;
+
+    if (talent) {
+      attackBonus += talent.attackBonus || 0;
+      defenseBonus += talent.defenseBonus || 0;
+      dodgeBonus += talent.dodgeBonus || 0;
+      physiqueBonus += talent.physiqueBonus || 0;
+      critBonus += talent.critBonus || 0;
+    }
+    if (origin) {
+      attackBonus += origin.attackBonus || 0;
+      defenseBonus += origin.defenseBonus || 0;
+      dodgeBonus += origin.dodgeBonus || 0;
+      physiqueBonus += origin.physiqueBonus || 0;
+      critBonus += origin.critBonus || 0;
+    }
+
+    // 获取掉落和银两加成
+    let dropBonus = 0;
+    let silverBonus = 0;
+    if (talent) {
+      dropBonus += talent.dropBonus || 0;
+      silverBonus += talent.silverBonus || 0;
+    }
+    if (origin) {
+      dropBonus += origin.dropBonus || 0;
+      silverBonus += origin.silverBonus || 0;
+    }
+
+    // 应用属性加成（乘区）
+    totalAttack = Math.floor(totalAttack * (1 + attackBonus));
+    totalDefense = Math.floor(totalDefense * (1 + defenseBonus));
+    totalDodge = Math.floor(totalDodge * (1 + dodgeBonus));
+    // 根骨加成应用到系数计算中
+    const bonusPhysique = Math.floor(totalPhysique * physiqueBonus);
+    const effectivePhysique = totalPhysique + bonusPhysique;
+
+    // 获取暴击率和暴击伤害（应用暴击加成）
+    const baseCritRate = this.player.crit || 5;
+    const critRate = baseCritRate + (critBonus * 100); // 暴击加成转为百分比
     const critDamage = this.player.critDamage || 1.5;
 
     // 战斗系数 = 1 + (根骨 / 1000)，保留1位小数
-    // 每100点根骨增加0.1系数
-    const attackCoefficient = Math.round((1 + totalPhysique / 1000) * 10) / 10;
+    // 每100点根骨增加0.1系数（使用包含加成的根骨）
+    const attackCoefficient = Math.round((1 + effectivePhysique / 1000) * 10) / 10;
 
     // 暴击期望伤害加成 = 1 + 暴击率 × (暴击伤害 - 1)
     // 例如：5%暴击率，150%暴击伤害 = 1 + 0.05 × 0.5 = 1.025
@@ -359,13 +440,21 @@ export class PlayerManager {
       attack: totalAttack,
       defense: totalDefense,
       dodge: totalDodge,
-      physique: totalPhysique,
-      coefficient: attackCoefficient,
+      physique: effectivePhysique,
+      attackSpeed: attackCoefficient,
       critRate: critRate,
       critDamage: critDamage,
       critExpectation: critExpectation,
       damagePerHit: damagePerHit,
       damagePerSecond: damagePerSecond,
+      dropBonus: dropBonus,
+      silverBonus: silverBonus,
+      // 属性加成（供UI显示）
+      attackBonus: attackBonus,
+      defenseBonus: defenseBonus,
+      dodgeBonus: dodgeBonus,
+      physiqueBonus: physiqueBonus,
+      critBonus: critBonus,
       total: total
     };
   }
@@ -426,7 +515,7 @@ export class PlayerManager {
     // 获取战力（每秒伤害）
     const combatPower = this.calculateCombatPower(totalPhysique);
     const damagePerHit = combatPower.damagePerHit; // 每次攻击的伤害（不含系数）
-    const attackInterval = 1000 / (combatPower.coefficient || 1); // 攻击间隔（毫秒）= 1000 / 系数
+    const attackInterval = 1000 / (combatPower.attackSpeed || 1); // 攻击间隔（毫秒）= 1000 / 攻速
 
     // 执行攻击
     if (!battle.lastAttackTime) {
@@ -486,13 +575,15 @@ export class PlayerManager {
       if (battle.level >= battle.maxUnlockedLevel) {
         battle.maxUnlockedLevel = battle.level;
       }
-      // 发放奖励
-      const reward = getLevelReward(battle.level);
+      // 发放奖励（应用银两加成）
+      const baseReward = getLevelReward(battle.level);
+      const silverBonus = getSilverBonus(this.player);
+      const reward = Math.floor(baseReward * (1 + silverBonus));
       this.addSilver(reward);
 
       // 战斗胜利日志
       const winBattleTime = Math.floor(battle.battleTime);
-      this.addLog(`战斗胜利！获得 ${formatNumber(reward)} 银两`, 'pickup', winBattleTime);
+      this.addLog(`战斗胜利！获得 ${formatNumber(reward)} 银两${silverBonus > 0 ? ` (+${(silverBonus * 100).toFixed(0)}%)` : ''}`, 'pickup', winBattleTime);
 
       // 处理掉落
       if (this.onDrop) {
@@ -522,9 +613,10 @@ export class PlayerManager {
       battle.timeLeft = 0;
       battle.state = 'lose';
 
-      // 发放10%奖励
-      const reward = getLevelReward(battle.level);
-      const partialReward = Math.floor(reward * 0.1);
+      // 发放10%奖励（应用银两加成）
+      const baseReward = getLevelReward(battle.level);
+      const silverBonus = getSilverBonus(this.player);
+      const partialReward = Math.floor(baseReward * 0.1 * (1 + silverBonus));
       if (partialReward > 0) {
         this.addSilver(partialReward);
       }
@@ -688,15 +780,17 @@ export class PlayerManager {
     this.player.battle.logs = [];
   }
 
-  // 计算当前关卡的掉落率
+  // 计算当前关卡的掉落率（应用掉落加成）
   calculateDropRates(level) {
+    const dropBonus = getDropBonus(this.player);
     const increase = (level - 1) * DROP_CONFIG.rateIncreasePerLevel;
+    const multiplier = 1 + dropBonus;
     return {
-      novice: DROP_CONFIG.baseRates.novice + increase,
-      refined: DROP_CONFIG.baseRates.refined + increase,
-      epic: DROP_CONFIG.baseRates.epic + increase,
-      legendary: DROP_CONFIG.baseRates.legendary + increase,
-      divine: DROP_CONFIG.baseRates.divine + increase
+      novice: (DROP_CONFIG.baseRates.novice + increase) * multiplier,
+      refined: (DROP_CONFIG.baseRates.refined + increase) * multiplier,
+      epic: (DROP_CONFIG.baseRates.epic + increase) * multiplier,
+      legendary: (DROP_CONFIG.baseRates.legendary + increase) * multiplier,
+      divine: (DROP_CONFIG.baseRates.divine + increase) * multiplier
     };
   }
 

@@ -8,7 +8,11 @@ import { MarketView } from './ui/marketView';
 import { InventoryView } from './ui/inventoryView';
 import { IndustryView } from './ui/industryView';
 import { CreateCharacterView } from './ui/createCharacterView';
-import { formatNumber } from './utils';
+import { AvatarPickerView } from './ui/avatarPickerView';
+import { formatNumber, ATTR_COLORS } from './utils';
+import { PlayerDetailView } from './ui/playerDetailView';
+import { TALENTS } from './data/talents';
+import { ORIGINS } from './data/origins';
 
 export class UIManager extends UIEngine {
   constructor(canvas, canvasWidth, canvasHeight) {
@@ -17,12 +21,20 @@ export class UIManager extends UIEngine {
 
     // 公共UI状态
     this.showPlayerDetail = false;
-    this.showAvatarPicker = false; // 是否显示头像选择器
+    this.showAvatarPickerModal = false; // 是否显示头像选择弹层（区分性别）
     this.showCreateCharacter = false; // 是否显示创建角色界面
 
     // 创建角色视图（覆盖全屏）
     this.createCharacterView = new CreateCharacterView({ x: 0, y: 0, width: canvasWidth, height: canvasHeight });
     this.createCharacterView.visible = false;
+
+    // 头像选择弹层视图
+    this.avatarPickerView = new AvatarPickerView({ x: 0, y: 0, width: canvasWidth, height: canvasHeight });
+    this.avatarPickerView.visible = false;
+
+    // 玩家详情弹层视图
+    this.playerDetailView = new PlayerDetailView({ x: 0, y: 0, width: canvasWidth, height: canvasHeight });
+    this.playerDetailView.visible = false;
 
     // 颜色主题（用于兼容现有渲染）
     this.colors = this.theme;
@@ -74,8 +86,8 @@ export class UIManager extends UIEngine {
     // 加载头像图片（使用 Tiles 控件）
     this.characterTiles = new Tiles({
       imageSrc: './src/assets/characters.jpg',
-      tileWidth: 128,
-      tileHeight: 128,
+      tileWidth: 256,
+      tileHeight: 256,
       columns: 8,
       rows: 8
     });
@@ -176,7 +188,34 @@ export class UIManager extends UIEngine {
   _handleInteraction(x, y) {
     this.lastClickTime = Date.now();
 
-    // 1. 如果是创建角色模式，优先处理创建角色界面的点击
+    // 1. 如果是头像选择弹层模式，优先处理头像选择弹层的点击
+    if (this.showAvatarPickerModal) {
+      // 先设置回调函数
+      this.avatarPickerView.onSelect = (avatarIndex, gender) => {
+        this.showAvatarPickerModal = false;
+        // 不关闭详情弹层，用户选择头像后返回详情
+      };
+      this.avatarPickerView.onClose = () => {
+        this.showAvatarPickerModal = false;
+      };
+
+      const pickerAction = this.avatarPickerView.handleClick(x, y);
+
+      // 检查是否需要返回选择头像事件
+      if (this.avatarPickerView._selectedAvatar !== undefined) {
+        const result = {
+          type: 'selectAvatar',
+          index: this.avatarPickerView._selectedAvatar,
+          gender: this.avatarPickerView.gender
+        };
+        this.avatarPickerView._selectedAvatar = undefined;
+        return result;
+      }
+
+      return pickerAction;
+    }
+
+    // 2. 如果是创建角色模式，优先处理创建角色界面的点击
     if (this.showCreateCharacter) {
       const createAction = this.createCharacterView.handleClick(x, y);
       if (createAction) {
@@ -185,13 +224,13 @@ export class UIManager extends UIEngine {
       return;
     }
 
-    // 2. 先处理公共UI的点击（人物详情弹层、头像、底部导航）
+    // 3. 先处理公共UI的点击（人物详情弹层、头像、底部导航）
     const commonAction = this._handleCommonClick(x, y);
     if (commonAction !== undefined) {
       return commonAction;
     }
 
-    // 3. 传递给当前视图处理特定逻辑（按照 UIEngine 模式）
+    // 4. 传递给当前视图处理特定逻辑（按照 UIEngine 模式）
     if (this.currentView && this.currentView.handleClick) {
       const viewAction = this.currentView.handleClick(x, y);
       if (viewAction) {
@@ -202,50 +241,44 @@ export class UIManager extends UIEngine {
 
   // 处理公共UI点击（banner、底部导航、弹层）
   _handleCommonClick(x, y) {
+    // 处理头像选择弹层
+    if (this.showAvatarPickerModal) {
+      // 头像选择弹层的点击由 avatarPickerView 处理
+      return;
+    }
+
     // 处理人物详情弹层
     if (this.showPlayerDetail) {
-      const panelHeight = this.showAvatarPicker ? 520 : 450;
+      const panelHeight = 480;
       const panelX = 20;
-      const panelY = 80;
+      const panelY = 90;
 
-      // 点击遮罩关闭（如果在选择头像模式，先关闭选择器）
+      // 点击遮罩关闭
       const pWidth = this.width - 40;
       if (!this._isInPanel(x, y, panelX, panelY, pWidth, panelHeight)) {
-        if (this.showAvatarPicker) {
-          this.showAvatarPicker = false;
-        } else {
-          this.showPlayerDetail = false;
-        }
+        this.showPlayerDetail = false;
         return { type: 'closePlayerDetail' };
       }
 
       // 关闭按钮
       if (this._isCloseButtonClicked(x, y, panelHeight)) {
         this.showPlayerDetail = false;
-        this.showAvatarPicker = false;
         return true;
       }
 
-      // 换头像按钮
-      if (this._isChangeAvatarButtonClicked(x, y, panelHeight)) {
-        this.showAvatarPicker = !this.showAvatarPicker;
-        return true;
-      }
-
-      // 头像选择器
-      if (this.showAvatarPicker) {
-        const avatarIndex = this._getAvatarIndexFromClick(x, y, panelX, panelY, panelHeight);
-        if (avatarIndex !== null) {
-          this.showAvatarPicker = false;
-          this.showPlayerDetail = false;
-          return { type: 'selectAvatar', index: avatarIndex };
+      // 点击头像 - 打开头像选择弹层
+      if (this._isDetailAvatarClicked(x, y, panelHeight)) {
+        this.showAvatarPickerModal = true;
+        // 设置头像选择器的初始玩家数据
+        if (this.avatarPickerView && this._currentPlayer) {
+          this.avatarPickerView.setPlayerData(this._currentPlayer);
         }
+        return true;
       }
 
       // 删除存档按钮
       if (this._isDeleteButtonClicked(x, y, panelHeight)) {
         this.showPlayerDetail = false;
-        this.showAvatarPicker = false;
         return { type: 'deleteSave' };
       }
 
@@ -255,7 +288,6 @@ export class UIManager extends UIEngine {
     // 检测头像点击
     if (this._isAvatarClicked(x, y)) {
       this.showPlayerDetail = true;
-      this.showAvatarPicker = false;
       return;
     }
 
@@ -278,23 +310,20 @@ export class UIManager extends UIEngine {
     return x >= panelX && x <= panelX + panelWidth && y >= panelY && y <= panelY + panelHeight;
   }
 
-  // 检测换头像按钮点击
-  _isChangeAvatarButtonClicked(x, y, panelHeight) {
+  // 检测详情弹层中的头像点击
+  _isDetailAvatarClicked(x, y, panelHeight) {
     const panelX = 20;
-    const panelY = 80;
+    const panelY = 90;
     const leftPanelX = panelX + 20;
     const leftPanelWidth = 120;
     const avatarX = leftPanelX + leftPanelWidth / 2;
     const avatarY = panelY + 80;
-    const avatarSize = 64;
+    const avatarRadius = 32; // 64 / 2
 
-    const changeAvatarBtnY = avatarY + avatarSize / 2 + 15;
-    const changeAvatarBtnWidth = 80;
-    const changeAvatarBtnHeight = 28;
-    const changeAvatarBtnX = avatarX - changeAvatarBtnWidth / 2;
-
-    return x >= changeAvatarBtnX && x <= changeAvatarBtnX + changeAvatarBtnWidth &&
-           y >= changeAvatarBtnY && y <= changeAvatarBtnY + changeAvatarBtnHeight;
+    // 检测是否点击在头像圆形区域内
+    const dx = x - avatarX;
+    const dy = y - avatarY;
+    return dx * dx + dy * dy <= avatarRadius * avatarRadius;
   }
 
   // 从点击坐标获取头像索引
@@ -326,35 +355,67 @@ export class UIManager extends UIEngine {
 
   // 渲染（覆盖父类方法）
   render(viewData) {
-    const { player, combatPower, coefficient, silverChange, combatPowerChange, equipment, martialArts, inventorySize, maxInventorySize } = viewData;
+    const { player, combatPower, attackSpeed, silverChange, combatPowerChange, equipment, martialArts, inventorySize, maxInventorySize } = viewData;
+
+    // 保存当前玩家数据供头像选择器使用
+    this._currentPlayer = player;
 
     // 1. 渲染背景
     this.ctx.fillStyle = this.colors.bg;
     this.ctx.fillRect(0, 0, this.width, this.height);
 
-    // 2. 如果是创建角色模式，渲染创建角色界面
+    // 2. 如果是头像选择弹层模式，渲染背景和弹层
+    if (this.showAvatarPickerModal) {
+      // 渲染半透明背景
+      this.ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+      this.ctx.fillRect(0, 0, this.width, this.height);
+
+      // 渲染头像选择弹层
+      this.avatarPickerView.visible = true;
+      this.avatarPickerView.ctx = this.ctx;
+      this.avatarPickerView.canvas = this.canvas;
+      this.avatarPickerView.colors = this.colors;
+      this.avatarPickerView.renderContent(viewData);
+      return;
+    }
+
+    this.avatarPickerView.visible = false;
+
+    // 3. 如果是创建角色模式，渲染创建角色界面
     if (this.showCreateCharacter) {
       this.createCharacterView.visible = true;
-      this.createCharacterView.renderContent(this.ctx, { colors: this.colors });
+      // 确保 Viewport 有正确的上下文
+      this.createCharacterView.ctx = this.ctx;
+      this.createCharacterView.canvas = this.canvas;
+      this.createCharacterView.colors = this.colors;
+      // 调用 renderContent 渲染自定义内容
+      this.createCharacterView.renderContent({ colors: this.colors });
       return;
     }
 
     this.createCharacterView.visible = false;
 
-    // 3. 渲染统一顶部Banner
+    // 4. 渲染统一顶部Banner
     this._renderBanner(player, combatPower, silverChange, combatPowerChange, inventorySize, maxInventorySize);
 
-    // 3. 渲染当前视图内容（视图使用构造时传入的 x, y, width, height）
+    // 5. 渲染当前视图内容（视图使用构造时传入的 x, y, width, height）
     if (this.currentView && this.currentView.renderContent) {
       this.currentView.renderContent(viewData);
     }
 
-    // 4. 渲染底部导航
+    // 6. 渲染底部导航
     this._renderBottomButtons(this.currentViewName);
 
-    // 5. 渲染人物详情弹层
+    // 7. 渲染人物详情弹层
     if (this.showPlayerDetail) {
-      this._renderPlayerDetailModal(player, combatPower, equipment, martialArts);
+      // 使用新的 playerDetailView
+      this.playerDetailView.visible = true;
+      this.playerDetailView.ctx = this.ctx;
+      this.playerDetailView.canvas = this.canvas;
+      this.playerDetailView.colors = this.colors;
+      this.playerDetailView.renderContent({ player, combatPower, equipment, martialArts });
+    } else {
+      this.playerDetailView.visible = false;
     }
   }
 
@@ -497,140 +558,6 @@ export class UIManager extends UIEngine {
     });
   }
 
-  // 渲染人物详情弹层
-  _renderPlayerDetailModal(player, combatPower, equipment, martialArts) {
-    const { ctx, width, colors, characterTiles, showAvatarPicker } = this;
-    const panelWidth = width - 40;
-    const panelHeight = showAvatarPicker ? 520 : 450;
-    const panelX = 20;
-    const panelY = 80;
-
-    // 遮罩
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
-    ctx.fillRect(0, 0, width, this.height);
-
-    // 面板背景
-    ctx.fillStyle = colors.panel;
-    this._drawRoundedRect(panelX, panelY, panelWidth, panelHeight, 12);
-    ctx.fill();
-
-    // 标题
-    this.detailTitleText.setText(`${player?.name || '侠'} 的详情`);
-    this.detailTitleText.setPosition(width / 2, panelY + 30);
-    this.detailTitleText.render(ctx);
-
-    // 左侧区域：头像
-    const leftPanelX = panelX + 20;
-    const leftPanelWidth = 120;
-    const avatarSize = 64;
-    const avatarX = leftPanelX + leftPanelWidth / 2;
-    const avatarY = panelY + 80;
-
-    // 绘制头像（大尺寸）
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(avatarX, avatarY, avatarSize / 2, 0, Math.PI * 2);
-    ctx.closePath();
-    ctx.clip();
-
-    if (characterTiles && characterTiles.loaded) {
-      const avatarIndex = player?.avatarIndex || 0;
-      characterTiles.drawTile(ctx, avatarIndex, avatarX - avatarSize / 2, avatarY - avatarSize / 2, avatarSize, avatarSize);
-    } else {
-      ctx.fillStyle = colors.accent;
-      ctx.fillRect(avatarX - avatarSize / 2, avatarY - avatarSize / 2, avatarSize, avatarSize);
-    }
-    ctx.restore();
-
-    // 头像边框
-    ctx.strokeStyle = colors.accent;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(avatarX, avatarY, avatarSize / 2, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // 换头像按钮
-    const changeAvatarBtnY = avatarY + avatarSize / 2 + 15;
-    const changeAvatarBtnWidth = 80;
-    const changeAvatarBtnHeight = 28;
-    const changeAvatarBtnX = avatarX - changeAvatarBtnWidth / 2;
-
-    ctx.fillStyle = colors.accent;
-    this._drawRoundedRect(changeAvatarBtnX, changeAvatarBtnY, changeAvatarBtnWidth, changeAvatarBtnHeight, 5);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('换头像', avatarX, changeAvatarBtnY + 18);
-
-    // 右侧区域：属性信息
-    const rightPanelX = leftPanelX + leftPanelWidth + 20;
-    const rightPanelWidth = panelWidth - leftPanelWidth - 60;
-
-    // 总战力
-    this.detailTotalPowerText.setText(`总战力: ${formatNumber(combatPower?.total || 0)}`);
-    this.detailTotalPowerText.setPosition(rightPanelX, panelY + 60);
-    this.detailTotalPowerText.render(ctx);
-
-    // 分隔线
-    ctx.strokeStyle = colors.border;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(rightPanelX, panelY + 75);
-    ctx.lineTo(rightPanelX + rightPanelWidth, panelY + 75);
-    ctx.stroke();
-
-    // 攻击
-    this.detailAttackText.setText(`攻击: ${formatNumber(combatPower?.attack || 0)}`);
-    this.detailAttackText.setPosition(rightPanelX, panelY + 95);
-    this.detailAttackText.render(ctx);
-
-    // 防御
-    this.detailDefenseText.setText(`防御: ${formatNumber(combatPower?.defense || 0)}`);
-    this.detailDefenseText.setPosition(rightPanelX, panelY + 120);
-    this.detailDefenseText.render(ctx);
-
-    // 闪避
-    this.detailDodgeText.setText(`闪避: ${formatNumber(combatPower?.dodge || 0)}`);
-    this.detailDodgeText.setPosition(rightPanelX, panelY + 145);
-    this.detailDodgeText.render(ctx);
-
-    // 根骨（使用绿色）
-    ctx.fillStyle = '#00ffe1';
-    ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(`根骨: ${formatNumber(combatPower?.physique || 0)}`, rightPanelX, panelY + 170);
-
-    // 系数（使用粉色）
-    ctx.fillStyle = colors.pink || '#ff69b4';
-    ctx.fillText(`系数: ${(combatPower?.coefficient || 1).toFixed(1)}x`, rightPanelX, panelY + 195);
-
-    // 关闭按钮
-    ctx.fillStyle = colors.accent;
-    const closeBtnX = panelX + panelWidth - 60;
-    const closeBtnY = panelY + 15;
-    this._drawRoundedRect(closeBtnX, closeBtnY, 40, 25, 5);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.fillText('关闭', closeBtnX + 20, closeBtnY + 17);
-
-    // 头像选择器
-    if (showAvatarPicker) {
-      this._renderAvatarPicker(ctx, panelX, panelY, panelWidth, panelHeight, player?.avatarIndex || 0);
-    }
-
-    // 删除存档按钮
-    const deleteBtnY = panelY + panelHeight - 50;
-    ctx.fillStyle = colors.attack;
-    this._drawRoundedRect(panelX + 20, deleteBtnY, panelWidth - 40, 30, 5);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText('删除存档', panelX + panelWidth / 2, deleteBtnY + 20);
-
-    ctx.textAlign = 'left';
-  }
-
   // 渲染头像选择器
   _renderAvatarPicker(ctx, panelX, panelY, panelWidth, panelHeight, selectedIndex) {
     const { ctx: _ctx, width, colors, characterTiles } = this;
@@ -708,10 +635,10 @@ export class UIManager extends UIEngine {
   // 检测关闭按钮点击
   _isCloseButtonClicked(x, y, panelHeight) {
     const panelX = 20;
-    const panelY = 100;
+    const panelY = 90;
     const panelWidth = this.width - 40;
     const closeBtnX = panelX + panelWidth - 60;
-    const closeBtnY = panelY + 15;
+    const closeBtnY = panelY + 12;
 
     return x >= closeBtnX && x <= closeBtnX + 40 && y >= closeBtnY && y <= closeBtnY + 25;
   }
@@ -719,7 +646,7 @@ export class UIManager extends UIEngine {
   // 检测删除按钮点击
   _isDeleteButtonClicked(x, y, panelHeight) {
     const panelX = 20;
-    const panelY = 100;
+    const panelY = 90;
     const panelWidth = this.width - 40;
 
     return x >= panelX + 20 && x <= panelX + panelWidth - 20 &&
