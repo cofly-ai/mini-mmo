@@ -1,10 +1,11 @@
 // 产业界面组件
-// 继承自 Viewport，使用 addChild 添加子控件
+// 继承自 Viewport，使用标准UI控件
 
 import { Viewport } from '../engine/viewport';
-import { formatNumber, QUALITY_COLORS, INDUSTRY_TYPES, INDUSTRY_ITEMS } from '../utils';
-import { getUpgradeItemRequirements } from '../industry';
+import { TextBlock } from '../engine/textBlock.js';
 import { Button } from '../engine/button.js';
+import { formatNumber, QUALITY_COLORS } from '../utils';
+import { getUpgradeItemRequirements } from '../industry';
 
 export class IndustryView extends Viewport {
   constructor(options = {}) {
@@ -23,11 +24,109 @@ export class IndustryView extends Viewport {
     // 升级弹窗状态
     this.showUpgradeModal = false;
     this.upgradeIndustryType = null;
-    this.upgradeRequirements = [];
     this.lastViewData = null;
 
-    // 升级按钮数组（通过 addChild 添加）
-    this.upgradeButtons = [];
+    // ========== 预创建标准控件 ==========
+
+    // 标题文本
+    this.titleText = new TextBlock({
+      text: '产业系统',
+      font: 'bold 16px PingFang SC, Microsoft YaHei, sans-serif',
+      color: null, // 使用 theme
+      textAlign: 'center'
+    });
+    this.addChild(this.titleText);
+
+    // 总收入文本
+    this.totalIncomeText = new TextBlock({
+      text: '',
+      font: '14px PingFang SC, Microsoft YaHei, sans-serif',
+      color: null, // 使用 theme gold
+      textAlign: 'center'
+    });
+    this.addChild(this.totalIncomeText);
+
+    // 创建4个产业的卡片控件
+    this.industryCards = [];
+    for (let i = 0; i < 4; i++) {
+      const card = {
+        // 卡片背景Panel（预留）
+        panel: null,
+        // 产业名称和等级
+        nameText: new TextBlock({
+          font: 'bold 15px PingFang SC, Microsoft YaHei, sans-serif',
+          color: null,
+          textAlign: 'left'
+        }),
+        // 每秒收入
+        incomeText: new TextBlock({
+          font: '13px PingFang SC, Microsoft YaHei, sans-serif',
+          color: null, // gold
+          textAlign: 'right'
+        }),
+        // 产业介绍
+        descText: new TextBlock({
+          font: '12px PingFang SC, Microsoft YaHei, sans-serif',
+          color: null, // textSecondary
+          textAlign: 'left'
+        }),
+        // 升级按钮
+        upgradeBtn: new Button({
+          text: '升级',
+          normalColor: null,
+          pressedColor: null,
+          textColor: null,
+          font: '12px PingFang SC, Microsoft YaHei, sans-serif',
+          borderRadius: 6,
+          enabled: true,
+          action: 'openUpgradeModal',
+          actionData: {}
+        })
+      };
+      this.industryCards.push(card);
+      this.addChild(card.nameText);
+      this.addChild(card.incomeText);
+      this.addChild(card.descText);
+      this.addChild(card.upgradeBtn);
+    }
+
+    // 弹窗标题
+    this.upgradeTitleText = new TextBlock({
+      font: 'bold 16px PingFang SC, Microsoft YaHei, sans-serif',
+      color: null,
+      textAlign: 'center'
+    });
+
+    // 升级需求文本（最多3个）
+    this.upgradeReqTexts = [];
+    for (let i = 0; i < 3; i++) {
+      const reqText = new TextBlock({
+        font: '13px PingFang SC, Microsoft YaHei, sans-serif',
+        color: null,
+        textAlign: 'left'
+      });
+      this.upgradeReqTexts.push(reqText);
+    }
+
+    // 确认按钮
+    this.confirmBtn = new Button({
+      text: '确认',
+      normalColor: null,
+      pressedColor: null,
+      textColor: null,
+      font: '14px PingFang SC, Microsoft YaHei, sans-serif',
+      borderRadius: 6
+    });
+
+    // 取消按钮
+    this.cancelBtn = new Button({
+      text: '取消',
+      normalColor: null,
+      pressedColor: null,
+      textColor: null,
+      font: '14px PingFang SC, Microsoft YaHei, sans-serif',
+      borderRadius: 6
+    });
   }
 
   // 计算产业收入
@@ -38,7 +137,6 @@ export class IndustryView extends Viewport {
     const mod = level % 10;
 
     let offset;
-
     if (mod === 0) {
       offset = 0;
     } else {
@@ -61,19 +159,15 @@ export class IndustryView extends Viewport {
     // 保存viewData供弹窗使用
     this.lastViewData = viewData;
 
-    // 重置升级按钮数组（使用Button组件）
-    this.upgradeButtons = [];
-    const industryKeys = Object.keys(industries);
-
     // 内容区域从Banner下方开始
     const bannerHeight = 50;
     const contentStartY = topSafeArea + bannerHeight;
 
-    // 标题
-    ctx.fillStyle = colors.text;
-    ctx.font = 'bold 16px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('产业系统', width / 2, contentStartY + 25);
+    // 标题位置（x为内容区域左边缘，width为内容区域宽度，这样居中才能正确计算）
+    this.titleText.setPosition(padding, contentStartY + 25);
+    this.titleText.setSize(width - padding * 2, 30);
+    this.titleText.setColor(colors.text);
+    this.titleText.render(ctx);
 
     // 计算总收入
     let totalIncome = 0;
@@ -82,24 +176,26 @@ export class IndustryView extends Viewport {
       totalIncome += this.calculateIndustryIncome(industry.level);
     });
 
-    // 显示总收入
-    const totalY = contentStartY + 55;
-    ctx.fillStyle = colors.gold;
-    ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.fillText(`每秒收入: ${formatNumber(totalIncome)}银两`, width / 2, totalY);
+    // 总收入文本
+    this.totalIncomeText.setText(`每秒收入: ${formatNumber(totalIncome)}银两`);
+    this.totalIncomeText.setPosition(padding, contentStartY + 55);
+    this.totalIncomeText.setSize(width - padding * 2, 25);
+    this.totalIncomeText.setColor(colors.gold);
+    this.totalIncomeText.render(ctx);
 
-    // 渲染产业列表
-    const listStartY = totalY + 30;
+    // 渲染产业卡片
+    const listStartY = contentStartY + 85;
     const cardHeight = 85;
     const cardGap = 10;
+    const cardWidth = width - padding * 2;
 
     this.industryTypes.forEach((ind, index) => {
       const industry = industries[ind.key];
       const income = this.calculateIndustryIncome(industry.level);
       const cardY = listStartY + index * (cardHeight + cardGap);
-      const cardWidth = width - padding * 2;
+      const canUpgrade = industry.level < 100;
 
-      // 卡片背景
+      // 卡片背景（使用原生绘制）
       ctx.fillStyle = colors.panel;
       this.drawRoundedRect(ctx, padding, cardY, cardWidth, cardHeight, 10);
       ctx.fill();
@@ -108,48 +204,43 @@ export class IndustryView extends Viewport {
       this.drawRoundedRect(ctx, padding, cardY, cardWidth, cardHeight, 10);
       ctx.stroke();
 
-      // 左上角：产业名称和等级
-      ctx.fillStyle = colors.text;
-      ctx.font = 'bold 15px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText(`${ind.name} Lv.${industry.level}`, padding + 15, cardY + 20);
+      const card = this.industryCards[index];
 
-      // 右上角：每秒收入
-      ctx.fillStyle = colors.gold;
-      ctx.font = '13px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(`${formatNumber(income)}银两/秒`, padding + cardWidth - 15, cardY + 20);
+      // 产业名称和等级
+      card.nameText.setText(`${ind.name} Lv.${industry.level}`);
+      card.nameText.setPosition(padding + 15, cardY + 20);
+      card.nameText.setColor(colors.text);
 
-      // 下方：产业介绍
-      ctx.fillStyle = colors.textSecondary;
-      ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText(ind.desc, padding + 15, cardY + 42);
+      // 每秒收入
+      card.incomeText.setText(`${formatNumber(income)}银两/秒`);
+      card.incomeText.setPosition(padding + cardWidth - 15, cardY + 20);
+      card.incomeText.setColor(colors.gold);
 
-      // 升级按钮（使用Button组件）
+      // 产业介绍
+      card.descText.setText(ind.desc);
+      card.descText.setPosition(padding + 15, cardY + 42);
+      card.descText.setColor(colors.textSecondary);
+
+      // 升级按钮
       const btnWidth = 60;
       const btnHeight = 28;
       const btnX = padding + cardWidth - btnWidth - 15;
       const btnY = cardY + cardHeight - 38;
 
-      const canUpgrade = industry.level < 100;
-      const btn = new Button({
-        x: btnX,
-        y: btnY,
-        width: btnWidth,
-        height: btnHeight,
-        text: canUpgrade ? '升级' : '满级',
-        normalColor: canUpgrade ? colors.accent : colors.bgLight,
-        pressedColor: canUpgrade ? colors.accent : colors.bgLight,
-        textColor: canUpgrade ? colors.text : colors.textSecondary,
-        font: '12px PingFang SC, Microsoft YaHei, sans-serif',
-        borderRadius: 6,
-        enabled: canUpgrade,
-        action: canUpgrade ? 'openUpgradeModal' : null,
-        actionData: { industryType: ind.key }
-      });
-      btn.render(ctx);
-      this.upgradeButtons.push(btn);
+      card.upgradeBtn.setPosition(btnX, btnY);
+      card.upgradeBtn.setSize(btnWidth, btnHeight);
+      card.upgradeBtn.setText(canUpgrade ? '升级' : '满级');
+      card.upgradeBtn.setEnabled(canUpgrade);
+      card.upgradeBtn.setNormalColor(canUpgrade ? colors.accent : colors.bgLight);
+      card.upgradeBtn.setPressedColor(canUpgrade ? colors.accent : colors.bgLight);
+      card.upgradeBtn.setTextColor(canUpgrade ? colors.text : colors.textSecondary);
+      card.upgradeBtn.actionData = { industryType: ind.key };
+
+      // 渲染文本和按钮
+      card.nameText.render(ctx);
+      card.incomeText.render(ctx);
+      card.descText.render(ctx);
+      card.upgradeBtn.render(ctx);
     });
 
     // 渲染升级弹窗
@@ -163,62 +254,34 @@ export class IndustryView extends Viewport {
     const { ctx, width, height, colors } = this;
     const { industries, industryItems } = this.lastViewData;
 
-    // 半透明遮罩
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-    ctx.fillRect(0, 0, width, height);
+    const industry = industries[this.upgradeIndustryType];
+    const industryInfo = this.industryTypes.find(t => t.key === this.upgradeIndustryType);
+    const industryName = industryInfo ? industryInfo.name : '';
 
-    // 弹窗面板
+    // 弹窗位置
     const panelWidth = width - 80;
     const panelHeight = 200;
     const panelX = 40;
-    const panelY = (height - panelHeight) / 2 - 20;
+    const panelY = height / 2 - 100;
 
-    // 面板背景
+    // 绘制半透明遮罩
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.fillRect(0, 0, width, height);
+
+    // 绘制弹窗背景
     ctx.fillStyle = colors.panel;
     this.drawRoundedRect(ctx, panelX, panelY, panelWidth, panelHeight, 12);
     ctx.fill();
 
     // 标题
-    const industry = industries[this.upgradeIndustryType];
-    const industryInfo = this.industryTypes.find(t => t.key === this.upgradeIndustryType);
-    const industryName = industryInfo ? industryInfo.name : '';
-    ctx.fillStyle = colors.text;
-    ctx.font = 'bold 16px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${industryName}升级确认`, width / 2, panelY + 30);
+    this.upgradeTitleText.setText(`${industryName}升级确认`);
+    this.upgradeTitleText.setPosition(panelX, panelY + 30);
+    this.upgradeTitleText.setSize(panelWidth, 30);
+    this.upgradeTitleText.setColor(colors.text);
 
-    // 显示升级所需道具
+    // 升级需求
     const requirements = getUpgradeItemRequirements(industry.level, this.upgradeIndustryType);
-    let reqY = panelY + 60;
-    ctx.font = '13px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.textAlign = 'left';
-
-    if (requirements.length === 0) {
-      ctx.fillStyle = colors.textSecondary;
-      ctx.fillText('升级到Lv.' + (industry.level + 1), panelX + 20, reqY);
-    } else {
-      requirements.forEach((req, index) => {
-        const itemKey = `${this.upgradeIndustryType}_${req.quality}`;
-        const hasCount = industryItems[itemKey] || 0;
-        const hasEnough = hasCount >= req.count;
-
-        const color = QUALITY_COLORS[req.quality] || colors.text;
-        ctx.fillStyle = color;
-        ctx.fillText(`[${req.name}]`, panelX + 20, reqY + index * 22);
-
-        ctx.fillStyle = hasEnough ? colors.green : '#e94560';
-        ctx.fillText(` ${hasCount} / ${req.count}`, panelX + 60, reqY + index * 22);
-      });
-    }
-
-    // 按钮
-    const btnWidth = 80;
-    const btnHeight = 32;
-    const btnGap = 20;
-
-    // 确认按钮
-    const confirmBtnX = panelX + panelWidth / 2 - btnWidth - btnGap / 2;
-    const confirmBtnY = panelY + panelHeight - 50;
+    const reqY = panelY + 60;
 
     // 检查是否可以升级
     let canUpgrade = true;
@@ -227,72 +290,94 @@ export class IndustryView extends Viewport {
       const hasCount = industryItems[itemKey] || 0;
       if (hasCount < req.count) canUpgrade = false;
     });
-
-    // 保存状态供点击处理使用
     this.lastCanUpgrade = canUpgrade;
 
-    ctx.fillStyle = canUpgrade ? colors.accent : colors.bgLight;
-    this.drawRoundedRect(ctx, confirmBtnX, confirmBtnY, btnWidth, btnHeight, 6);
-    ctx.fill();
-    ctx.fillStyle = canUpgrade ? colors.text : colors.textSecondary;
-    ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(canUpgrade ? '确认' : '材料不足', confirmBtnX + btnWidth / 2, confirmBtnY + btnHeight / 2);
+    // 显示需求
+    this.upgradeReqTexts.forEach((reqText, index) => {
+      if (index < requirements.length) {
+        const req = requirements[index];
+        const itemKey = `${this.upgradeIndustryType}_${req.quality}`;
+        const hasCount = industryItems[itemKey] || 0;
+        const hasEnough = hasCount >= req.count;
+
+        reqText.setText(`[${req.name}] ${hasCount} / ${req.count}`);
+        reqText.setPosition(panelX + 20, reqY + index * 22);
+        // 材料充足显示绿色，不足显示红色
+        reqText.setColor(hasEnough ? '#5FB344' : '#e94560');
+      } else if (index === 0 && requirements.length === 0) {
+        reqText.setText(`升级到Lv.${industry.level + 1}`);
+        reqText.setPosition(panelX + 20, reqY);
+        reqText.setColor(colors.textSecondary);
+      }
+      reqText.render(ctx);
+    });
+
+    // 按钮位置
+    const btnWidth = 80;
+    const btnHeight = 32;
+    const btnGap = 20;
+    const btnY = panelY + panelHeight - 50;
+
+    // 确认按钮
+    this.confirmBtn.setPosition(panelX + panelWidth / 2 - btnWidth - btnGap / 2, btnY);
+    this.confirmBtn.setSize(btnWidth, btnHeight);
+    this.confirmBtn.setText(canUpgrade ? '确认' : '材料不足');
+    this.confirmBtn.setEnabled(canUpgrade);
+    this.confirmBtn.setNormalColor(canUpgrade ? colors.accent : colors.bgLight);
+    this.confirmBtn.setPressedColor(canUpgrade ? colors.accent : colors.bgLight);
+    this.confirmBtn.setTextColor(canUpgrade ? colors.text : colors.textSecondary);
+    this.confirmBtn.render(ctx);
 
     // 取消按钮
-    const cancelBtnX = panelX + panelWidth / 2 + btnGap / 2;
-    ctx.fillStyle = colors.bgLight;
-    this.drawRoundedRect(ctx, cancelBtnX, confirmBtnY, btnWidth, btnHeight, 6);
-    ctx.fill();
-    ctx.fillStyle = colors.text;
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText('取消', cancelBtnX + btnWidth / 2, confirmBtnY + btnHeight / 2);
+    this.cancelBtn.setPosition(panelX + panelWidth / 2 + btnGap / 2, btnY);
+    this.cancelBtn.setSize(btnWidth, btnHeight);
+    this.cancelBtn.setNormalColor(colors.accent);
+    this.cancelBtn.setPressedColor(colors.accent);
+    this.cancelBtn.setTextColor(colors.text);
+    this.cancelBtn.render(ctx);
 
-    // 存储按钮区域
-    this.lastModalBtn = {
-      confirm: { x: confirmBtnX, y: confirmBtnY, width: btnWidth, height: btnHeight },
-      cancel: { x: cancelBtnX, y: confirmBtnY, width: btnWidth, height: btnHeight }
-    };
+    // 渲染标题
+    this.upgradeTitleText.render(ctx);
   }
 
   // 处理点击
   handleClick(x, y) {
     // 处理弹窗按钮点击
-    if (this.showUpgradeModal && this.lastModalBtn) {
+    if (this.showUpgradeModal) {
       // 确认按钮
-      const confirmBtn = this.lastModalBtn.confirm;
-      if (x >= confirmBtn.x && x <= confirmBtn.x + confirmBtn.width &&
-          y >= confirmBtn.y && y <= confirmBtn.y + confirmBtn.height) {
-        // 检查材料是否足够
+      if (this.confirmBtn.contains && this.confirmBtn.contains(x, y) && this.confirmBtn.enabled) {
         if (this.lastCanUpgrade) {
           this.showUpgradeModal = false;
           return { type: 'upgradeIndustry', industryType: this.upgradeIndustryType };
         }
-        return; // 材料不足，不处理
+        return;
       }
 
       // 取消按钮
-      const cancelBtn = this.lastModalBtn.cancel;
-      if (x >= cancelBtn.x && x <= cancelBtn.x + cancelBtn.width &&
-          y >= cancelBtn.y && y <= cancelBtn.y + cancelBtn.height) {
+      if (this.cancelBtn.contains && this.cancelBtn.contains(x, y)) {
         this.showUpgradeModal = false;
         return;
       }
 
-      // 点击遮罩关闭
-      this.showUpgradeModal = false;
-      return;
+      // 点击遮罩关闭（点击弹窗外部）
+      // 弹窗区域
+      const panelWidth = this.width - 80;
+      const panelHeight = 200;
+      const panelX = 40;
+      const panelY = this.height / 2 - 100;
+      const clickInPanel = x >= panelX && x <= panelX + panelWidth && y >= panelY && y <= panelY + panelHeight;
+      if (!clickInPanel) {
+        this.showUpgradeModal = false;
+        return;
+      }
     }
 
-    // 升级按钮点击 - 打开弹窗（使用Button的contains方法）
-    if (this.upgradeButtons && this.upgradeButtons.length > 0) {
-      for (const btn of this.upgradeButtons) {
-        if (btn.contains && btn.contains(x, y) && btn.enabled) {
-          this.upgradeIndustryType = btn.actionData.industryType;
-          this.showUpgradeModal = true;
-          return;
-        }
+    // 升级按钮点击 - 打开弹窗
+    for (const card of this.industryCards) {
+      if (card.upgradeBtn.contains && card.upgradeBtn.contains(x, y) && card.upgradeBtn.enabled) {
+        this.upgradeIndustryType = card.upgradeBtn.actionData.industryType;
+        this.showUpgradeModal = true;
+        return;
       }
     }
 

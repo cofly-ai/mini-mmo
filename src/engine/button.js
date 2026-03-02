@@ -112,6 +112,26 @@ export class Button extends BaseComponent {
     this.text = text;
   }
 
+  // 设置普通状态颜色
+  setNormalColor(color) {
+    this.normalColor = color;
+  }
+
+  // 设置按下状态颜色
+  setPressedColor(color) {
+    this.pressedColor = color;
+  }
+
+  // 设置文字颜色
+  setTextColor(color) {
+    this.textColor = color;
+  }
+
+  // 设置是否启用
+  setEnabled(enabled) {
+    this.enabled = enabled;
+  }
+
   // 设置状态
   setState(state) {
     this.state = state;

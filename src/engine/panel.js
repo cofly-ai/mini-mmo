@@ -48,6 +48,16 @@ export class Panel extends BaseComponent {
     }
   }
 
+  // 设置是否可见
+  setVisible(visible) {
+    this.visible = visible;
+  }
+
+  // 设置背景颜色
+  setBackgroundColor(color) {
+    this.maskColor = color;
+  }
+
   // 渲染
   render(ctx) {
     if (!this.visible) return;
