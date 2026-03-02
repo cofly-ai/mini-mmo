@@ -6,6 +6,11 @@ import { MartialArtsSystem } from './martialArts';
 import { IndustrySystem, INDUSTRY_ITEMS } from './industry';
 import { UIManager } from './ui';
 import { RankManager } from './rank';
+import { loadData } from './utils';
+import { TALENTS } from './data/talents';
+import { ORIGINS } from './data/origins';
+
+const PLAYER_KEY = 'wuxia_player_data';
 
 export class Game {
   constructor() {
@@ -114,6 +119,15 @@ export class Game {
         }
       });
     });
+
+    // 检测是否需要创建角色（存档为空时显示创建角色界面）
+    const savedPlayer = loadData(PLAYER_KEY);
+    if (!savedPlayer) {
+      // 显示创建角色界面
+      this.uiManager.showCreateCharacter = true;
+      // 不生成初始装备，等待角色创建完成
+      return;
+    }
 
     // 生成初始装备和武学（如果是新玩家）
     this.tryGenerateStarterItems();
@@ -396,6 +410,49 @@ export class Game {
         // 玩家点击"放弃"按钮，返回上一关并进入循环模式
         this.playerManager.giveUp();
         break;
+      case 'createCharacter':
+        this.handleCreateCharacter(action);
+        break;
+    }
+  }
+
+  // 处理创建角色
+  handleCreateCharacter(action) {
+    if (action.action === 'create') {
+      const { name, gender, avatarIndex, talent, origin } = action.data;
+
+      // 获取天赋和出身配置
+      const talentConfig = TALENTS[talent];
+      const originConfig = ORIGINS[origin];
+
+      // 设置玩家数据
+      const player = this.playerManager.getPlayer();
+      player.name = name;
+      player.gender = gender;
+      player.avatarIndex = avatarIndex;
+      player.talent = talent;
+      player.origin = origin;
+
+      // 根据出身设置初始银两
+      const baseSilver = 50; // 基础银两
+      player.silver = baseSilver + (originConfig ? originConfig.initialSilver : 0);
+
+      // 保存玩家数据
+      this.playerManager.savePlayer();
+
+      // 关闭创建角色界面
+      this.uiManager.showCreateCharacter = false;
+
+      // 生成初始装备和武学
+      this.tryGenerateStarterItems();
+
+      // 同步已装备的武学数据
+      this.syncEquippedMartialArts();
+    } else if (action.action === 'randomName') {
+      // 更新创建角色视图中的姓名
+      if (this.uiManager.createCharacterView) {
+        this.uiManager.createCharacterView.name = action.name;
+      }
     }
   }
 
@@ -408,17 +465,16 @@ export class Game {
     tt.setStorageSync('wuxia_industry_data', '');
     tt.setStorageSync('wuxia_industry_items_data', '');
 
+    // 显示创建角色界面
+    this.uiManager.showCreateCharacter = true;
+
     // 重新初始化玩家数据
     this.playerManager = new PlayerManager();
     this.equipmentSystem = new EquipmentSystem();
     this.martialArtsSystem = new MartialArtsSystem();
     this.industrySystem = new IndustrySystem();
 
-    // 生成初始装备和武学
-    this.tryGenerateStarterItems();
-
-    // 同步已装备的武学数据
-    this.syncEquippedMartialArts();
+    // 注意：不生成初始装备，等待角色创建完成
 
     // 关闭弹层
     const mainView = this.uiManager.views.main;

@@ -24,10 +24,18 @@ const DROP_CONFIG = {
 function createDefaultPlayer() {
   return {
     name: '侠客',
+    gender: 'male',          // 性别：male | female
     silver: 1000,            // 银两
-    avatarIndex: 0,        // 头像索引（0-63）
-    crit: 5,               // 暴击率（默认5%）
-    critDamage: 1.5,       // 暴击伤害（默认150%）
+    avatarIndex: 0,          // 头像索引（0-63）
+    crit: 5,                // 暴击率（默认5%）
+    critDamage: 1.5,         // 暴击伤害（默认150%）
+
+    // 天赋数据（独立乘区加成）
+    talent: null,           // martial_genius | lucky_boy | rich_boss
+
+    // 出身数据（独立乘区加成）
+    origin: null,           // commoner | merchant | martial_family
+
     equipment: {
       // 武器
       weapon: null,          // 兵器

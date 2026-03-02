@@ -7,6 +7,7 @@ import { MartialArtsView } from './ui/martialArtsView';
 import { MarketView } from './ui/marketView';
 import { InventoryView } from './ui/inventoryView';
 import { IndustryView } from './ui/industryView';
+import { CreateCharacterView } from './ui/createCharacterView';
 import { formatNumber } from './utils';
 
 export class UIManager extends UIEngine {
@@ -17,6 +18,11 @@ export class UIManager extends UIEngine {
     // 公共UI状态
     this.showPlayerDetail = false;
     this.showAvatarPicker = false; // 是否显示头像选择器
+    this.showCreateCharacter = false; // 是否显示创建角色界面
+
+    // 创建角色视图（覆盖全屏）
+    this.createCharacterView = new CreateCharacterView({ x: 0, y: 0, width: canvasWidth, height: canvasHeight });
+    this.createCharacterView.visible = false;
 
     // 颜色主题（用于兼容现有渲染）
     this.colors = this.theme;
@@ -170,13 +176,22 @@ export class UIManager extends UIEngine {
   _handleInteraction(x, y) {
     this.lastClickTime = Date.now();
 
-    // 1. 先处理公共UI的点击（人物详情弹层、头像、底部导航）
+    // 1. 如果是创建角色模式，优先处理创建角色界面的点击
+    if (this.showCreateCharacter) {
+      const createAction = this.createCharacterView.handleClick(x, y);
+      if (createAction) {
+        return createAction;
+      }
+      return;
+    }
+
+    // 2. 先处理公共UI的点击（人物详情弹层、头像、底部导航）
     const commonAction = this._handleCommonClick(x, y);
     if (commonAction !== undefined) {
       return commonAction;
     }
 
-    // 2. 传递给当前视图处理特定逻辑（按照 UIEngine 模式）
+    // 3. 传递给当前视图处理特定逻辑（按照 UIEngine 模式）
     if (this.currentView && this.currentView.handleClick) {
       const viewAction = this.currentView.handleClick(x, y);
       if (viewAction) {
@@ -317,7 +332,16 @@ export class UIManager extends UIEngine {
     this.ctx.fillStyle = this.colors.bg;
     this.ctx.fillRect(0, 0, this.width, this.height);
 
-    // 2. 渲染统一顶部Banner
+    // 2. 如果是创建角色模式，渲染创建角色界面
+    if (this.showCreateCharacter) {
+      this.createCharacterView.visible = true;
+      this.createCharacterView.renderContent(this.ctx, { colors: this.colors });
+      return;
+    }
+
+    this.createCharacterView.visible = false;
+
+    // 3. 渲染统一顶部Banner
     this._renderBanner(player, combatPower, silverChange, combatPowerChange, inventorySize, maxInventorySize);
 
     // 3. 渲染当前视图内容（视图使用构造时传入的 x, y, width, height）
