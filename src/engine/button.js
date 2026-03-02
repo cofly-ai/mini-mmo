@@ -85,6 +85,14 @@ export class Button extends BaseComponent {
     this.drawRoundedRect(ctx, this.x, this.y, this.width, this.height, this.borderRadius || 6);
     ctx.fill();
 
+    // 绘制边框
+    if (this.borderWidth > 0 && this.borderColor) {
+      ctx.strokeStyle = this.borderColor;
+      ctx.lineWidth = this.borderWidth;
+      this.drawRoundedRect(ctx, this.x, this.y, this.width, this.height, this.borderRadius || 6);
+      ctx.stroke();
+    }
+
     // 绘制文字
     if (this.text || this.icon) {
       ctx.fillStyle = this.textColor || colors.text || '#ffffff';

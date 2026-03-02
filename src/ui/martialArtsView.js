@@ -4,7 +4,7 @@
 import { TabViewport } from '../engine/tabViewport';
 import { ListView } from '../engine/listView.js';
 import { TextBlock } from '../engine/textBlock.js';
-import { formatNumber, QUALITY_COLORS, QUALITY_NAMES, getMartialArtMainAttr, calcUpgradeCost } from '../utils';
+import { formatNumber, QUALITY_COLORS, QUALITY_NAMES, ATTR_COLORS, getMartialArtMainAttr, calcUpgradeCost } from '../utils';
 import { Button } from '../engine/button.js';
 
 export class MartialArtsView extends TabViewport {
@@ -165,7 +165,7 @@ export class MartialArtsView extends TabViewport {
     // 保存viewData供点击处理使用
     this.lastViewData = viewData;
 
-    const { player, martialArts, martialArtsList, combatPower, coefficient, silverChange } = viewData;
+    const { player, martialArts, martialArtsList, combatPower, attackSpeed, silverChange } = viewData;
     const { ctx, x, y, width, height, padding, colors } = this;
 
     ctx.save();
@@ -297,14 +297,13 @@ export class MartialArtsView extends TabViewport {
       const mainAttrName = mainAttr === 'attack' ? '攻击力' : mainAttr === 'defense' ? '防御力' : '回避';
 
       // 主属性 - 根据类型显示不同颜色
-      const colors = this.colors || {};
       let mainAttrColor;
       if (mainAttr === 'attack') {
-        mainAttrColor = colors.attack || '#e94560';
+        mainAttrColor = ATTR_COLORS.attack;
       } else if (mainAttr === 'defense') {
-        mainAttrColor = colors.defense || '#3b9dfe';
+        mainAttrColor = ATTR_COLORS.defense;
       } else {
-        mainAttrColor = colors.dodge || '#5fb344';
+        mainAttrColor = ATTR_COLORS.dodge;
       }
       this.maMainAttrText.setText(`${mainAttrName}: +${ma.attrs[mainAttr] || 0}`);
       this.maMainAttrText.setColor(mainAttrColor);

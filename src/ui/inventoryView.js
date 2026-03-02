@@ -4,7 +4,7 @@
 import { TabViewport } from '../engine/tabViewport';
 import { ListView } from '../engine/listView.js';
 import { TextBlock } from '../engine/textBlock.js';
-import { QUALITY_COLORS, QUALITY_NAMES, EQUIP_SLOTS } from '../utils';
+import { QUALITY_COLORS, QUALITY_NAMES, EQUIP_SLOTS, ATTR_COLORS } from '../utils';
 import { Button } from '../engine/button.js';
 
 // 品质排序权重
@@ -421,7 +421,7 @@ export class InventoryView extends TabViewport {
         }
 
         affixes.forEach((affix, index) => {
-          const affixColor = affix.attr === 'attack' ? colors.attack : affix.attr === 'defense' ? colors.defense : colors.dodge;
+          const affixColor = affix.attr === 'attack' ? ATTR_COLORS.attack : affix.attr === 'defense' ? ATTR_COLORS.defense : ATTR_COLORS.dodge;
           const prefix = affix.type === 'prefix' ? '【' : '【';
           const suffix = affix.type === 'suffix' ? '】' : '】';
           this.affixTexts[index].setText(`${prefix}${affix.name}${suffix} +${affix.value}`);

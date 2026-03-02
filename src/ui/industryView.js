@@ -55,7 +55,7 @@ export class IndustryView extends Viewport {
 
   // 渲染产业界面内容
   renderContent(viewData) {
-    const { player, industries, industryItems, combatPower, coefficient, silverChange } = viewData;
+    const { player, industries, industryItems, combatPower, attackSpeed, silverChange } = viewData;
     const { ctx, width, padding, colors, topSafeArea } = this;
 
     // 保存viewData供弹窗使用

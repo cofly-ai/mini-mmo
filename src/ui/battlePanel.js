@@ -1,7 +1,7 @@
 // 战斗区域组件
 
 import { BaseComponent } from '../engine/base';
-import { formatNumber } from '../utils';
+import { formatNumber, ATTR_COLORS } from '../utils';
 import { Button } from '../engine/button.js';
 
 export class BattlePanel extends BaseComponent {
@@ -341,7 +341,7 @@ export class BattlePanel extends BaseComponent {
       ctx.drawImage(this.playerImg, playerX, centerY - charSize / 2, charSize, charSize);
     } else {
       // 备用：绘制占位符
-      ctx.fillStyle = colors.dodge || colors.green || '#5FB344';
+      ctx.fillStyle = ATTR_COLORS.dodge;
       ctx.beginPath();
       ctx.arc(playerX + charSize / 2, centerY, charSize / 2, 0, Math.PI * 2);
       ctx.fill();
@@ -358,7 +358,7 @@ export class BattlePanel extends BaseComponent {
       ctx.drawImage(this.bossImg, bossX, centerY - charSize / 2, charSize, charSize);
     } else {
       // 备用：绘制占位符
-      ctx.fillStyle = colors.attack || '#e94560';
+      ctx.fillStyle = ATTR_COLORS.attack;
       ctx.beginPath();
       ctx.arc(bossX + charSize / 2, centerY, charSize / 2, 0, Math.PI * 2);
       ctx.fill();
@@ -391,7 +391,7 @@ export class BattlePanel extends BaseComponent {
 
       if (dt.isCrit) {
         // 暴击伤害样式
-        ctx.fillStyle = colors.critDamage || '#FFF200';
+        ctx.fillStyle = ATTR_COLORS.critDamage;
         ctx.font = 'bold 20px PingFang SC, Microsoft YaHei, sans-serif';
       } else {
         // 普通伤害样式

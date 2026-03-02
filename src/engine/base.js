@@ -20,7 +20,7 @@ const DEFAULT_COLORS = {
   crit: '#E94560',
   critDamage: '#FFF200',
   power: '#CDB089',
-  coefficient: '#FF69B4',
+  attackSpeed: '#FF69B4',
   panel: 'rgba(45, 35, 30, 0.95)',
   border: 'rgba(205, 176, 137, 0.3)'
 };

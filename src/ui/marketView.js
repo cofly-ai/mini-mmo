@@ -12,7 +12,7 @@ export class MarketView extends Viewport {
 
   // 渲染坊市界面内容
   renderContent(viewData) {
-    const { player, combatPower, coefficient, silverChange } = viewData;
+    const { player, combatPower, attackSpeed, silverChange } = viewData;
     const { ctx, width, colors, topSafeArea } = this;
 
     // 内容区域从Banner下方开始

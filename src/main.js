@@ -265,25 +265,28 @@ export class Game {
       mainView.battlePanel.updateAnimation(deltaTime);
     }
 
-    // 记录上一帧战斗状态
-    const prevBattle = this.playerManager.getBattle();
+    // 战斗系统（创建角色界面时不进行战斗）
+    if (!this.uiManager.showCreateCharacter) {
+      // 记录上一帧战斗状态
+      const prevBattle = this.playerManager.getBattle();
 
-    // 计算所有已学会武学的根骨总和
-    const totalPhysique = this.calculateTotalPhysique();
+      // 计算所有已学会武学的根骨总和
+      const totalPhysique = this.calculateTotalPhysique();
 
-    // 更新战斗（传入总根骨用于计算战斗系数）
-    // 战斗胜利/失败的银两奖励通过 PlayerManager.addSilver 回调自动触发动画
-    this.playerManager.updateBattle(deltaTime, totalPhysique);
+      // 更新战斗（传入总根骨用于计算战斗系数）
+      // 战斗胜利/失败的银两奖励通过 PlayerManager.addSilver 回调自动触发动画
+      this.playerManager.updateBattle(deltaTime, totalPhysique);
 
-    // 自动开始战斗：idle 状态时自动开始
-    const battle = this.playerManager.getBattle();
-    if (battle.state === 'idle') {
-      this.playerManager.startBattle();
+      // 自动开始战斗：idle 状态时自动开始
+      const battle = this.playerManager.getBattle();
+      if (battle.state === 'idle') {
+        this.playerManager.startBattle();
+      }
     }
 
-    // 产业被动收入（每秒）
+    // 产业被动收入（创建角色界面时不产生收入）
     const now = Date.now();
-    if (now - this.lastIncomeTime >= 1000) {
+    if (!this.uiManager.showCreateCharacter && now - this.lastIncomeTime >= 1000) {
       const income = this.industrySystem.getTotalIncome();
       if (income > 0) {
         this.playerManager.addSilver(income); // 通过回调触发动画
@@ -291,8 +294,8 @@ export class Game {
       this.lastIncomeTime = now;
     }
 
-    // 自动保存
-    if (now - this.lastSaveTime > this.saveInterval) {
+    // 自动保存（创建角色界面时不保存）
+    if (!this.uiManager.showCreateCharacter && now - this.lastSaveTime > this.saveInterval) {
       this.saveGame();
       this.lastSaveTime = now;
     }
@@ -324,7 +327,7 @@ export class Game {
       inventorySize: this.equipmentSystem.getInventorySize(),
       maxInventorySize: this.equipmentSystem.getMaxInventorySize(),
       combatPower: combatPower,
-      coefficient: combatPower.coefficient,
+      attackSpeed: combatPower.attackSpeed,
       industries: this.industrySystem.getIndustries(),
       industryItems: this.equipmentSystem.getIndustryItems(),
       rankData: this.rankManager.getLocalRank(),
@@ -392,6 +395,10 @@ export class Game {
         // 玩家选择头像
         if (action.index !== undefined) {
           this.playerManager.setAvatarIndex(action.index);
+          // 同时保存性别
+          if (action.gender) {
+            this.playerManager.setGender(action.gender);
+          }
         }
         break;
       case 'challenge':
@@ -451,24 +458,24 @@ export class Game {
     } else if (action.action === 'randomName') {
       // 更新创建角色视图中的姓名
       if (this.uiManager.createCharacterView) {
-        this.uiManager.createCharacterView.name = action.name;
+        this.uiManager.createCharacterView.setName(action.name);
       }
     }
   }
 
   // 删除存档
   handleDeleteSave() {
-    // 清除所有存储数据
-    tt.setStorageSync('wuxia_player_data', '');
-    tt.setStorageSync('wuxia_inventory_data', '');
-    tt.setStorageSync('wuxia_martial_arts_data', '');
-    tt.setStorageSync('wuxia_industry_data', '');
-    tt.setStorageSync('wuxia_industry_items_data', '');
+    // 清除所有存储数据（完全删除，而不是设置为空字符串）
+    tt.removeStorageSync('wuxia_player_data');
+    tt.removeStorageSync('wuxia_inventory_data');
+    tt.removeStorageSync('wuxia_martial_arts_data');
+    tt.removeStorageSync('wuxia_industry_data');
+    tt.removeStorageSync('wuxia_industry_items_data');
 
     // 显示创建角色界面
     this.uiManager.showCreateCharacter = true;
 
-    // 重新初始化玩家数据
+    // 重新初始化玩家数据（不保存）
     this.playerManager = new PlayerManager();
     this.equipmentSystem = new EquipmentSystem();
     this.martialArtsSystem = new MartialArtsSystem();

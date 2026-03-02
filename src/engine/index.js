@@ -65,7 +65,7 @@ export const DEFAULT_THEME = {
   crit: '#E94560',       // 暴击（红）
   critDamage: '#FFF200', // 爆伤（黄）
   power: '#CDB089',     // 战力（金色）
-  coefficient: '#FF69B4', // 系数（粉）
+  attackSpeed: '#FF69B4', // 攻速（粉）
 
   // 品质发光色
   qualityGreen: '#5FB344',
