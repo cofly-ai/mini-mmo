@@ -514,8 +514,8 @@ export class BattlePanel extends BaseComponent {
 
     // 渲染玩家增益图标（角色右上方，最新的在最右边，老的在最左边）
     if (playerBuffs && playerBuffs.length > 0) {
-      const startX = playerFixedX + charSize / 2 - 30;
-      const iconY = panelY + 100; // 固定在角色上方
+      const startX = playerFixedX + charSize / 2 - 40;
+      const iconY = panelY + 190; // 固定在角色上方
 
       // 反转数组，让最新的(最后添加的)显示在最右边
       const reversedBuffs = [...playerBuffs].reverse();
@@ -549,8 +549,8 @@ export class BattlePanel extends BaseComponent {
 
     // 渲染敌人减益图标（敌人上方，最新的在最左边，老的在最右边）
     if (enemyDebuffs && enemyDebuffs.length > 0) {
-      const startX = bossFixedX - charSize / 2 + 30;
-      const iconY = panelY + 100; // 固定在敌人上方
+      const startX = bossFixedX - charSize / 2 + 20;
+      const iconY = panelY + 190; // 固定在敌人上方
 
       // 反转数组，让最新的(最后添加的)显示在最左边
       const reversedDebuffs = [...enemyDebuffs].reverse();

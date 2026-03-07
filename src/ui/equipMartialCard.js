@@ -17,7 +17,7 @@ export class EquipMartialCard extends BaseComponent {
 
   // 渲染装备与武学卡片
   render(viewData) {
-    const { equipment, martialArts } = viewData;
+    const { equipment, martialArts, martialArtsList } = viewData;
     const { ctx, width, padding, colors, topSafeArea } = this;
 
     const bannerHeight = 50;
@@ -34,10 +34,10 @@ export class EquipMartialCard extends BaseComponent {
     ctx.fillStyle = colors.text;
     ctx.font = 'bold 12px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('装备与武学', padding + 15, cardPanelY + 20);
+    ctx.fillText('装备与武学', padding + 15, cardPanelY + 15);
 
     // ===== 左侧：装备槽位 =====
-    const equipStartX = padding + 35;
+    const equipStartX = padding + 55;
     const cardStartY = cardPanelY + 48;
     const cardWidth = 4 * this.slotSize + 3 * this.slotGap;
 
@@ -65,34 +65,137 @@ export class EquipMartialCard extends BaseComponent {
       this.drawEquipSlot(ctx, x, row3Y, this.slotSize, equipment[slotKey], slotKey);
     });
 
-    // ===== 右侧：武学槽位 =====
-    const martialStartX = equipStartX + cardWidth + 15;
+    // ===== 右侧：武学雷达图 =====
+    // 雷达图位置：卡片中心向右偏移
+    const radarCenterX = padding + (width - padding * 2) * 0.7;
+    const radarCenterY = cardStartY + this.slotSize + this.rowGap;
+    const radarRadius = 50;
 
-    const martialCategories = [
-      { key: 'weapon', name: '兵器', icon: '⚔' },
-      { key: 'fist', name: '拳脚', icon: '👊' },
-      { key: 'hidden', name: '暗器', icon: '🗡️' },
-      { key: 'internal', name: '内功', icon: '🧘' },
-      { key: 'lightness', name: '轻功', icon: '🪶' }
-    ];
-
-    // 第一行：兵器、拳脚、暗器
-    martialCategories.slice(0, 3).forEach((cat, index) => {
-      const x = martialStartX + index * (this.slotSize + this.slotGap);
-      const martialArt = martialArts ? martialArts[cat.key] : null;
-      this.drawMartialSlot(ctx, x, row1Y, this.slotSize, martialArt, cat);
+    // 计算各分类的综合评价值
+    // 10点方向开始，顺时针：兵器、拳脚、轻功、内功、暗器
+    // 对应索引：0(10点)=weapon, 1(2点)=fist, 2(4点)=lightness, 3(6点)=internal, 4(8点)=hidden
+    const martialCategories = ['weapon', 'fist', 'lightness', 'internal', 'hidden'];
+    const categoryNames = ['兵器', '拳脚', '轻功', '内功', '暗器'];
+    const categoryValues = martialCategories.map(category => {
+      return this.calcCategoryValue(category, martialArts, martialArtsList);
     });
-
-    // 第二行：内功、轻功
-    const secondRowStartX = martialStartX + this.slotSize + this.slotGap;
-    martialCategories.slice(3).forEach((cat, index) => {
-      const x = secondRowStartX + index * (this.slotSize + this.slotGap);
-      const martialArt = martialArts ? martialArts[cat.key] : null;
-      this.drawMartialSlot(ctx, x, row2Y, this.slotSize, martialArt, cat);
-    });
+    // 绘制雷达图
+    this.drawRadarChart(ctx, radarCenterX, radarCenterY, radarRadius, categoryNames, categoryValues);
 
     // 恢复默认
     ctx.textBaseline = 'alphabetic';
+  }
+
+  // 计算某分类的综合评价值 = 已装备的攻击 + 未装备的根骨之和
+  calcCategoryValue(category, equippedMartialArts, allMartialArts) {
+    let equippedAttack = 0;
+    let unEquippedPhysique = 0;
+
+    // 已装备武学的攻击（从 attrs 获取）
+    const equipped = equippedMartialArts ? equippedMartialArts[category] : null;
+    if (equipped && equipped.attrs) {
+      equippedAttack = equipped.attrs.attack || 0;
+    }
+
+    // 所有未装备武学的根骨之和（从 attrs 获取）
+    if (allMartialArts && Array.isArray(allMartialArts)) {
+      allMartialArts.forEach(ma => {
+        if (ma.category === category) {
+          // 如果不是当前装备的武学，则累加根骨
+          if (!equipped || equipped.id !== ma.id) {
+            unEquippedPhysique += (ma.attrs && ma.attrs.physique) || 0;
+          }
+        }
+      });
+    }
+
+    return equippedAttack + unEquippedPhysique;
+  }
+
+  // 绘制五维雷达图
+  drawRadarChart(ctx, centerX, centerY, radius, labels, values) {
+    const colors = this.colors || {};
+    const numPoints = 5;
+    const angleStep = (Math.PI * 2) / numPoints;
+
+    // 找到最大值用于归一化（以最高的一项为满值100%）
+    const maxValue = Math.max(...values, 1);
+
+    // 绘制背景网格
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+    ctx.lineWidth = 1;
+
+    // 绘制同心五边形
+    for (let level = 1; level <= 4; level++) {
+      const levelRadius = (radius / 4) * level;
+      ctx.beginPath();
+      for (let i = 0; i <= numPoints; i++) {
+        const angle = i * angleStep - Math.PI / 2;
+        const x = centerX + Math.cos(angle) * levelRadius;
+        const y = centerY + Math.sin(angle) * levelRadius;
+        if (i === 0) {
+          ctx.moveTo(x, y);
+        } else {
+          ctx.lineTo(x, y);
+        }
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+
+    // 绘制从中心到各顶点的线
+    for (let i = 0; i < numPoints; i++) {
+      const angle = i * angleStep - Math.PI / 2;
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY);
+      ctx.lineTo(centerX + Math.cos(angle) * radius, centerY + Math.sin(angle) * radius);
+      ctx.stroke();
+    }
+
+    // 计算数据点的位置
+    const points = values.map((value, i) => {
+      const normalizedValue = value / maxValue;
+      const angle = i * angleStep - Math.PI / 2;
+      return {
+        x: centerX + Math.cos(angle) * radius * normalizedValue,
+        y: centerY + Math.sin(angle) * radius * normalizedValue,
+        value: value
+      };
+    });
+
+    // 绘制数据区域
+    ctx.fillStyle = 'rgba(168, 85, 247, 0.3)';
+    ctx.beginPath();
+    points.forEach((point, i) => {
+      if (i === 0) {
+        ctx.moveTo(point.x, point.y);
+      } else {
+        ctx.lineTo(point.x, point.y);
+      }
+    });
+    ctx.closePath();
+    ctx.fill();
+
+    // 绘制数据点的连线
+    ctx.strokeStyle = 'rgba(168, 85, 247, 0.8)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 绘制顶点标签
+    ctx.font = '10px PingFang SC, Microsoft YaHei, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    labels.forEach((label, i) => {
+      const angle = i * angleStep - Math.PI / 2;
+      const labelRadius = radius + 15;
+      const labelX = centerX + Math.cos(angle) * labelRadius;
+      const labelY = centerY + Math.sin(angle) * labelRadius;
+
+      // 绘制标签
+      ctx.fillStyle = colors.textSecondary || '#8892b0';
+      ctx.fillText(label, labelX, labelY);
+    });
   }
 
   // 绘制装备槽位

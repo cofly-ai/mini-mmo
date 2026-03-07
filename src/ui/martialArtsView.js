@@ -365,28 +365,30 @@ export class MartialArtsView extends TabViewport {
           // 增益效果
           if (skillInfo.buffEffects && skillInfo.buffEffects.length > 0) {
             const buffTypeNames = {
-              attackUp: '攻击力+',
-              critRateUp: '暴击率+',
-              critDamageUp: '暴击伤害+',
-              speedUp: '攻速+',
-              instantKill: '直接斩杀+'
+              attackUp: '攻击力',
+              critRateUp: '暴击率',
+              critDamageUp: '暴击伤害',
+              speedUp: '攻速',
+              combo: '连击',
+              instantKill: '直接斩杀'
             };
             skillInfo.buffEffects.forEach(buff => {
               const buffValue = calculateSkillValue(buff.baseValue, ma.quality, skillLevel);
-              skillLines.push({ text: `${buffTypeNames[buff.type] || buff.type}+${buffValue.toFixed(1)}%(${buff.duration}回合)`, color: '#5fb344' });
+              const prefix = buff.type === 'combo' ? '' : '+';
+              skillLines.push({ text: `${buffTypeNames[buff.type] || buff.type}${prefix}${buffValue.toFixed(1)}%(${buff.duration}回合)`, color: '#5fb344' });
             });
           }
 
           // 减益效果
           if (skillInfo.debuffEffects && skillInfo.debuffEffects.length > 0) {
             const debuffTypeNames = {
-              enemyDefenseDown: '敌人防御-',
-              enemyDodgeDown: '敌人回避-',
-              enemyAttackDown: '敌人攻击-'
+              enemyDefenseDown: '敌人防御',
+              enemyDodgeDown: '敌人回避',
+              enemyAttackDown: '敌人攻击'
             };
             skillInfo.debuffEffects.forEach(debuff => {
               const debuffValue = calculateSkillValue(debuff.baseValue, ma.quality, skillLevel);
-              skillLines.push({ text: `${debuffTypeNames[debuff.type] || debuff.type}${debuffValue.toFixed(1)}%(${debuff.duration}回合)`, color: '#e94560' });
+              skillLines.push({ text: `${debuffTypeNames[debuff.type] || debuff.type}-${debuffValue.toFixed(1)}%(${debuff.duration}回合)`, color: '#e94560' });
             });
           }
         } else {
