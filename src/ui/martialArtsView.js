@@ -6,6 +6,13 @@ import { ListView } from '../engine/listView.js';
 import { TextBlock } from '../engine/textBlock.js';
 import { formatNumber, QUALITY_COLORS, QUALITY_NAMES, ATTR_COLORS, getMartialArtMainAttr, calcUpgradeCost } from '../utils';
 import { Button } from '../engine/button.js';
+import { martialArts as martialArtsDB, growthRates } from '../data/martialArtsDB.js';
+
+// 计算招式实际效果值
+function calculateSkillValue(baseValue, quality, level) {
+  const growthRate = growthRates[quality] || 0.01;
+  return baseValue * (1 + growthRate * (level - 1));
+}
 
 export class MartialArtsView extends TabViewport {
   constructor(options = {}) {
@@ -291,8 +298,19 @@ export class MartialArtsView extends TabViewport {
         this.maDescText.visible = false;
       }
 
-      // 属性
-      const attrY = detailPanelY + (ma.description ? 110 : 90);
+      // 查找招式信息
+      const categoryData = martialArtsDB[ma.category];
+      let skillInfo = null;
+      if (categoryData && categoryData[ma.quality]) {
+        // 通过名称匹配（玩家的武学ID是随机生成的，与数据库不同）
+        const martialArtData = categoryData[ma.quality].find(m => m.name === ma.name);
+        if (martialArtData && martialArtData.skill) {
+          skillInfo = martialArtData.skill;
+        }
+      }
+
+      // 属性位置（固定在描述下方）
+      const attrY = detailPanelY + (ma.description ? 130 : 110);
       const mainAttr = getMartialArtMainAttr(ma.category);
       const mainAttrName = mainAttr === 'attack' ? '攻击力' : mainAttr === 'defense' ? '防御力' : '回避';
 
@@ -317,6 +335,105 @@ export class MartialArtsView extends TabViewport {
       this.maPhysiqueText.setPosition(detailPanelX + 15, attrY + 30);
       this.maPhysiqueText.visible = true;
       this.maPhysiqueText.render(ctx);
+
+      // 招式显示（在属性下方，用色块包装）
+      if (skillInfo) {
+        const skillBoxY = attrY + 70;
+        const skillBoxPadding = 10;
+        const skillBoxMargin = 15;
+
+        // 获取武学等级
+        const skillLevel = ma.level || 1;
+
+        // 计算招式需要显示的行数（使用实际数值）
+        const skillLines = [];
+        if (skillInfo.type === 'active') {
+          // 主动招式
+          skillLines.push({ text: `【${skillInfo.name}】主动 Lv.${skillLevel}`, color: '#f59e0b' });
+
+          // 主效果
+          if (skillInfo.mainEffect) {
+            const mainTypeNames = {
+              extraDamage: '额外伤害',
+              critDamage: '暴击伤害',
+              combo: '连击'
+            };
+            const mainValue = calculateSkillValue(skillInfo.mainEffect.baseValue, ma.quality, skillLevel);
+            skillLines.push({ text: `${mainTypeNames[skillInfo.mainEffect.type] || ''}+${mainValue.toFixed(1)}%`, color: '#e94560' });
+          }
+
+          // 增益效果
+          if (skillInfo.buffEffects && skillInfo.buffEffects.length > 0) {
+            const buffTypeNames = {
+              attackUp: '攻击力+',
+              critRateUp: '暴击率+',
+              critDamageUp: '暴击伤害+',
+              speedUp: '攻速+',
+              instantKill: '直接斩杀+'
+            };
+            skillInfo.buffEffects.forEach(buff => {
+              const buffValue = calculateSkillValue(buff.baseValue, ma.quality, skillLevel);
+              skillLines.push({ text: `${buffTypeNames[buff.type] || buff.type}+${buffValue.toFixed(1)}%(${buff.duration}回合)`, color: '#5fb344' });
+            });
+          }
+
+          // 减益效果
+          if (skillInfo.debuffEffects && skillInfo.debuffEffects.length > 0) {
+            const debuffTypeNames = {
+              enemyDefenseDown: '敌人防御-',
+              enemyDodgeDown: '敌人回避-',
+              enemyAttackDown: '敌人攻击-'
+            };
+            skillInfo.debuffEffects.forEach(debuff => {
+              const debuffValue = calculateSkillValue(debuff.baseValue, ma.quality, skillLevel);
+              skillLines.push({ text: `${debuffTypeNames[debuff.type] || debuff.type}${debuffValue.toFixed(1)}%(${debuff.duration}回合)`, color: '#e94560' });
+            });
+          }
+        } else {
+          // 被动招式
+          skillLines.push({ text: `【${skillInfo.name}】被动`, color: '#f59e0b' });
+          if (skillInfo.effects && skillInfo.effects.length > 0) {
+            const attrNames = {
+              attack: '攻击+',
+              defense: '防御+',
+              dodge: '回避+',
+              critRate: '暴击率+',
+              critDamage: '暴击伤害+',
+              attackSpeed: '攻速+',
+              dropBonus: '掉落+',
+              silverBonus: '银两+'
+            };
+            skillInfo.effects.forEach(e => {
+              const effectValue = calculateSkillValue(e.baseValue, ma.quality, skillLevel);
+              skillLines.push({ text: `${attrNames[e.attr] || e.attr}${effectValue.toFixed(1)}%`, color: ATTR_COLORS[e.attr] || '#ffffff' });
+            });
+          }
+        }
+
+        // 绘制色块背景
+        if (skillLines.length > 0) {
+          const lineHeight = 20;
+          const boxHeight = skillLines.length * lineHeight + skillBoxPadding * 2;
+          const boxWidth = detailPanelWidth - skillBoxMargin * 2;
+          const boxX = detailPanelX + skillBoxMargin;
+
+          // 绘制背景色块
+          ctx.fillStyle = 'rgba(30, 30, 50, 0.8)';
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 1;
+          this.drawRoundedRect(ctx, boxX, skillBoxY, boxWidth, boxHeight, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          // 绘制招式文字（多行）
+          skillLines.forEach((line, index) => {
+            ctx.fillStyle = line.color;
+            ctx.font = '12px PingFang SC, Microsoft YaHei, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(line.text, boxX + skillBoxPadding, skillBoxY + skillBoxPadding + 14 + index * lineHeight);
+          });
+        }
+      }
 
       // 装备状态
       const equippedMa = martialArts[ma.category];

@@ -4,6 +4,21 @@ import { BaseComponent } from '../engine/base';
 import { formatNumber, ATTR_COLORS } from '../utils';
 import { Button } from '../engine/button.js';
 
+// 增益/减益图标配置
+const BUFF_ICONS = {
+  attackUp: { emoji: '⚔️', color: '#e94560', name: '攻击' },
+  critRateUp: { emoji: '💥', color: '#f59e0b', name: '暴击' },
+  critDamageUp: { emoji: '🔥', color: '#a855f7', name: '爆伤' },
+  speedUp: { emoji: '⚡', color: '#3b9dfe', name: '攻速' },
+  instantKill: { emoji: '💀', color: '#ef4444', name: '斩杀' }
+};
+
+const DEBUFF_ICONS = {
+  enemyDefenseDown: { emoji: '🛡️', color: '#3b9dfe', name: '防御-' },
+  enemyDodgeDown: { emoji: '👁️', color: '#5fb344', name: '回避-' },
+  enemyAttackDown: { emoji: '🔒', color: '#e94560', name: '攻击-' }
+};
+
 export class BattlePanel extends BaseComponent {
   constructor(options = {}) {
     super(options);
@@ -22,9 +37,21 @@ export class BattlePanel extends BaseComponent {
     this.damageTexts = []; // {value, x, y, alpha, startTime, isCrit}
     this.damageTextDuration = 1500; // 飘字时长 1500ms
 
+    // 招式显示列表
+    this.skillTexts = []; // {name, x, y, alpha, startTime}
+    this.skillTextDuration = 800; // 招式显示时长 800ms
+
     // 挑战按钮（使用新Button组件）
     this.challengeButton = null;
     this._initChallengeButton();
+
+    // 存储当前位置供图标渲染使用
+    this.lastPlayerX = 0;
+    this.lastPlayerY = 0;
+    this.lastPlayerWidth = 60;
+    this.lastBossX = 0;
+    this.lastBossY = 0;
+    this.lastBossWidth = 60;
   }
 
   // 初始化挑战按钮
@@ -62,11 +89,11 @@ export class BattlePanel extends BaseComponent {
   }
 
   // 触发攻击动画
-  triggerAttack(damage, isCrit) {
+  triggerAttack(damage, isCrit, skillName = '') {
     this.attackState = 'attacking';
     this.attackStartTime = Date.now();
 
-    // 添加伤害飘字
+    // 添加伤害飘字（不包含招式名）
     const bossCenterX = this.width * 0.75;
     const bossTopY = this.topSafeArea + 200;
     this.damageTexts.push({
@@ -81,6 +108,24 @@ export class BattlePanel extends BaseComponent {
     // 限制飘字数量
     if (this.damageTexts.length > 10) {
       this.damageTexts.shift();
+    }
+
+    // 添加招式显示（在角色和Boss中间，角色下方）
+    if (skillName) {
+      const centerX = this.width / 2 + 10;
+      const centerY = this.topSafeArea + 220; // 在角色位置下方
+      this.skillTexts.push({
+        name: skillName,
+        x: centerX,
+        y: centerY,
+        alpha: 1,
+        startTime: Date.now()
+      });
+
+      // 限制招式显示数量
+      if (this.skillTexts.length > 5) {
+        this.skillTexts.shift();
+      }
     }
   }
 
@@ -100,6 +145,12 @@ export class BattlePanel extends BaseComponent {
     this.damageTexts = this.damageTexts.filter(dt => {
       const elapsed = now - dt.startTime;
       return elapsed < this.damageTextDuration;
+    });
+
+    // 更新招式显示
+    this.skillTexts = this.skillTexts.filter(st => {
+      const elapsed = now - st.startTime;
+      return elapsed < this.skillTextDuration;
     });
   }
 
@@ -213,6 +264,14 @@ export class BattlePanel extends BaseComponent {
 
     // 渲染伤害飘字
     this.renderDamageTexts(ctx);
+
+    // 渲染招式显示（在角色和Boss中间）
+    this.renderSkillTexts(ctx);
+
+    // 渲染增益/减益图标
+    const playerBuffs = battle.playerBuffs || [];
+    const enemyDebuffs = battle.enemyDebuffs || [];
+    this.renderStatusIcons(ctx, playerBuffs, enemyDebuffs, battlePanelX, battlePanelY, battlePanelWidth);
 
     // 挑战按钮（使用新Button组件）
     const buttonY = battlePanelY + 200;
@@ -368,6 +427,14 @@ export class BattlePanel extends BaseComponent {
       ctx.textBaseline = 'middle';
       ctx.fillText('BOSS', bossX + charSize / 2, centerY);
     }
+
+    // 保存位置供图标渲染使用
+    this.lastPlayerX = playerX;
+    this.lastPlayerY = centerY - charSize / 2;
+    this.lastPlayerWidth = charSize;
+    this.lastBossX = bossX;
+    this.lastBossY = centerY - charSize / 2;
+    this.lastBossWidth = charSize;
   }
 
   // 渲染伤害飘字
@@ -405,5 +472,114 @@ export class BattlePanel extends BaseComponent {
 
       ctx.globalAlpha = 1;
     });
+  }
+
+  // 渲染招式显示（在角色和Boss中间）
+  renderSkillTexts(ctx) {
+    const colors = this.colors || {};
+    const now = Date.now();
+
+    this.skillTexts.forEach(st => {
+      const elapsed = now - st.startTime;
+      const progress = elapsed / this.skillTextDuration;
+
+      // 计算透明度（淡出）
+      const alpha = 1 - progress;
+
+      // 计算向上移动
+      const offsetY = progress * 30;
+
+      // 设置样式
+      ctx.globalAlpha = alpha;
+      ctx.textAlign = 'center';
+
+      // 绘制招式名称（金色文字）
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = 'bold 16px PingFang SC, Microsoft YaHei, sans-serif';
+      ctx.fillText(st.name, st.x, st.y - offsetY);
+
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  // 渲染增益/减益图标（固定位置，不随动画移动）
+  renderStatusIcons(ctx, playerBuffs = [], enemyDebuffs = [], panelX, panelY, battlePanelWidth) {
+    const iconSize = 24;
+    const iconOffset = 28;
+    const charSize = 60;
+
+    // 固定位置计算（不随动画移动）
+    const playerFixedX = panelX + battlePanelWidth * 0.25;
+    const bossFixedX = panelX + battlePanelWidth * 0.75;
+
+    // 渲染玩家增益图标（角色右上方，最新的在最右边，老的在最左边）
+    if (playerBuffs && playerBuffs.length > 0) {
+      const startX = playerFixedX + charSize / 2 - 30;
+      const iconY = panelY + 100; // 固定在角色上方
+
+      // 反转数组，让最新的(最后添加的)显示在最右边
+      const reversedBuffs = [...playerBuffs].reverse();
+      reversedBuffs.forEach((buff, index) => {
+        const iconConfig = BUFF_ICONS[buff.type];
+        if (!iconConfig) return;
+
+        const iconX = startX - index * iconOffset;
+
+        // 绘制圆形背景（增益：绿色边框）
+        ctx.beginPath();
+        ctx.arc(iconX + iconSize / 2, iconY + iconSize / 2, iconSize / 2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(30, 30, 50, 0.9)';
+        ctx.fill();
+        ctx.strokeStyle = '#5fb344';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // 绘制emoji
+        ctx.font = '14px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(iconConfig.emoji, iconX + iconSize / 2, iconY + iconSize / 2 - 2);
+
+        // 绘制回合数
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10px Arial';
+        ctx.fillText(buff.turns, iconX + iconSize / 2, iconY + iconSize - 2);
+      });
+    }
+
+    // 渲染敌人减益图标（敌人上方，最新的在最左边，老的在最右边）
+    if (enemyDebuffs && enemyDebuffs.length > 0) {
+      const startX = bossFixedX - charSize / 2 + 30;
+      const iconY = panelY + 100; // 固定在敌人上方
+
+      // 反转数组，让最新的(最后添加的)显示在最左边
+      const reversedDebuffs = [...enemyDebuffs].reverse();
+      reversedDebuffs.forEach((debuff, index) => {
+        const iconConfig = DEBUFF_ICONS[debuff.type];
+        if (!iconConfig) return;
+
+        const iconX = startX + index * iconOffset;
+
+        // 绘制圆形背景（减益：红色边框）
+        ctx.beginPath();
+        ctx.arc(iconX + iconSize / 2, iconY + iconSize / 2, iconSize / 2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(30, 30, 50, 0.9)';
+        ctx.fill();
+        ctx.strokeStyle = '#e94560';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // 绘制emoji
+        ctx.font = '14px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(iconConfig.emoji, iconX + iconSize / 2, iconY + iconSize / 2 - 2);
+
+        // 绘制回合数
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10px Arial';
+        ctx.fillText(debuff.turns, iconX + iconSize / 2, iconY + iconSize - 2);
+      });
+    }
   }
 }

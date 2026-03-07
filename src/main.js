@@ -84,10 +84,10 @@ export class Game {
     });
 
     // 设置攻击回调（触发战斗动画）
-    this.playerManager.setAttackCallback((damage, isCrit) => {
+    this.playerManager.setAttackCallback((damage, isCrit, skillName) => {
       const mainView = this.uiManager.views.main;
       if (mainView && mainView.battlePanel) {
-        mainView.battlePanel.triggerAttack(damage, isCrit);
+        mainView.battlePanel.triggerAttack(damage, isCrit, skillName);
       }
     });
 

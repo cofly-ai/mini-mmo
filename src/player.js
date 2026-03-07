@@ -3,6 +3,7 @@
 import { loadData, saveData, formatNumber, generateEquipment, generateMartialArt } from './utils';
 import { TALENTS } from './data/talents';
 import { ORIGINS } from './data/origins';
+import { martialArts as martialArtsDB, growthRates } from './data/martialArtsDB';
 
 const PLAYER_KEY = 'wuxia_player_data';
 
@@ -89,6 +90,82 @@ export function getBossHp(level) {
 
 export function getLevelReward(level) {
   return 50 + level * 50;
+}
+
+// 计算招式实际效果值（根据武学等级和品质成长）
+function calculateSkillValue(baseValue, quality, level) {
+  const growthRate = growthRates[quality] || 0.01;
+  return baseValue * (1 + growthRate * (level - 1));
+}
+
+// 获取已装备武学的招式信息
+function getEquippedSkill(player, category) {
+  const equipped = player.equippedMartialArts[category];
+  if (!equipped) return null;
+
+  // 从武学数据库获取招式信息
+  const categoryData = martialArtsDB[category];
+  if (!categoryData) return null;
+
+  // 查找对应品质的武学
+  const qualityList = categoryData[equipped.quality];
+  if (!qualityList) return null;
+
+  // 查找具体武学（通过名称匹配，因为玩家的武学ID是随机生成的）
+  const martialArt = qualityList.find(ma => ma.name === equipped.name);
+  if (!martialArt || !martialArt.skill) return null;
+
+  // 复制招式数据并计算实际效果值
+  const skill = { ...martialArt.skill };
+  const level = equipped.level || 1;
+  const quality = equipped.quality;
+
+  // 计算主效果实际值
+  if (skill.mainEffect) {
+    skill.mainEffect.value = calculateSkillValue(
+      skill.mainEffect.baseValue,
+      quality,
+      level
+    );
+  }
+
+  // 计算增益效果实际值
+  if (skill.buffEffects && skill.buffEffects.length > 0) {
+    skill.buffEffects = skill.buffEffects.map(effect => ({
+      ...effect,
+      value: calculateSkillValue(
+        effect.baseValue,
+        quality,
+        level
+      )
+    }));
+  }
+
+  // 计算减益效果实际值
+  if (skill.debuffEffects && skill.debuffEffects.length > 0) {
+    skill.debuffEffects = skill.debuffEffects.map(effect => ({
+      ...effect,
+      value: calculateSkillValue(
+        effect.baseValue,
+        quality,
+        level
+      )
+    }));
+  }
+
+  // 被动招式计算
+  if (skill.type === 'passive' && skill.effects) {
+    skill.effects = skill.effects.map(effect => ({
+      ...effect,
+      value: calculateSkillValue(
+        effect.baseValue,
+        quality,
+        level
+      )
+    }));
+  }
+
+  return skill;
 }
 
 // 获取银两加成
@@ -492,6 +569,10 @@ export class PlayerManager {
     battle.isLooping = isLooping;
     battle.maxUnlockedLevel = maxUnlockedLevel;
     battle.lastAttackTime = Date.now(); // 重置攻击计时器
+    battle.skillIndex = 0; // 招式轮换索引
+    // 初始化增益/减益状态
+    battle.playerBuffs = []; // 玩家增益: [{type, value, turns}]
+    battle.enemyDebuffs = []; // 敌人减益: [{type, value, turns}]
     this.savePlayer();
   }
 
@@ -515,7 +596,9 @@ export class PlayerManager {
     // 获取战力（每秒伤害）
     const combatPower = this.calculateCombatPower(totalPhysique);
     const damagePerHit = combatPower.damagePerHit; // 每次攻击的伤害（不含系数）
-    const attackInterval = 1000 / (combatPower.attackSpeed || 1); // 攻击间隔（毫秒）= 1000 / 攻速
+
+    // 攻速加成初始值（会在攻击时更新）
+    let attackSpeedBonus = 0;
 
     // 执行攻击
     if (!battle.lastAttackTime) {
@@ -523,16 +606,143 @@ export class PlayerManager {
     }
     const timeSinceLastAttack = now - battle.lastAttackTime;
 
+    // 攻速 = 基础攻速 + 增益攻速加成（百分比）
+    const effectiveAttackSpeed = (combatPower.attackSpeed || 1) * (1 + attackSpeedBonus / 100);
+    const attackInterval = 1000 / effectiveAttackSpeed; // 攻击间隔（毫秒）= 1000 / 攻速
+
     // 如果距离上次攻击超过攻击间隔，执行攻击
     if (timeSinceLastAttack >= attackInterval) {
       // 获取暴击率和暴击伤害
-      const critRate = this.player.crit || 5;
-      const critDamage = this.player.critDamage || 1.5;
-      const isCrit = Math.random() * 100 < critRate;
+      let critRate = this.player.crit || 5;
+      let critDamage = this.player.critDamage || 1.5;
 
-      // 计算伤害（暴击时伤害乘以暴击伤害系数）
-      const critMultiplier = isCrit ? critDamage : 1;
-      const finalDamage = Math.floor(damagePerHit * critMultiplier);
+      // 获取当前使用的招式（轮换：兵器 -> 拳脚 -> 暗器 -> 兵器...）
+      const skillCategories = ['weapon', 'fist', 'hidden'];
+      const currentCategory = skillCategories[battle.skillIndex % 3];
+      const currentSkill = getEquippedSkill(this.player, currentCategory);
+
+      // 招式效果应用
+      let skillExtraDamage = 0;
+      let skillCritBonus = 0;
+      let skillCritDamageBonus = 0;
+      let skillName = '';
+      let skillComboDamage = 0; // 连击伤害
+
+      // 先减少现有增益/减益回合数（使UI显示正确的剩余回合）
+      if (battle.playerBuffs) {
+        battle.playerBuffs = battle.playerBuffs.filter(buff => {
+          buff.turns--;
+          return buff.turns > 0;
+        });
+      }
+      if (battle.enemyDebuffs) {
+        battle.enemyDebuffs = battle.enemyDebuffs.filter(debuff => {
+          debuff.turns--;
+          return debuff.turns > 0;
+        });
+      }
+
+      // 应用现有增益效果到属性
+      if (battle.playerBuffs) {
+        battle.playerBuffs.forEach(buff => {
+          if (buff.type === 'attackUp') {
+            // 攻击力提升 - 增加基础伤害
+            skillExtraDamage += Math.floor(damagePerHit * (buff.value / 100));
+          } else if (buff.type === 'critRateUp') {
+            // 暴击率提升
+            critRate += buff.value;
+          } else if (buff.type === 'critDamageUp') {
+            // 暴击伤害提升
+            critDamage += buff.value / 100;
+          } else if (buff.type === 'speedUp') {
+            // 攻速提升
+            attackSpeedBonus += buff.value;
+          }
+        });
+      }
+
+      // 应用现有减益效果到敌人属性（降低敌人防御和回避）
+      let enemyDefenseReduction = 0;
+      let enemyDodgeReduction = 0;
+      let enemyAttackReduction = 0;
+      if (battle.enemyDebuffs) {
+        battle.enemyDebuffs.forEach(debuff => {
+          if (debuff.type === 'enemyDefenseDown') {
+            enemyDefenseReduction = debuff.value / 100;
+          } else if (debuff.type === 'enemyDodgeDown') {
+            enemyDodgeReduction = debuff.value / 100;
+          } else if (debuff.type === 'enemyAttackDown') {
+            enemyAttackReduction = debuff.value / 100;
+          }
+        });
+      }
+
+      // 应用敌人减益到伤害计算（降低敌人防御）
+      const effectiveDefense = this.player.defense * (1 - enemyDefenseReduction);
+
+      if (currentSkill && currentSkill.type === 'active') {
+        skillName = currentSkill.name || '';
+
+        // 应用主效果
+        if (currentSkill.mainEffect) {
+          const mainEffect = currentSkill.mainEffect;
+          if (mainEffect.type === 'extraDamage') {
+            // 额外伤害 = 基础伤害 * 百分比
+            skillExtraDamage = Math.floor(damagePerHit * (mainEffect.value / 100));
+          } else if (mainEffect.type === 'critDamage') {
+            // 暴击伤害加成
+            skillCritDamageBonus = mainEffect.value / 100;
+          } else if (mainEffect.type === 'combo') {
+            // 连击 = 基础伤害 * 百分比
+            skillComboDamage = Math.floor(damagePerHit * (mainEffect.value / 100));
+          }
+        }
+
+        // 应用增益效果 - 添加到玩家增益列表
+        if (currentSkill.buffEffects && currentSkill.buffEffects.length > 0) {
+          currentSkill.buffEffects.forEach(buff => {
+            // 检查是否已存在同类增益，存在则更新值，不存在则添加
+            const existingBuff = battle.playerBuffs.find(b => b.type === buff.type);
+            if (existingBuff) {
+              existingBuff.value = buff.value;
+              existingBuff.turns = buff.duration;
+            } else {
+              battle.playerBuffs.push({
+                type: buff.type,
+                value: buff.value,
+                turns: buff.duration
+              });
+            }
+          });
+        }
+
+        // 应用减益效果 - 添加到敌人减益列表
+        if (currentSkill.debuffEffects && currentSkill.debuffEffects.length > 0) {
+          currentSkill.debuffEffects.forEach(debuff => {
+            // 检查是否已存在同类减益，存在则更新值，不存在则添加
+            const existingDebuff = battle.enemyDebuffs.find(d => d.type === debuff.type);
+            if (existingDebuff) {
+              existingDebuff.value = debuff.value;
+              existingDebuff.turns = debuff.duration;
+            } else {
+              battle.enemyDebuffs.push({
+                type: debuff.type,
+                value: debuff.value,
+                turns: debuff.duration
+              });
+            }
+          });
+        }
+      }
+
+      // 计算暴击（考虑招式暴击加成）
+      const effectiveCritRate = critRate + skillCritBonus * 100;
+      const effectiveCritDamage = critDamage + skillCritDamageBonus;
+      const isCrit = Math.random() * 100 < effectiveCritRate;
+
+      // 计算伤害（暴击时伤害乘以暴击伤害系数 + 招式额外伤害）
+      const critMultiplier = isCrit ? effectiveCritDamage : 1;
+      const finalDamage = Math.floor((damagePerHit + skillExtraDamage) * critMultiplier);
 
       // 扣除BOSS血量
       const prevBossHp = battle.bossHp;
@@ -543,27 +753,51 @@ export class PlayerManager {
 
       // 记录攻击日志
       const battleTime = Math.floor(battle.battleTime);
-      if (battle.bossHp > 0) {
-        if (isCrit) {
-          this.addLog(`暴击！造成 ${formatNumber(finalDamage)} 伤害(战力${formatNumber(currentPower)})，BOSS剩余 ${formatNumber(Math.ceil(battle.bossHp))} 血量`, 'battle');
+      let logMessage = '';
+
+      if (skillName && skillExtraDamage > 0) {
+        // 有招式伤害加成
+        if (battle.bossHp > 0) {
+          if (isCrit) {
+            logMessage = `暴击！${skillName}造成 ${formatNumber(finalDamage)} 伤害，BOSS剩余 ${formatNumber(Math.ceil(battle.bossHp))} 血量`;
+          } else {
+            logMessage = `${skillName}造成 ${formatNumber(finalDamage)} 伤害，BOSS剩余 ${formatNumber(Math.ceil(battle.bossHp))} 血量`;
+          }
         } else {
-          this.addLog(`你造成 ${formatNumber(finalDamage)} 伤害(战力${formatNumber(currentPower)})，BOSS剩余 ${formatNumber(Math.ceil(battle.bossHp))} 血量`, 'battle');
+          battle.bossHp = 0;
+          if (isCrit) {
+            logMessage = `暴击！${skillName}造成 ${formatNumber(finalDamage)} 伤害，BOSS击败！`;
+          } else {
+            logMessage = `${skillName}造成 ${formatNumber(finalDamage)} 伤害，BOSS击败！`;
+          }
         }
       } else {
-        // BOSS被击败
-        battle.bossHp = 0;
-        if (isCrit) {
-          this.addLog(`暴击！造成 ${formatNumber(finalDamage)} 伤害(战力${formatNumber(currentPower)})，BOSS击败！`, 'battle');
+        // 无招式或无额外伤害
+        if (battle.bossHp > 0) {
+          if (isCrit) {
+            logMessage = `暴击！造成 ${formatNumber(finalDamage)} 伤害(战力${formatNumber(currentPower)})，BOSS剩余 ${formatNumber(Math.ceil(battle.bossHp))} 血量`;
+          } else {
+            logMessage = `你造成 ${formatNumber(finalDamage)} 伤害(战力${formatNumber(currentPower)})，BOSS剩余 ${formatNumber(Math.ceil(battle.bossHp))} 血量`;
+          }
         } else {
-          this.addLog(`你造成 ${formatNumber(finalDamage)} 伤害(战力${formatNumber(currentPower)})，BOSS击败！`, 'battle');
+          battle.bossHp = 0;
+          if (isCrit) {
+            logMessage = `暴击！造成 ${formatNumber(finalDamage)} 伤害(战力${formatNumber(currentPower)})，BOSS击败！`;
+          } else {
+            logMessage = `你造成 ${formatNumber(finalDamage)} 伤害(战力${formatNumber(currentPower)})，BOSS击败！`;
+          }
         }
       }
 
+      this.addLog(logMessage, 'battle');
+
+      // 轮换到下一个招式
+      battle.skillIndex = (battle.skillIndex + 1) % 3;
       battle.lastAttackTime = now;
 
-      // 触发攻击回调（用于动画）
+      // 触发攻击回调（用于动画和显示）
       if (this.onAttack) {
-        this.onAttack(finalDamage, isCrit);
+        this.onAttack(finalDamage, isCrit, skillName);
       }
     }
 
