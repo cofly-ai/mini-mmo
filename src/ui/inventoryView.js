@@ -39,6 +39,9 @@ export class InventoryView extends TabViewport {
     // 当前选中的物品
     this.selectedItem = null;
 
+    // 当前装备数据（供itemRenderer使用）
+    this.currentEquipment = {};
+
     // 槽位分类映射
     this.slotCategories = {
       weapon: ['weapon', 'fist', 'hidden'],
@@ -210,6 +213,41 @@ export class InventoryView extends TabViewport {
       ctx.font = '13px PingFang SC, Microsoft YaHei, sans-serif';
       ctx.fillText(item.name.substring(0, 5), state.x + 45, state.y + state.height / 2 - 8);
 
+      // 计算物品战力
+      const itemPower = (item.attrs?.attack || 0) + (item.attrs?.defense || 0) + (item.attrs?.dodge || 0);
+
+      // 检查是否可以替换（未装备且比当前装备战力高）
+      // 检查是否可以升级
+      let canUpgrade = false;
+      if (!item.isEquipped && this.currentEquipment && this.currentEquipment[item.slot]) {
+        const equippedItem = this.currentEquipment[item.slot];
+        const equippedPower = (equippedItem.attrs?.attack || 0) + (equippedItem.attrs?.defense || 0) + (equippedItem.attrs?.dodge || 0);
+        if (itemPower > equippedPower) {
+          canUpgrade = true;
+        }
+      }
+
+      // 显示升级箭头（战力高于当前装备）- 贴近右侧，padding 20，垂直居中
+      const arrowX = state.x + state.width - 20;
+      const arrowY = state.y + state.height / 2;
+      if (!item.isEquipped && this.currentEquipment && this.currentEquipment[item.slot]) {
+        // 有装备时比较战力
+        const equippedItem = this.currentEquipment[item.slot];
+        const equippedPower = (equippedItem.attrs?.attack || 0) + (equippedItem.attrs?.defense || 0) + (equippedItem.attrs?.dodge || 0);
+        if (itemPower > equippedPower) {
+          ctx.fillStyle = '#5fb344';
+          ctx.font = 'bold 14px Arial';
+          ctx.textAlign = 'center';
+          ctx.fillText('▲', arrowX, arrowY);
+        }
+      } else if (!item.isEquipped && this.currentEquipment && !this.currentEquipment[item.slot]) {
+        // 空槽位时显示绿色箭头（新装备）
+        ctx.fillStyle = '#5fb344';
+        ctx.font = 'bold 14px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('▲', arrowX, arrowY);
+      }
+
       // 已装备标记或品质
       if (item.isEquipped) {
         ctx.fillStyle = '#5fb344';
@@ -318,6 +356,9 @@ export class InventoryView extends TabViewport {
       if (!a.isEquipped && b.isEquipped) return 1;
       return (QUALITY_ORDER[b.quality] || 0) - (QUALITY_ORDER[a.quality] || 0);
     };
+
+    // 保存当前装备数据供itemRenderer使用
+    this.currentEquipment = equipment;
 
     // 设置数据并渲染
     this.itemsListView.setItems(filteredItems);
@@ -502,12 +543,27 @@ export class InventoryView extends TabViewport {
         }
       }
 
+      // 计算卸下时的战力变化
+      let unequipPowerChangeText = '';
+      if (isEquipped && combatPower && item.attrs) {
+        // 卸下时战力会减少
+        const unequipAttack = item.attrs.attack || 0;
+        const unequipDefense = item.attrs.defense || 0;
+        const unequipDodge = item.attrs.dodge || 0;
+        const unequipTotal = unequipAttack + unequipDefense + unequipDodge;
+
+        if (unequipTotal !== 0) {
+          const sign = unequipTotal > 0 ? '-' : '+';
+          unequipPowerChangeText = ` (${sign}${unequipTotal})`;
+        }
+      }
+
       // 更新装备/卸下按钮属性并渲染
       this.equipBtn.x = detailPanelX + btnMargin;
       this.equipBtn.y = btnY;
       this.equipBtn.width = btnWidth;
       this.equipBtn.height = btnHeight;
-      this.equipBtn.text = isEquipped ? '卸 下' : `装 备${powerChangeText}`;
+      this.equipBtn.text = isEquipped ? `卸下${unequipPowerChangeText}` : `装备${powerChangeText}`;
       this.equipBtn.normalColor = isEquipped ? colors.defense : colors.accent;
       this.equipBtn.pressedColor = isEquipped ? colors.defense : colors.accent;
       this.equipBtn.textColor = colors.text;
