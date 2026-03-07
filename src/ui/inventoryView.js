@@ -272,7 +272,7 @@ export class InventoryView extends TabViewport {
 
   // 渲染行囊界面内容
   renderContent(viewData) {
-    const { player, equipment, inventory, inventorySize, maxInventorySize } = viewData;
+    const { player, equipment, inventory, inventorySize, maxInventorySize, combatPower } = viewData;
     const { ctx, x, y, width, height, padding, colors } = this;
 
     // 保存viewData供点击处理使用
@@ -476,12 +476,38 @@ export class InventoryView extends TabViewport {
       // 检查是否已装备
       const isEquipped = Object.values(equipment).some(eq => eq && eq.id === item.id);
 
+      // 计算战力变化（如果不 已装备）
+      let powerChangeText = '';
+      if (!isEquipped && combatPower && item.attrs) {
+        // 计算新装备带来的属性变化
+        const newAttack = item.attrs.attack || 0;
+        const newDefense = item.attrs.defense || 0;
+        const newDodge = item.attrs.dodge || 0;
+
+        // 获取当前槽位的旧装备
+        const currentEquip = equipment[item.slot];
+        const oldAttack = currentEquip && currentEquip.attrs ? (currentEquip.attrs.attack || 0) : 0;
+        const oldDefense = currentEquip && currentEquip.attrs ? (currentEquip.attrs.defense || 0) : 0;
+        const oldDodge = currentEquip && currentEquip.attrs ? (currentEquip.attrs.dodge || 0) : 0;
+
+        // 计算属性变化
+        const attackDiff = newAttack - oldAttack;
+        const defenseDiff = newDefense - oldDefense;
+        const dodgeDiff = newDodge - oldDodge;
+        const totalDiff = attackDiff + defenseDiff + dodgeDiff;
+
+        if (totalDiff !== 0) {
+          const sign = totalDiff > 0 ? '+' : '';
+          powerChangeText = ` (${sign}${totalDiff})`;
+        }
+      }
+
       // 更新装备/卸下按钮属性并渲染
       this.equipBtn.x = detailPanelX + btnMargin;
       this.equipBtn.y = btnY;
       this.equipBtn.width = btnWidth;
       this.equipBtn.height = btnHeight;
-      this.equipBtn.text = isEquipped ? '卸 下' : '装 备';
+      this.equipBtn.text = isEquipped ? '卸 下' : `装 备${powerChangeText}`;
       this.equipBtn.normalColor = isEquipped ? colors.defense : colors.accent;
       this.equipBtn.pressedColor = isEquipped ? colors.defense : colors.accent;
       this.equipBtn.textColor = colors.text;

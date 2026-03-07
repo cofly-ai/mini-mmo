@@ -538,12 +538,12 @@ export class BattlePanel extends BaseComponent {
         ctx.font = '14px Arial';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(iconConfig.emoji, iconX + iconSize / 2, iconY + iconSize / 2 - 2);
+        ctx.fillText(iconConfig.emoji, iconX + iconSize / 2, iconY + iconSize / 2);
 
         // 绘制回合数
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 10px Arial';
-        ctx.fillText(buff.turns, iconX + iconSize / 2, iconY + iconSize - 2);
+        ctx.fillText(buff.turns, iconX + iconSize / 2, iconY + iconSize - 6);
       });
     }
 
@@ -573,12 +573,12 @@ export class BattlePanel extends BaseComponent {
         ctx.font = '14px Arial';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(iconConfig.emoji, iconX + iconSize / 2, iconY + iconSize / 2 - 2);
+        ctx.fillText(iconConfig.emoji, iconX + iconSize / 2, iconY + iconSize / 2);
 
         // 绘制回合数
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 10px Arial';
-        ctx.fillText(debuff.turns, iconX + iconSize / 2, iconY + iconSize - 2);
+        ctx.fillText(debuff.turns, iconX + iconSize / 2, iconY + iconSize - 6);
       });
     }
   }
