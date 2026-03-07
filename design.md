@@ -428,7 +428,7 @@ import { growthRates } from '../data/martialArtsDB';
 **装备分类**：
 - **武器**（3个槽位）：兵器、拳脚、暗器，各1个，提供攻击力
 - **防具**（4个槽位）：头部、上身、下身、脚部，各1个，提供防御力
-- **饰品**（3个槽位）：项链1个、戒指2个，提供回避力
+- **饰品**（2个槽位）：项链1个、戒指1个，提供回避力
 
 **穿戴装备数量**：
 - 兵器：1个
@@ -439,7 +439,7 @@ import { growthRates } from '../data/martialArtsDB';
 - 下身：1个
 - 脚部：1个
 - 项链：1个
-- 戒指：2个
+- 戒指：1个
 
 | 类别 | 槽位 | 名称 | Emoji | 主要属性 |
 |------|------|------|-------|----------|
@@ -451,8 +451,7 @@ import { growthRates } from '../data/martialArtsDB';
 | 防具 | legs | 下身 | 👖 | 防御 |
 | 防具 | feet | 脚部 | 👢 | 防御 |
 | 饰品 | necklace | 项链 | 📿 | 回避 |
-| 饰品 | ring1 | 戒指1 | 💍 | 回避 |
-| 饰品 | ring2 | 戒指2 | 💍 | 回避 |
+| 饰品 | ring1 | 戒指 | 💍 | 回避 |
 
 **装备基础属性**：
 - 所有装备都有：攻击力、防御力、回旋3个固定属性
@@ -490,8 +489,7 @@ import { growthRates } from '../data/martialArtsDB';
   legs: Equipment,     // 下身
   feet: Equipment,     // 脚部
   necklace: Equipment, // 项链
-  ring1: Equipment,    // 戒指1
-  ring2: Equipment    // 戒指2
+  ring1: Equipment    // 戒指
 }
 ```
 
@@ -1212,7 +1210,7 @@ battle: {
 - 升级提示：「太极拳升级至Lv.2」
 
 **掉落物品生成**：
-- **装备**：随机槽位（weapon, fist, hidden, head, chest, legs, feet, necklace, ring1, ring2）
+- **装备**：随机槽位（weapon, fist, hidden, head, chest, legs, feet, necklace, ring1）
 - **武学**：随机分类（weapon, fist, hidden, internal, lightness）
 - **产业道具**：随机产业类型（inn, restaurant, pawnshop, musicHall）
 

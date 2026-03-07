@@ -18,8 +18,7 @@ export const EQUIP_SLOTS = {
   feet: { name: '脚部', icon: '👢', type: 'armor' },
   // 饰品
   necklace: { name: '项链', icon: '📿', type: 'accessory' },
-  ring1: { name: '戒指1', icon: '💍', type: 'accessory' },
-  ring2: { name: '戒指2', icon: '💍', type: 'accessory' }
+  ring1: { name: '戒指', icon: '💍', type: 'accessory' }
 };
 
 // 装备背包最大容量

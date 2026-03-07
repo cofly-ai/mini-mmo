@@ -31,8 +31,7 @@ export const EQUIP_SLOTS = {
   feet: { name: '脚部', icon: '👢' },
   // 饰品
   necklace: { name: '项链', icon: '📿' },
-  ring1: { name: '戒指1', icon: '💍' },
-  ring2: { name: '戒指2', icon: '💍' }
+  ring1: { name: '戒指', icon: '💍' }
 };
 
 // 武学分类配置
@@ -209,7 +208,7 @@ import { generateAffixes } from './data/affixes';
 const SLOT_GROUPS = {
   weapon: ['sword', 'blade', 'fist', 'hidden'],
   armor: ['head', 'chest', 'legs', 'feet'],
-  accessory: ['necklace', 'ring1', 'ring2']
+  accessory: ['necklace', 'ring1']
 };
 
 // 根据品质获取属性倍数
@@ -267,7 +266,7 @@ export function generateEquipment(slot, quality) {
 
 // 获取装备槽位列表
 export function getEquipSlots() {
-  return ['weapon', 'fist', 'hidden', 'head', 'chest', 'legs', 'feet', 'necklace', 'ring1', 'ring2'];
+  return ['weapon', 'fist', 'hidden', 'head', 'chest', 'legs', 'feet', 'necklace', 'ring1'];
 }
 
 // 判断槽位是否属于某类型

@@ -50,17 +50,17 @@ export class EquipMartialCard extends BaseComponent {
     });
 
     // 第二行：防具
-    const armorSlots = ['head', 'chest', 'legs', 'feet'];
+    const armorSlots = ['head', 'chest', 'legs'];
     const row2Y = cardStartY + this.slotSize + this.rowGap;
     armorSlots.forEach((slotKey, index) => {
       const x = equipStartX + index * (this.slotSize + this.slotGap);
       this.drawEquipSlot(ctx, x, row2Y, this.slotSize, equipment[slotKey], slotKey);
     });
 
-    // 第三行：饰品
-    const accessorySlots = ['necklace', 'ring1', 'ring2'];
+    // 第三行：脚部 + 饰品
+    const thirdRowSlots = ['feet', 'necklace', 'ring1'];
     const row3Y = cardStartY + (this.slotSize + this.rowGap) * 2;
-    accessorySlots.forEach((slotKey, index) => {
+    thirdRowSlots.forEach((slotKey, index) => {
       const x = equipStartX + index * (this.slotSize + this.slotGap);
       this.drawEquipSlot(ctx, x, row3Y, this.slotSize, equipment[slotKey], slotKey);
     });

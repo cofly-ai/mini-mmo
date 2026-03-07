@@ -146,7 +146,7 @@ export function getAffixPoolBySlot(slot) {
   // 防具类型
   const armorSlots = ['head', 'chest', 'legs', 'feet'];
   // 饰品类型
-  const accessorySlots = ['necklace', 'ring1', 'ring2'];
+  const accessorySlots = ['necklace', 'ring1'];
 
   if (weaponSlots.includes(slot)) {
     return { prefixes: 'attack', suffixes: 'attack' };

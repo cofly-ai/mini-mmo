@@ -115,14 +115,13 @@ export const EQUIP_BY_SLOT = {
   legs: LEGS_NAMES,
   feet: FEET_NAMES,
   necklace: NECKLACE_NAMES,
-  ring1: RING_NAMES,
-  ring2: RING_NAMES
+  ring1: RING_NAMES
 };
 
 // 通用武器槽位映射
 export const WEAPON_SLOTS = ['weapon', 'fist', 'hidden'];
 export const ARMOR_SLOTS = ['head', 'chest', 'legs', 'feet'];
-export const ACCESSORY_SLOTS = ['necklace', 'ring1', 'ring2'];
+export const ACCESSORY_SLOTS = ['necklace', 'ring1'];
 
 // ==================== 基础属性配置 ====================
 

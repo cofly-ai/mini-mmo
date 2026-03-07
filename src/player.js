@@ -18,7 +18,7 @@ const DROP_CONFIG = {
   },
   rateIncreasePerLevel: 0.001,  // 每关增加 0.001%
   types: ['equipment', 'martialArt', 'industryItem'],
-  equipmentSlots: ['weapon', 'fist', 'hidden', 'head', 'chest', 'legs', 'feet', 'necklace', 'ring1', 'ring2'],
+  equipmentSlots: ['weapon', 'fist', 'hidden', 'head', 'chest', 'legs', 'feet', 'necklace', 'ring1'],
   martialArtCategories: ['weapon', 'fist', 'hidden', 'internal', 'lightness'],
   industryTypes: ['inn', 'restaurant', 'pawnshop', 'musicHall']
 };
@@ -51,8 +51,7 @@ function createDefaultPlayer() {
       feet: null,            // 脚部
       // 饰品
       necklace: null,        // 项链
-      ring1: null,          // 戒指1
-      ring2: null            // 戒指2
+      ring1: null           // 戒指
     },
     equippedMartialArts: {
       weapon: null,          // 兵器武学
