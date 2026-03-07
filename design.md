@@ -451,7 +451,7 @@ import { growthRates } from '../data/martialArtsDB';
 | 防具 | legs | 下身 | 👖 | 防御 |
 | 防具 | feet | 脚部 | 👢 | 防御 |
 | 饰品 | necklace | 项链 | 📿 | 回避 |
-| 饰品 | ring1 | 戒指 | 💍 | 回避 |
+| 饰品 | ring | 戒指 | 💍 | 回避 |
 
 **装备基础属性**：
 - 所有装备都有：攻击力、防御力、回旋3个固定属性
@@ -489,7 +489,7 @@ import { growthRates } from '../data/martialArtsDB';
   legs: Equipment,     // 下身
   feet: Equipment,     // 脚部
   necklace: Equipment, // 项链
-  ring1: Equipment    // 戒指
+  ring: Equipment    // 戒指
 }
 ```
 
@@ -1210,7 +1210,7 @@ battle: {
 - 升级提示：「太极拳升级至Lv.2」
 
 **掉落物品生成**：
-- **装备**：随机槽位（weapon, fist, hidden, head, chest, legs, feet, necklace, ring1）
+- **装备**：随机槽位（weapon, fist, hidden, head, chest, legs, feet, necklace, ring）
 - **武学**：随机分类（weapon, fist, hidden, internal, lightness）
 - **产业道具**：随机产业类型（inn, restaurant, pawnshop, musicHall）
 

@@ -58,7 +58,7 @@ export class EquipMartialCard extends BaseComponent {
     });
 
     // 第三行：脚部 + 饰品
-    const thirdRowSlots = ['feet', 'necklace', 'ring1'];
+    const thirdRowSlots = ['feet', 'necklace', 'ring'];
     const row3Y = cardStartY + (this.slotSize + this.rowGap) * 2;
     thirdRowSlots.forEach((slotKey, index) => {
       const x = equipStartX + index * (this.slotSize + this.slotGap);

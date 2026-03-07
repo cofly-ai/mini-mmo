@@ -43,7 +43,7 @@ export class InventoryView extends TabViewport {
     this.slotCategories = {
       weapon: ['weapon', 'fist', 'hidden'],
       armor: ['head', 'chest', 'legs', 'feet'],
-      accessory: ['necklace', 'ring1']
+      accessory: ['necklace', 'ring']
     };
 
     // 预创建装备/卸下按钮（在构造函数中创建，渲染时更新属性）
