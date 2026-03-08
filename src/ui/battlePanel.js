@@ -549,7 +549,7 @@ export class BattlePanel extends BaseComponent {
 
     // 渲染敌人减益图标（敌人上方，最新的在最左边，老的在最右边）
     if (enemyDebuffs && enemyDebuffs.length > 0) {
-      const startX = bossFixedX - charSize / 2 + 20;
+      const startX = bossFixedX - charSize / 2 + 15;
       const iconY = panelY + 190; // 固定在敌人上方
 
       // 反转数组，让最新的(最后添加的)显示在最左边
