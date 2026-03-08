@@ -97,6 +97,56 @@ function calculateSkillValue(baseValue, quality, level) {
   return baseValue * (1 + growthRate * (level - 1));
 }
 
+// 获取已装备武学的被动加成
+function getPassiveBonuses(player) {
+  const bonuses = {
+    critRate: 0,
+    critDamage: 0,
+    attackSpeed: 0,
+    dropBonus: 0,
+    silverBonus: 0
+  };
+
+  // 遍历所有已装备的武学
+  Object.values(player.equippedMartialArts).forEach(equipped => {
+    if (!equipped) return;
+
+    // 从武学数据库获取招式信息
+    const categoryData = martialArtsDB[equipped.category];
+    if (!categoryData) return;
+
+    const qualityList = categoryData[equipped.quality];
+    if (!qualityList) return;
+
+    const martialArt = qualityList.find(ma => ma.name === equipped.name);
+    if (!martialArt || !martialArt.skill || martialArt.skill.type !== 'passive') return;
+
+    const skill = martialArt.skill;
+    if (!skill.effects || skill.effects.length === 0) return;
+
+    const level = equipped.level || 1;
+    const quality = equipped.quality;
+
+    // 计算被动效果值
+    skill.effects.forEach(effect => {
+      const value = calculateSkillValue(effect.baseValue, quality, level);
+      if (effect.attr === 'critRate') {
+        bonuses.critRate += value;
+      } else if (effect.attr === 'critDamage') {
+        bonuses.critDamage += value;
+      } else if (effect.attr === 'attackSpeed') {
+        bonuses.attackSpeed += value;
+      } else if (effect.attr === 'dropBonus') {
+        bonuses.dropBonus += value;
+      } else if (effect.attr === 'silverBonus') {
+        bonuses.silverBonus += value;
+      }
+    });
+  });
+
+  return bonuses;
+}
+
 // 获取已装备武学的招式信息
 function getEquippedSkill(player, category) {
   const equipped = player.equippedMartialArts[category];
@@ -174,6 +224,9 @@ function getSilverBonus(player) {
   const origin = player.origin ? ORIGINS[player.origin] : null;
   if (talent) silverBonus += talent.silverBonus || 0;
   if (origin) silverBonus += origin.silverBonus || 0;
+  // 加上被动武学加成
+  const passiveBonuses = getPassiveBonuses(player);
+  silverBonus += passiveBonuses.silverBonus / 100; // 被动加成是百分比，需要转为小数
   return silverBonus;
 }
 
@@ -184,6 +237,9 @@ function getDropBonus(player) {
   const origin = player.origin ? ORIGINS[player.origin] : null;
   if (talent) dropBonus += talent.dropBonus || 0;
   if (origin) dropBonus += origin.dropBonus || 0;
+  // 加上被动武学加成
+  const passiveBonuses = getPassiveBonuses(player);
+  dropBonus += passiveBonuses.dropBonus / 100; // 被动加成是百分比，需要转为小数
   return dropBonus;
 }
 
@@ -461,9 +517,11 @@ export class PlayerManager {
       critBonus += origin.critBonus || 0;
     }
 
-    // 获取掉落和银两加成
+    // 获取掉落和银两加成（包括被动武学加成）
     let dropBonus = 0;
     let silverBonus = 0;
+    // 获取被动武学加成（百分比形式）
+    const passiveBonuses = getPassiveBonuses(this.player);
     if (talent) {
       dropBonus += talent.dropBonus || 0;
       silverBonus += talent.silverBonus || 0;
@@ -472,6 +530,9 @@ export class PlayerManager {
       dropBonus += origin.dropBonus || 0;
       silverBonus += origin.silverBonus || 0;
     }
+    // 加上被动武学加成（被动加成是百分比，需要转为小数）
+    dropBonus += passiveBonuses.dropBonus / 100;
+    silverBonus += passiveBonuses.silverBonus / 100;
 
     // 应用属性加成（乘区）
     totalAttack = Math.floor(totalAttack * (1 + attackBonus));
@@ -481,10 +542,10 @@ export class PlayerManager {
     const bonusPhysique = Math.floor(totalPhysique * physiqueBonus);
     const effectivePhysique = totalPhysique + bonusPhysique;
 
-    // 获取暴击率和暴击伤害（应用暴击加成）
+    // 获取暴击率和暴击伤害（应用暴击加成和被动武学加成）
     const baseCritRate = this.player.crit || 5;
-    const critRate = baseCritRate + (critBonus * 100); // 暴击加成转为百分比
-    const critDamage = this.player.critDamage || 1.5;
+    const critRate = baseCritRate + (critBonus * 100) + passiveBonuses.critRate; // 暴击加成转为百分比
+    const critDamage = (this.player.critDamage || 1.5) + (passiveBonuses.critDamage / 100); // 被动暴击伤害是百分比
 
     // 战斗系数 = 1 + (根骨 / 1000)，保留1位小数
     // 每100点根骨增加0.1系数（使用包含加成的根骨）
@@ -512,12 +573,15 @@ export class PlayerManager {
     // 每秒伤害 = 每次攻击伤害 × 系数 = 有效攻击力
     const damagePerSecond = Math.floor(effectiveAttack);
 
+    // 攻速 = 根骨系数 + 被动武学攻速加成
+    const finalAttackSpeed = attackCoefficient + passiveBonuses.attackSpeed;
+
     return {
       attack: totalAttack,
       defense: totalDefense,
       dodge: totalDodge,
       physique: effectivePhysique,
-      attackSpeed: attackCoefficient,
+      attackSpeed: finalAttackSpeed,
       critRate: critRate,
       critDamage: critDamage,
       critExpectation: critExpectation,
@@ -596,7 +660,10 @@ export class PlayerManager {
     const combatPower = this.calculateCombatPower(totalPhysique);
     const damagePerHit = combatPower.damagePerHit; // 每次攻击的伤害（不含系数）
 
-    // 攻速加成初始值（会在攻击时更新）
+    // 获取被动武学加成（用于暴击率和暴击伤害）
+    const battlePassiveBonuses = getPassiveBonuses(this.player);
+
+    // 攻速加成初始值（只包含增益效果，被动武学攻速已在combatPower.attackSpeed中）
     let attackSpeedBonus = 0;
 
     // 执行攻击
@@ -605,15 +672,19 @@ export class PlayerManager {
     }
     const timeSinceLastAttack = now - battle.lastAttackTime;
 
-    // 攻速 = 基础攻速 + 增益攻速加成（百分比）
+    // 攻速 = 基础攻速 + 增益攻速加成（被动攻速已在combatPower.attackSpeed中）
     const effectiveAttackSpeed = (combatPower.attackSpeed || 1) * (1 + attackSpeedBonus / 100);
     const attackInterval = 1000 / effectiveAttackSpeed; // 攻击间隔（毫秒）= 1000 / 攻速
 
     // 如果距离上次攻击超过攻击间隔，执行攻击
     if (timeSinceLastAttack >= attackInterval) {
-      // 获取暴击率和暴击伤害
+      // 获取暴击率和暴击伤害（包括被动武学加成）
+      // 注意：被动攻速加成已经包含在combatPower.attackSpeed中，不需要再加
       let critRate = this.player.crit || 5;
       let critDamage = this.player.critDamage || 1.5;
+      // 应用被动加成
+      critRate += battlePassiveBonuses.critRate;
+      critDamage += battlePassiveBonuses.critDamage / 100;
 
       // 获取当前使用的招式（轮换：兵器 -> 拳脚 -> 暗器 -> 兵器...）
       const skillCategories = ['weapon', 'fist', 'hidden'];
