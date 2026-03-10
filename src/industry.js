@@ -172,40 +172,83 @@ export class IndustrySystem {
     return total;
   }
 
-  // 升级产业
+  // 升级产业（按持有材料一次性升级到最高等级）
   upgradeIndustry(type, inventoryItems) {
     const industry = this.industries[type];
     if (!industry) return false;
 
-    const requirements = getUpgradeItemRequirements(industry.level, type);
-    if (requirements.length === 0) {
-      // 达到满级（100级）后无法再升级
-      if (industry.level < 100) {
-        industry.level++;
-      }
-      this.saveIndustries();
-      return true;
-    }
-
-    // 检查道具是否足够
-    for (const req of requirements) {
-      const itemKey = `${type}_${req.quality}`;
-      const hasCount = inventoryItems[itemKey] || 0;
-      if (hasCount < req.count) {
-        return false; // 道具不足
+    // 统计每种品质的材料持有量
+    const materialCount = {};
+    for (const key in inventoryItems) {
+      if (key.startsWith(`${type}_`)) {
+        const quality = key.replace(`${type}_`, '');
+        materialCount[quality] = inventoryItems[key] || 0;
       }
     }
 
-    // 消耗道具
-    for (const req of requirements) {
-      const itemKey = `${type}_${req.quality}`;
-      inventoryItems[itemKey] -= req.count;
+    // 计算能升级多少级
+    let maxUpgrades = 0;
+    let currentLevel = industry.level;
+    let tempMaterials = { ...materialCount }; // 临时消耗计算
+
+    // 循环计算能升级多少级（上限100级）
+    while (currentLevel < 100) {
+      const requirements = getUpgradeItemRequirements(currentLevel, type);
+
+      if (requirements.length === 0) {
+        // 满级后每级只需银两（这里简化为可以直接升级）
+        maxUpgrades = 100 - currentLevel;
+        break;
+      }
+
+      // 检查材料是否足够
+      let canUpgrade = true;
+      for (const req of requirements) {
+        if ((tempMaterials[req.quality] || 0) < req.count) {
+          canUpgrade = false;
+          break;
+        }
+      }
+
+      if (!canUpgrade) {
+        break;
+      }
+
+      // 消耗材料继续计算
+      for (const req of requirements) {
+        tempMaterials[req.quality] -= req.count;
+      }
+
+      currentLevel++;
+      maxUpgrades++;
     }
 
-    // 升级
-    if (industry.level < 100) {
-      industry.level++;
+    if (maxUpgrades === 0) {
+      return false; // 无法升级
     }
+
+    // 实际消耗材料
+    currentLevel = industry.level;
+    for (let i = 0; i < maxUpgrades; i++) {
+      const requirements = getUpgradeItemRequirements(currentLevel, type);
+
+      if (requirements.length === 0) {
+        // 满级后升级
+        currentLevel++;
+        continue;
+      }
+
+      // 消耗道具
+      for (const req of requirements) {
+        const itemKey = `${type}_${req.quality}`;
+        inventoryItems[itemKey] = (inventoryItems[itemKey] || 0) - req.count;
+      }
+
+      currentLevel++;
+    }
+
+    // 更新产业等级
+    industry.level = currentLevel;
     this.saveIndustries();
     return true;
   }

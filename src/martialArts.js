@@ -124,9 +124,9 @@ export class MartialArtsSystem {
     const mainAttr = getMartialArtMainAttr(martialArt.category);
     const increase = getUpgradeIncrease(martialArt.quality);
 
-    // 增加主属性和根骨
+    // 增加主属性（按品质）和根骨（固定+1）
     martialArt.attrs[mainAttr] += increase;
-    martialArt.attrs.physique += increase;
+    martialArt.attrs.physique += 1;
     martialArt.level = currentLevel + 1;
 
     this.saveMartialArts();

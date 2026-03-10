@@ -547,9 +547,9 @@ export class PlayerManager {
     const critRate = baseCritRate + (critBonus * 100) + passiveBonuses.critRate; // 暴击加成转为百分比
     const critDamage = (this.player.critDamage || 1.5) + (passiveBonuses.critDamage / 100); // 被动暴击伤害是百分比
 
-    // 战斗系数 = 1 + (根骨 / 1000)，保留1位小数
-    // 每100点根骨增加0.1系数（使用包含加成的根骨）
-    const attackCoefficient = Math.round((1 + effectivePhysique / 1000) * 10) / 10;
+    // 战斗系数 = 1 + (根骨 / 1000)
+    // 基础1.0 + 根骨加成（例如：100根骨 = 1.1，1000根骨 = 2.0）
+    const attackCoefficient = 1 + effectivePhysique / 1000;
 
     // 暴击期望伤害加成 = 1 + 暴击率 × (暴击伤害 - 1)
     // 例如：5%暴击率，150%暴击伤害 = 1 + 0.05 × 0.5 = 1.025
@@ -573,8 +573,9 @@ export class PlayerManager {
     // 每秒伤害 = 每次攻击伤害 × 系数 = 有效攻击力
     const damagePerSecond = Math.floor(effectiveAttack);
 
-    // 攻速 = 根骨系数 + 被动武学攻速加成
-    const finalAttackSpeed = attackCoefficient + passiveBonuses.attackSpeed;
+    // 攻速 = 基础系数(1.0) + 根骨加成 + 被动加成（所有加成使用加算）
+    // 被动攻速加成是百分比形式，需要除以100转为小数
+    const finalAttackSpeed = attackCoefficient + passiveBonuses.attackSpeed / 100;
 
     return {
       attack: totalAttack,
@@ -673,7 +674,8 @@ export class PlayerManager {
     const timeSinceLastAttack = now - battle.lastAttackTime;
 
     // 攻速 = 基础攻速 + 增益攻速加成（被动攻速已在combatPower.attackSpeed中）
-    const effectiveAttackSpeed = (combatPower.attackSpeed || 1) * (1 + attackSpeedBonus / 100);
+    // 使用加算：基础 + 增益加成（增益值是百分比，需要除以100）
+    const effectiveAttackSpeed = (combatPower.attackSpeed || 1) + attackSpeedBonus / 100;
     const attackInterval = 1000 / effectiveAttackSpeed; // 攻击间隔（毫秒）= 1000 / 攻速
 
     // 如果距离上次攻击超过攻击间隔，执行攻击

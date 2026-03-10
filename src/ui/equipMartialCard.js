@@ -1,7 +1,7 @@
 // 装备与武学卡片组件
 
 import { BaseComponent } from '../engine/base';
-import { QUALITY_COLORS, EQUIP_SLOTS } from '../utils';
+import { QUALITY_COLORS, EQUIP_SLOTS, getMartialArtMainAttr } from '../utils';
 
 export class EquipMartialCard extends BaseComponent {
   constructor(options = {}) {
@@ -86,15 +86,18 @@ export class EquipMartialCard extends BaseComponent {
     ctx.textBaseline = 'alphabetic';
   }
 
-  // 计算某分类的综合评价值 = 已装备的攻击 + 未装备的根骨之和
+  // 计算某分类的综合评价值
+  // = 已装备武学的主属性 + 未装备武学的根骨之和
+  // 主属性：兵器/拳脚/暗器=攻击，内功=防御，轻功=回避
   calcCategoryValue(category, equippedMartialArts, allMartialArts) {
-    let equippedAttack = 0;
+    const mainAttr = getMartialArtMainAttr(category);
+    let equippedMainAttr = 0;
     let unEquippedPhysique = 0;
 
-    // 已装备武学的攻击（从 attrs 获取）
+    // 已装备武学的主属性（从 attrs 获取）
     const equipped = equippedMartialArts ? equippedMartialArts[category] : null;
     if (equipped && equipped.attrs) {
-      equippedAttack = equipped.attrs.attack || 0;
+      equippedMainAttr = equipped.attrs[mainAttr] || 0;
     }
 
     // 所有未装备武学的根骨之和（从 attrs 获取）
@@ -109,7 +112,7 @@ export class EquipMartialCard extends BaseComponent {
       });
     }
 
-    return equippedAttack + unEquippedPhysique;
+    return equippedMainAttr + unEquippedPhysique;
   }
 
   // 绘制五维雷达图

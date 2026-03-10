@@ -331,7 +331,7 @@ export function generateMartialArt(category, quality, useDB = true) {
   };
 }
 
-// 生成初始武学（每个分类一个novice + 一个随机refined）
+// 生成初始武学（每个分类一个novice）
 export function generateStarterMartialArts() {
   const categories = ['weapon', 'fist', 'hidden', 'internal', 'lightness'];
   const results = [];
@@ -341,11 +341,6 @@ export function generateStarterMartialArts() {
     const noviceMa = generateMartialArt(category, 'novice', true);
     noviceMa.isEquipped = true;
     results.push(noviceMa);
-
-    // 每个分类再生成一本随机refined武学
-    const refinedMa = generateMartialArt(category, 'refined', true);
-    refinedMa.isEquipped = false;
-    results.push(refinedMa);
   });
 
   return results;
