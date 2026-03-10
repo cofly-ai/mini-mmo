@@ -18,7 +18,8 @@
       "Bash(node - floore:*)",
       "Bash(git config:*)",
       "Bash(git config user.name)",
-      "Bash(git push)"
+      "Bash(git push)",
+      "Bash(cd:*)"
     ]
   },
   "enabledPlugins": {
