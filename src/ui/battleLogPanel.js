@@ -31,17 +31,10 @@ export class BattleLogPanel extends BaseComponent {
 
     const bannerHeight = 50;
     const contentStartY = topSafeArea + bannerHeight;
-    const battlePanelHeight = 260;
 
-    const slotSize = 36;
-    const slotGap = 10;
-    const rowGap = 7;
-    const cardPadding = 12;
-    const cardHeight = cardPadding * 2 + slotSize * 3 + rowGap * 4;
-    const detailCardHeight = 70;
-
-    // 战斗日志面板位置
-    const logPanelY = contentStartY + battlePanelHeight + 15 + cardHeight + 15 + detailCardHeight + 15;
+    // 使用传入的偏移量，如果没有则使用默认值
+    const logPanelOffsetY = this.logPanelOffsetY || 430;
+    const logPanelY = contentStartY + logPanelOffsetY;
 
     // 面板背景
     ctx.fillStyle = colors.panel;

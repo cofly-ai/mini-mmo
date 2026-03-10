@@ -360,6 +360,10 @@ export class UIManager extends UIEngine {
     // 保存当前玩家数据供头像选择器使用
     this._currentPlayer = player;
 
+    // 扩展 viewData，添加 UI 布局参数（供子视图计算位置）
+    viewData.topSafeArea = 60;
+    viewData.bannerHeight = 50;
+
     // 1. 渲染背景
     this.ctx.fillStyle = this.colors.bg;
     this.ctx.fillRect(0, 0, this.width, this.height);
@@ -534,10 +538,10 @@ export class UIManager extends UIEngine {
     const buttonHeight = 40; // 按钮高度 40px
 
     const tabs = [
-      { key: 'martialArts', name: '武学', icon: '🤺' },
       { key: 'market', name: '坊市', icon: '🏪' },
-      { key: 'main', name: '江湖', icon: '⚔️' },
       { key: 'industry', name: '产业', icon: '🏡' },
+      { key: 'main', name: '江湖', icon: '⚔️' },
+      { key: 'martialArts', name: '武学', icon: '🤺' },
       { key: 'inventory', name: '行囊', icon: '👜' }
     ];
 
@@ -628,7 +632,7 @@ export class UIManager extends UIEngine {
     if (y < buttonY || y > buttonY + buttonHeight) return null;
 
     const index = Math.floor(x / buttonWidth);
-    const tabs = ['martialArts', 'market', 'main', 'industry', 'inventory'];
+    const tabs = ['market', 'industry', 'main', 'martialArts', 'inventory'];
     return tabs[index];
   }
 

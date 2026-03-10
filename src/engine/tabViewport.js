@@ -79,6 +79,8 @@ export class TabViewport extends Viewport {
 
   // 处理标签点击
   handleTabClick(tabKey) {
+    // 更新当前选中的标签
+    this.activeTab = tabKey;
     if (this.onTabChange) {
       this.onTabChange(tabKey);
     }

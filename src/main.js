@@ -86,8 +86,8 @@ export class Game {
     // 设置攻击回调（触发战斗动画）
     this.playerManager.setAttackCallback((damage, isCrit, skillName) => {
       const mainView = this.uiManager.views.main;
-      if (mainView && mainView.battlePanel) {
-        mainView.battlePanel.triggerAttack(damage, isCrit, skillName);
+      if (mainView && mainView.adventurePanel && mainView.adventurePanel.battlePanel) {
+        mainView.adventurePanel.battlePanel.triggerAttack(damage, isCrit, skillName);
       }
     });
 
@@ -261,8 +261,8 @@ export class Game {
 
     // 更新战斗面板动画
     const mainView = this.uiManager.views.main;
-    if (mainView && mainView.battlePanel) {
-      mainView.battlePanel.updateAnimation(deltaTime);
+    if (mainView && mainView.adventurePanel && mainView.adventurePanel.battlePanel) {
+      mainView.adventurePanel.battlePanel.updateAnimation(deltaTime);
     }
 
     // 战斗系统（创建角色界面时不进行战斗）
@@ -315,6 +315,7 @@ export class Game {
 
     const battle = this.playerManager.getBattle();
     const levelRequirement = this.playerManager.getLevelRequirement();
+    const industryIncome = this.industrySystem.getTotalIncome();
 
     // 准备渲染数据
     const viewData = {
@@ -330,6 +331,7 @@ export class Game {
       attackSpeed: combatPower.attackSpeed,
       industries: this.industrySystem.getIndustries(),
       industryItems: this.equipmentSystem.getIndustryItems(),
+      industryIncome: industryIncome,
       rankData: this.rankManager.getLocalRank(),
       battle: battle,
       battleLogs: this.playerManager.getBattleLogs(),
