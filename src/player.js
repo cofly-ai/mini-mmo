@@ -74,6 +74,14 @@ function createDefaultPlayer() {
       logs: [],             // 战斗日志数组
       lastAttackTime: 0  // 上次攻击的时间
     },
+
+    // 游历系统数据
+    travel: {
+      currentArea: 'baiyun/baiyunentrance',
+      visitedAreas: ['baiyun/baiyunentrance'],
+      moveCount: 0
+    },
+
     lastSaveTime: Date.now()
   };
 }

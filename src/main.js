@@ -422,7 +422,37 @@ export class Game {
       case 'createCharacter':
         this.handleCreateCharacter(action);
         break;
+      case 'travelMove':
+        this.handleTravelMove(action);
+        break;
     }
+  }
+
+  // 处理游历移动
+  handleTravelMove(action) {
+    const { direction, targetAreaId } = action;
+    if (!targetAreaId) return;
+
+    const player = this.playerManager.getPlayer();
+    if (!player.travel) {
+      player.travel = {
+        currentArea: 'baiyun/baiyunentrance',
+        visitedAreas: ['baiyun/baiyunentrance'],
+        moveCount: 0
+      };
+    }
+
+    // 更新当前位置
+    player.travel.currentArea = targetAreaId;
+    player.travel.moveCount = (player.travel.moveCount || 0) + 1;
+
+    // 添加到已访问列表
+    if (!player.travel.visitedAreas.includes(targetAreaId)) {
+      player.travel.visitedAreas.push(targetAreaId);
+    }
+
+    // 标记需要重新渲染
+    this.uiManager.needsRender = true;
   }
 
   // 处理创建角色

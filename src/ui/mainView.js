@@ -4,6 +4,7 @@
 import { TabViewport } from '../engine/tabViewport';
 import { AdventurePanel } from './adventurePanel';
 import { PlaceholderPanel } from './placeholderPanel';
+import { TravelPanel } from './travelPanel';
 import { HarvestPanel } from './harvestPanel';
 
 export class MainView extends TabViewport {
@@ -28,12 +29,7 @@ export class MainView extends TabViewport {
     // 注意：这些子组件复用现有的 battlePanel, equipMartialCard, battleLogPanel
     // 以保持原有的位置计算逻辑不变
     this.adventurePanel = this.addChild(new AdventurePanel({ width: this.width, height: this.height }));
-    this.travelPanel = this.addChild(new PlaceholderPanel({
-      width: this.width,
-      height: this.height,
-      title: '游历',
-      message: '江湖险恶，暂无事件'
-    }));
+    this.travelPanel = this.addChild(new TravelPanel({ width: this.width, height: this.height }));
     this.basePanel = this.addChild(new PlaceholderPanel({
       width: this.width,
       height: this.height,
@@ -89,6 +85,7 @@ export class MainView extends TabViewport {
       case 'adventure':
         return this.adventurePanel.handleClick(x, y);
       case 'travel':
+        return this.travelPanel.handleClick(x, y);
       case 'base':
         // 占位面板不处理点击
         break;
