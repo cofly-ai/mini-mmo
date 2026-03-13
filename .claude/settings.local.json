@@ -19,7 +19,9 @@
       "Bash(git config:*)",
       "Bash(git config user.name)",
       "Bash(git push)",
-      "Bash(cd:*)"
+      "Bash(cd:*)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:api.github.com)"
     ]
   },
   "enabledPlugins": {
