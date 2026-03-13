@@ -266,6 +266,12 @@ export class PlayerManager {
     this.onDrop = callback;
   }
 
+  // 重置玩家数据（用于删除存档后）
+  resetPlayer() {
+    const defaultPlayer = createDefaultPlayer();
+    this.player = defaultPlayer;
+  }
+
   // 加载玩家数据
   loadPlayer() {
     const saved = loadData(PLAYER_KEY);

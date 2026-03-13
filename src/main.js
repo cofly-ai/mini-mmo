@@ -457,6 +457,13 @@ export class Game {
 
       // 同步已装备的武学数据
       this.syncEquippedMartialArts();
+
+      // 启动游戏循环（如果是首次创建角色，循环尚未启动）
+      if (!this.isRunning) {
+        this.lastSaveTime = Date.now();
+        this.lastIncomeTime = Date.now();
+        this.start();
+      }
     } else if (action.action === 'randomName') {
       // 更新创建角色视图中的姓名
       if (this.uiManager.createCharacterView) {
@@ -477,11 +484,8 @@ export class Game {
     // 显示创建角色界面
     this.uiManager.showCreateCharacter = true;
 
-    // 重新初始化玩家数据（不保存）
-    this.playerManager = new PlayerManager();
-    this.equipmentSystem = new EquipmentSystem();
-    this.martialArtsSystem = new MartialArtsSystem();
-    this.industrySystem = new IndustrySystem();
+    // 重置玩家数据（保留模块实例，回调仍然有效）
+    this.playerManager.resetPlayer();
 
     // 注意：不生成初始装备，等待角色创建完成
 
