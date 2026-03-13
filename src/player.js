@@ -1,6 +1,6 @@
 // 玩家数据管理模块
 
-import { loadData, saveData, formatNumber, generateEquipment, generateMartialArt } from './utils';
+import { loadData, saveData, formatNumber, generateEquipment, generateMartialArt, generateStarterMartialArts } from './utils';
 import { TALENTS } from './data/talents';
 import { ORIGINS } from './data/origins';
 import { martialArts as martialArtsDB, growthRates } from './data/martialArtsDB';
@@ -323,6 +323,20 @@ export class PlayerManager {
 
       return saved;
     }
+    // 新存档：生成初始武学并保存
+    const starterMartialArts = generateStarterMartialArts();
+    const MARTIAL_ARTS_KEY = 'wuxia_martial_arts_data';
+    saveData(MARTIAL_ARTS_KEY, starterMartialArts);
+
+    // 设置已装备武学（存储完整的武学对象）
+    const equipped = {};
+    starterMartialArts.forEach(ma => {
+      if (ma.isEquipped) {
+        equipped[ma.category] = ma;
+      }
+    });
+    defaultPlayer.equippedMartialArts = equipped;
+
     return defaultPlayer;
   }
 

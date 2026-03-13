@@ -357,11 +357,29 @@ export function saveData(key, data) {
 
 // 从本地存储读取数据
 export function loadData(key, defaultValue = null) {
-  try {
-    const data = tt.getStorageSync(key);
-    return data ? JSON.parse(data) : defaultValue;
-  } catch (e) {
-    console.error('读取数据失败:', e);
-    return defaultValue;
+  const maxRetries = 3;
+  const retryDelay = 50;
+
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      const data = tt.getStorageSync(key);
+      // 如果数据存在且有效（不是 null/undefined/空字符串），则解析返回
+      if (data !== null && data !== undefined && data !== '') {
+        return JSON.parse(data);
+      }
+      // 如果是空值，说明没有存档，返回默认值
+      return defaultValue;
+    } catch (e) {
+      console.warn(`读取数据失败 (尝试 ${attempt + 1}/${maxRetries}):`, e);
+      // 如果是最后一次尝试，返回默认值
+      if (attempt === maxRetries - 1) {
+        console.error('读取数据最终失败:', e);
+        return defaultValue;
+      }
+      // 否则短暂延迟后重试
+      const start = Date.now();
+      while (Date.now() - start < retryDelay) { /* busy wait */ }
+    }
   }
+  return defaultValue;
 }
