@@ -42,6 +42,9 @@ export class HarvestPanel extends BaseComponent {
     ctx.fillStyle = '#5fb344';
     ctx.font = '24px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.fillText(`+${industryIncome}/秒`, padding + 15, panelY + 80);
+
+    // 恢复 textBaseline 避免影响后续渲染
+    ctx.textBaseline = 'alphabetic';
   }
 
   drawRoundedRect(ctx, x, y, width, height, radius) {

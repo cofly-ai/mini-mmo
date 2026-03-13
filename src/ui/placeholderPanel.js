@@ -26,5 +26,8 @@ export class PlaceholderPanel extends BaseComponent {
 
     ctx.font = '14px PingFang SC, Microsoft YaHei, sans-serif';
     ctx.fillText(this.message, this.x + this.width / 2, contentOffset + 80);
+
+    // 恢复 textBaseline 避免影响后续渲染
+    ctx.textBaseline = 'alphabetic';
   }
 }
