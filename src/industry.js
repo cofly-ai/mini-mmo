@@ -137,6 +137,11 @@ export class IndustrySystem {
     this.industries = this.loadIndustries();
   }
 
+  // 重置数据（用于删除存档后）
+  reset() {
+    this.industries = createDefaultIndustries();
+  }
+
   // 加载产业数据
   loadIndustries() {
     const saved = loadData(INDUSTRY_KEY);

@@ -484,8 +484,11 @@ export class Game {
     // 显示创建角色界面
     this.uiManager.showCreateCharacter = true;
 
-    // 重置玩家数据（保留模块实例，回调仍然有效）
+    // 重置所有模块数据（保留模块实例，回调仍然有效）
     this.playerManager.resetPlayer();
+    this.equipmentSystem.reset();
+    this.martialArtsSystem.reset();
+    this.industrySystem.reset();
 
     // 注意：不生成初始装备，等待角色创建完成
 

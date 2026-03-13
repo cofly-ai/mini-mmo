@@ -18,6 +18,11 @@ export class MartialArtsSystem {
     this.martialArts = this.loadMartialArts();
   }
 
+  // 重置数据（用于删除存档后）
+  reset() {
+    this.martialArts = [];
+  }
+
   // 加载武学数据
   loadMartialArts() {
     const saved = loadData(MARTIAL_ARTS_KEY);

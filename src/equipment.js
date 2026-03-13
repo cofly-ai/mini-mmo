@@ -30,6 +30,12 @@ export class EquipmentSystem {
     this.industryItems = this.loadIndustryItems();
   }
 
+  // 重置数据（用于删除存档后）
+  reset() {
+    this.inventory = [];
+    this.industryItems = {};
+  }
+
   // 加载背包数据
   loadInventory() {
     const saved = loadData(INVENTORY_KEY);
